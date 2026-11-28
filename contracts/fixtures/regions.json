@@ -1,5 +1,925 @@
 [
   {
+    "id": "AT11",
+    "name": "Burgenland",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT11"
+  },
+  {
+    "id": "AT12",
+    "name": "Niederösterreich",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT12"
+  },
+  {
+    "id": "AT13",
+    "name": "Wien",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT13"
+  },
+  {
+    "id": "AT21",
+    "name": "Kärnten",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT21"
+  },
+  {
+    "id": "AT22",
+    "name": "Steiermark",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT22"
+  },
+  {
+    "id": "AT31",
+    "name": "Oberösterreich",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT31"
+  },
+  {
+    "id": "AT32",
+    "name": "Salzburg",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT32"
+  },
+  {
+    "id": "AT33",
+    "name": "Tirol",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT33"
+  },
+  {
+    "id": "AT34",
+    "name": "Vorarlberg",
+    "country_code": "AT",
+    "level": 2,
+    "parent_id": "AT3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "AT34"
+  },
+  {
+    "id": "BE10",
+    "name": "Région de Bruxelles-Capitale/ Brussels Hoofdstedelijk Gewest",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE10"
+  },
+  {
+    "id": "BE21",
+    "name": "Prov. Antwerpen",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE21"
+  },
+  {
+    "id": "BE22",
+    "name": "Prov. Limburg (BE)",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE22"
+  },
+  {
+    "id": "BE23",
+    "name": "Prov. Oost-Vlaanderen",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE23"
+  },
+  {
+    "id": "BE24",
+    "name": "Prov. Vlaams-Brabant",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE24"
+  },
+  {
+    "id": "BE25",
+    "name": "Prov. West-Vlaanderen",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE25"
+  },
+  {
+    "id": "BE31",
+    "name": "Prov. Brabant wallon",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE31"
+  },
+  {
+    "id": "BE32",
+    "name": "Prov. Hainaut",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE32"
+  },
+  {
+    "id": "BE33",
+    "name": "Prov. Liège",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE33"
+  },
+  {
+    "id": "BE34",
+    "name": "Prov. Luxembourg (BE)",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE34"
+  },
+  {
+    "id": "BE35",
+    "name": "Prov. Namur",
+    "country_code": "BE",
+    "level": 2,
+    "parent_id": "BE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BE35"
+  },
+  {
+    "id": "BG31",
+    "name": "Severozapaden",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG31"
+  },
+  {
+    "id": "BG32",
+    "name": "Severen tsentralen",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG32"
+  },
+  {
+    "id": "BG33",
+    "name": "Severoiztochen",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG33"
+  },
+  {
+    "id": "BG34",
+    "name": "Yugoiztochen",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG34"
+  },
+  {
+    "id": "BG41",
+    "name": "Yugozapaden",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG41"
+  },
+  {
+    "id": "BG42",
+    "name": "Yuzhen tsentralen",
+    "country_code": "BG",
+    "level": 2,
+    "parent_id": "BG4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "BG42"
+  },
+  {
+    "id": "CY00",
+    "name": "Kýpros",
+    "country_code": "CY",
+    "level": 2,
+    "parent_id": "CY0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CY00"
+  },
+  {
+    "id": "CZ01",
+    "name": "Praha",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ01"
+  },
+  {
+    "id": "CZ02",
+    "name": "Střední Čechy",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ02"
+  },
+  {
+    "id": "CZ03",
+    "name": "Jihozápad",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ03"
+  },
+  {
+    "id": "CZ04",
+    "name": "Severozápad",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ04"
+  },
+  {
+    "id": "CZ05",
+    "name": "Severovýchod",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ05"
+  },
+  {
+    "id": "CZ06",
+    "name": "Jihovýchod",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ06"
+  },
+  {
+    "id": "CZ07",
+    "name": "Střední Morava",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ07"
+  },
+  {
+    "id": "CZ08",
+    "name": "Moravskoslezsko",
+    "country_code": "CZ",
+    "level": 2,
+    "parent_id": "CZ0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "CZ08"
+  },
+  {
+    "id": "DE11",
+    "name": "Stuttgart",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE11"
+  },
+  {
+    "id": "DE12",
+    "name": "Karlsruhe",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE12"
+  },
+  {
+    "id": "DE13",
+    "name": "Freiburg",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE13"
+  },
+  {
+    "id": "DE14",
+    "name": "Tübingen",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE14"
+  },
+  {
+    "id": "DE21",
+    "name": "Oberbayern",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE21"
+  },
+  {
+    "id": "DE22",
+    "name": "Niederbayern",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE22"
+  },
+  {
+    "id": "DE23",
+    "name": "Oberpfalz",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE23"
+  },
+  {
+    "id": "DE24",
+    "name": "Oberfranken",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE24"
+  },
+  {
+    "id": "DE25",
+    "name": "Mittelfranken",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE25"
+  },
+  {
+    "id": "DE26",
+    "name": "Unterfranken",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE26"
+  },
+  {
+    "id": "DE27",
+    "name": "Schwaben",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE27"
+  },
+  {
+    "id": "DE30",
+    "name": "Berlin",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE30"
+  },
+  {
+    "id": "DE40",
+    "name": "Brandenburg",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE40"
+  },
+  {
+    "id": "DE50",
+    "name": "Bremen",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE50"
+  },
+  {
+    "id": "DE60",
+    "name": "Hamburg",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE60"
+  },
+  {
+    "id": "DE71",
+    "name": "Darmstadt",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE71"
+  },
+  {
+    "id": "DE72",
+    "name": "Gießen",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE72"
+  },
+  {
+    "id": "DE73",
+    "name": "Kassel",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE73"
+  },
+  {
+    "id": "DE80",
+    "name": "Mecklenburg-Vorpommern",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE8",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE80"
+  },
+  {
+    "id": "DE91",
+    "name": "Braunschweig",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE91"
+  },
+  {
+    "id": "DE92",
+    "name": "Hannover",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE92"
+  },
+  {
+    "id": "DE93",
+    "name": "Lüneburg",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE93"
+  },
+  {
+    "id": "DE94",
+    "name": "Weser-Ems",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DE9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DE94"
+  },
+  {
+    "id": "DEA1",
+    "name": "Düsseldorf",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEA",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEA1"
+  },
+  {
+    "id": "DEA2",
+    "name": "Köln",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEA",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEA2"
+  },
+  {
+    "id": "DEA3",
+    "name": "Münster",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEA",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEA3"
+  },
+  {
+    "id": "DEA4",
+    "name": "Detmold",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEA",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEA4"
+  },
+  {
+    "id": "DEA5",
+    "name": "Arnsberg",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEA",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEA5"
+  },
+  {
+    "id": "DEB1",
+    "name": "Koblenz",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEB",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEB1"
+  },
+  {
+    "id": "DEB2",
+    "name": "Trier",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEB",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEB2"
+  },
+  {
+    "id": "DEB3",
+    "name": "Rheinhessen-Pfalz",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEB",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEB3"
+  },
+  {
+    "id": "DEC0",
+    "name": "Saarland",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEC0"
+  },
+  {
+    "id": "DED2",
+    "name": "Dresden",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DED",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DED2"
+  },
+  {
+    "id": "DED4",
+    "name": "Chemnitz",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DED",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DED4"
+  },
+  {
+    "id": "DED5",
+    "name": "Leipzig",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DED",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DED5"
+  },
+  {
+    "id": "DEE0",
+    "name": "Sachsen-Anhalt",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEE",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEE0"
+  },
+  {
+    "id": "DEF0",
+    "name": "Schleswig-Holstein",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEF0"
+  },
+  {
+    "id": "DEG0",
+    "name": "Thüringen",
+    "country_code": "DE",
+    "level": 2,
+    "parent_id": "DEG",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DEG0"
+  },
+  {
+    "id": "DK01",
+    "name": "Hovedstaden",
+    "country_code": "DK",
+    "level": 2,
+    "parent_id": "DK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DK01"
+  },
+  {
+    "id": "DK02",
+    "name": "Sjælland",
+    "country_code": "DK",
+    "level": 2,
+    "parent_id": "DK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DK02"
+  },
+  {
+    "id": "DK03",
+    "name": "Syddanmark",
+    "country_code": "DK",
+    "level": 2,
+    "parent_id": "DK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DK03"
+  },
+  {
+    "id": "DK04",
+    "name": "Midtjylland",
+    "country_code": "DK",
+    "level": 2,
+    "parent_id": "DK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DK04"
+  },
+  {
+    "id": "DK05",
+    "name": "Nordjylland",
+    "country_code": "DK",
+    "level": 2,
+    "parent_id": "DK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "DK05"
+  },
+  {
+    "id": "EE00",
+    "name": "Eesti",
+    "country_code": "EE",
+    "level": 2,
+    "parent_id": "EE0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EE00"
+  },
+  {
+    "id": "EL30",
+    "name": "Attiki",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL30"
+  },
+  {
+    "id": "EL41",
+    "name": "Voreio Aigaio",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL41"
+  },
+  {
+    "id": "EL42",
+    "name": "Notio Aigaio",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL42"
+  },
+  {
+    "id": "EL43",
+    "name": "Kriti",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL43"
+  },
+  {
+    "id": "EL51",
+    "name": "Anatoliki Makedonia, Thraki",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL51"
+  },
+  {
+    "id": "EL52",
+    "name": "Kentriki Makedonia",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL52"
+  },
+  {
+    "id": "EL53",
+    "name": "Dytiki Makedonia",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL53"
+  },
+  {
+    "id": "EL54",
+    "name": "Ipeiros",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL54"
+  },
+  {
+    "id": "EL61",
+    "name": "Thessalia",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL61"
+  },
+  {
+    "id": "EL62",
+    "name": "Ionia Nisia",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL62"
+  },
+  {
+    "id": "EL63",
+    "name": "Dytiki Elláda",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL63"
+  },
+  {
+    "id": "EL64",
+    "name": "Sterea Elláda",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL64"
+  },
+  {
+    "id": "EL65",
+    "name": "Peloponnisos",
+    "country_code": "EL",
+    "level": 2,
+    "parent_id": "EL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "EL65"
+  },
+  {
     "id": "ES11",
     "name": "Galicia",
     "country_code": "ES",
@@ -161,7 +1081,7 @@
   },
   {
     "id": "ES63",
-    "name": "Ceuta",
+    "name": "Ciudad de Ceuta",
     "country_code": "ES",
     "level": 2,
     "parent_id": "ES6",
@@ -171,7 +1091,7 @@
   },
   {
     "id": "ES64",
-    "name": "Melilla",
+    "name": "Ciudad de Melilla",
     "country_code": "ES",
     "level": 2,
     "parent_id": "ES6",
@@ -188,5 +1108,1405 @@
     "geography_version": "2024",
     "area_km2": null,
     "geometry_ref": "ES70"
+  },
+  {
+    "id": "FI19",
+    "name": "Länsi-Suomi",
+    "country_code": "FI",
+    "level": 2,
+    "parent_id": "FI1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FI19"
+  },
+  {
+    "id": "FI1B",
+    "name": "Helsinki-Uusimaa",
+    "country_code": "FI",
+    "level": 2,
+    "parent_id": "FI1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FI1B"
+  },
+  {
+    "id": "FI1C",
+    "name": "Etelä-Suomi",
+    "country_code": "FI",
+    "level": 2,
+    "parent_id": "FI1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FI1C"
+  },
+  {
+    "id": "FI1D",
+    "name": "Pohjois- ja Itä-Suomi",
+    "country_code": "FI",
+    "level": 2,
+    "parent_id": "FI1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FI1D"
+  },
+  {
+    "id": "FI20",
+    "name": "Åland",
+    "country_code": "FI",
+    "level": 2,
+    "parent_id": "FI2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FI20"
+  },
+  {
+    "id": "FR10",
+    "name": "Ile-de-France",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FR1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FR10"
+  },
+  {
+    "id": "FRB0",
+    "name": "Centre — Val de Loire",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRB",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRB0"
+  },
+  {
+    "id": "FRC1",
+    "name": "Bourgogne",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRC1"
+  },
+  {
+    "id": "FRC2",
+    "name": "Franche-Comté",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRC2"
+  },
+  {
+    "id": "FRD1",
+    "name": "Basse-Normandie",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRD",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRD1"
+  },
+  {
+    "id": "FRD2",
+    "name": "Haute-Normandie",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRD",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRD2"
+  },
+  {
+    "id": "FRE1",
+    "name": "Nord-Pas de Calais",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRE",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRE1"
+  },
+  {
+    "id": "FRE2",
+    "name": "Picardie",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRE",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRE2"
+  },
+  {
+    "id": "FRF1",
+    "name": "Alsace",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRF1"
+  },
+  {
+    "id": "FRF2",
+    "name": "Champagne-Ardenne",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRF2"
+  },
+  {
+    "id": "FRF3",
+    "name": "Lorraine",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRF3"
+  },
+  {
+    "id": "FRG0",
+    "name": "Pays de la Loire",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRG",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRG0"
+  },
+  {
+    "id": "FRH0",
+    "name": "Bretagne",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRH0"
+  },
+  {
+    "id": "FRI1",
+    "name": "Aquitaine",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRI1"
+  },
+  {
+    "id": "FRI2",
+    "name": "Limousin",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRI2"
+  },
+  {
+    "id": "FRI3",
+    "name": "Poitou-Charentes",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRI3"
+  },
+  {
+    "id": "FRJ1",
+    "name": "Languedoc-Roussillon",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRJ",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRJ1"
+  },
+  {
+    "id": "FRJ2",
+    "name": "Midi-Pyrénées",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRJ",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRJ2"
+  },
+  {
+    "id": "FRK1",
+    "name": "Auvergne",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRK",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRK1"
+  },
+  {
+    "id": "FRK2",
+    "name": "Rhône-Alpes",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRK",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRK2"
+  },
+  {
+    "id": "FRL0",
+    "name": "Provence-Alpes-Côte d’Azur",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRL",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRL0"
+  },
+  {
+    "id": "FRM0",
+    "name": "Corse",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRM",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRM0"
+  },
+  {
+    "id": "FRY1",
+    "name": "Guadeloupe",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRY",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRY1"
+  },
+  {
+    "id": "FRY2",
+    "name": "Martinique",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRY",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRY2"
+  },
+  {
+    "id": "FRY3",
+    "name": "Guyane",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRY",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRY3"
+  },
+  {
+    "id": "FRY4",
+    "name": "La Réunion",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRY",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRY4"
+  },
+  {
+    "id": "FRY5",
+    "name": "Mayotte",
+    "country_code": "FR",
+    "level": 2,
+    "parent_id": "FRY",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "FRY5"
+  },
+  {
+    "id": "HR02",
+    "name": "Panonska Hrvatska",
+    "country_code": "HR",
+    "level": 2,
+    "parent_id": "HR0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HR02"
+  },
+  {
+    "id": "HR03",
+    "name": "Jadranska Hrvatska",
+    "country_code": "HR",
+    "level": 2,
+    "parent_id": "HR0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HR03"
+  },
+  {
+    "id": "HR05",
+    "name": "Grad Zagreb",
+    "country_code": "HR",
+    "level": 2,
+    "parent_id": "HR0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HR05"
+  },
+  {
+    "id": "HR06",
+    "name": "Sjeverna Hrvatska",
+    "country_code": "HR",
+    "level": 2,
+    "parent_id": "HR0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HR06"
+  },
+  {
+    "id": "HU11",
+    "name": "Budapest",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU11"
+  },
+  {
+    "id": "HU12",
+    "name": "Pest",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU12"
+  },
+  {
+    "id": "HU21",
+    "name": "Közép-Dunántúl",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU21"
+  },
+  {
+    "id": "HU22",
+    "name": "Nyugat-Dunántúl",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU22"
+  },
+  {
+    "id": "HU23",
+    "name": "Dél-Dunántúl",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU23"
+  },
+  {
+    "id": "HU31",
+    "name": "Észak-Magyarország",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU31"
+  },
+  {
+    "id": "HU32",
+    "name": "Észak-Alföld",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU32"
+  },
+  {
+    "id": "HU33",
+    "name": "Dél-Alföld",
+    "country_code": "HU",
+    "level": 2,
+    "parent_id": "HU3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "HU33"
+  },
+  {
+    "id": "IE04",
+    "name": "Northern and Western",
+    "country_code": "IE",
+    "level": 2,
+    "parent_id": "IE0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "IE04"
+  },
+  {
+    "id": "IE05",
+    "name": "Southern",
+    "country_code": "IE",
+    "level": 2,
+    "parent_id": "IE0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "IE05"
+  },
+  {
+    "id": "IE06",
+    "name": "Eastern and Midland",
+    "country_code": "IE",
+    "level": 2,
+    "parent_id": "IE0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "IE06"
+  },
+  {
+    "id": "ITC1",
+    "name": "Piemonte",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITC1"
+  },
+  {
+    "id": "ITC2",
+    "name": "Valle d’Aosta/Vallée d’Aoste",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITC2"
+  },
+  {
+    "id": "ITC3",
+    "name": "Liguria",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITC3"
+  },
+  {
+    "id": "ITC4",
+    "name": "Lombardia",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITC",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITC4"
+  },
+  {
+    "id": "ITF1",
+    "name": "Abruzzo",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF1"
+  },
+  {
+    "id": "ITF2",
+    "name": "Molise",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF2"
+  },
+  {
+    "id": "ITF3",
+    "name": "Campania",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF3"
+  },
+  {
+    "id": "ITF4",
+    "name": "Puglia",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF4"
+  },
+  {
+    "id": "ITF5",
+    "name": "Basilicata",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF5"
+  },
+  {
+    "id": "ITF6",
+    "name": "Calabria",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITF",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITF6"
+  },
+  {
+    "id": "ITG1",
+    "name": "Sicilia",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITG",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITG1"
+  },
+  {
+    "id": "ITG2",
+    "name": "Sardegna",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITG",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITG2"
+  },
+  {
+    "id": "ITH1",
+    "name": "Provincia Autonoma di Bolzano/Bozen",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITH1"
+  },
+  {
+    "id": "ITH2",
+    "name": "Provincia Autonoma di Trento",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITH2"
+  },
+  {
+    "id": "ITH3",
+    "name": "Veneto",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITH3"
+  },
+  {
+    "id": "ITH4",
+    "name": "Friuli-Venezia Giulia",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITH4"
+  },
+  {
+    "id": "ITH5",
+    "name": "Emilia-Romagna",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITH",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITH5"
+  },
+  {
+    "id": "ITI1",
+    "name": "Toscana",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITI1"
+  },
+  {
+    "id": "ITI2",
+    "name": "Umbria",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITI2"
+  },
+  {
+    "id": "ITI3",
+    "name": "Marche",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITI3"
+  },
+  {
+    "id": "ITI4",
+    "name": "Lazio",
+    "country_code": "IT",
+    "level": 2,
+    "parent_id": "ITI",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ITI4"
+  },
+  {
+    "id": "LT01",
+    "name": "Sostinės regionas",
+    "country_code": "LT",
+    "level": 2,
+    "parent_id": "LT0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "LT01"
+  },
+  {
+    "id": "LT02",
+    "name": "Vidurio ir vakarų Lietuvos regionas",
+    "country_code": "LT",
+    "level": 2,
+    "parent_id": "LT0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "LT02"
+  },
+  {
+    "id": "LU00",
+    "name": "Luxembourg",
+    "country_code": "LU",
+    "level": 2,
+    "parent_id": "LU0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "LU00"
+  },
+  {
+    "id": "LV00",
+    "name": "Latvija",
+    "country_code": "LV",
+    "level": 2,
+    "parent_id": "LV0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "LV00"
+  },
+  {
+    "id": "MT00",
+    "name": "Malta",
+    "country_code": "MT",
+    "level": 2,
+    "parent_id": "MT0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "MT00"
+  },
+  {
+    "id": "NL11",
+    "name": "Groningen",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL11"
+  },
+  {
+    "id": "NL12",
+    "name": "Friesland (NL)",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL12"
+  },
+  {
+    "id": "NL13",
+    "name": "Drenthe",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL13"
+  },
+  {
+    "id": "NL21",
+    "name": "Overijssel",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL21"
+  },
+  {
+    "id": "NL22",
+    "name": "Gelderland",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL22"
+  },
+  {
+    "id": "NL23",
+    "name": "Flevoland",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL23"
+  },
+  {
+    "id": "NL32",
+    "name": "Noord-Holland",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL32"
+  },
+  {
+    "id": "NL34",
+    "name": "Zeeland",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL34"
+  },
+  {
+    "id": "NL35",
+    "name": "Utrecht",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL35"
+  },
+  {
+    "id": "NL36",
+    "name": "Zuid-Holland",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL36"
+  },
+  {
+    "id": "NL41",
+    "name": "Noord-Brabant",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL41"
+  },
+  {
+    "id": "NL42",
+    "name": "Limburg (NL)",
+    "country_code": "NL",
+    "level": 2,
+    "parent_id": "NL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NL42"
+  },
+  {
+    "id": "NO02",
+    "name": "Innlandet",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO02"
+  },
+  {
+    "id": "NO06",
+    "name": "Trøndelag/Trööndelage",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO06"
+  },
+  {
+    "id": "NO07",
+    "name": "Nord-Norge",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO07"
+  },
+  {
+    "id": "NO08",
+    "name": "Oslo og Viken",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO08"
+  },
+  {
+    "id": "NO09",
+    "name": "Agder og Sør-Østlandet",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO09"
+  },
+  {
+    "id": "NO0A",
+    "name": "Vestlandet",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO0A"
+  },
+  {
+    "id": "NO0B",
+    "name": "Svalbard og Jan Mayen",
+    "country_code": "NO",
+    "level": 2,
+    "parent_id": "NO0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "NO0B"
+  },
+  {
+    "id": "PL21",
+    "name": "Małopolskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL21"
+  },
+  {
+    "id": "PL22",
+    "name": "Śląskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL22"
+  },
+  {
+    "id": "PL41",
+    "name": "Wielkopolskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL41"
+  },
+  {
+    "id": "PL42",
+    "name": "Zachodniopomorskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL42"
+  },
+  {
+    "id": "PL43",
+    "name": "Lubuskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL43"
+  },
+  {
+    "id": "PL51",
+    "name": "Dolnośląskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL51"
+  },
+  {
+    "id": "PL52",
+    "name": "Opolskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL52"
+  },
+  {
+    "id": "PL61",
+    "name": "Kujawsko-pomorskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL61"
+  },
+  {
+    "id": "PL62",
+    "name": "Warmińsko-mazurskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL62"
+  },
+  {
+    "id": "PL63",
+    "name": "Pomorskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL63"
+  },
+  {
+    "id": "PL71",
+    "name": "Łódzkie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL71"
+  },
+  {
+    "id": "PL72",
+    "name": "Świętokrzyskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL72"
+  },
+  {
+    "id": "PL81",
+    "name": "Lubelskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL8",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL81"
+  },
+  {
+    "id": "PL82",
+    "name": "Podkarpackie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL8",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL82"
+  },
+  {
+    "id": "PL84",
+    "name": "Podlaskie",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL8",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL84"
+  },
+  {
+    "id": "PL91",
+    "name": "Warszawski stołeczny",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL91"
+  },
+  {
+    "id": "PL92",
+    "name": "Mazowiecki regionalny",
+    "country_code": "PL",
+    "level": 2,
+    "parent_id": "PL9",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PL92"
+  },
+  {
+    "id": "PT11",
+    "name": "Norte",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT11"
+  },
+  {
+    "id": "PT15",
+    "name": "Algarve",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT15"
+  },
+  {
+    "id": "PT19",
+    "name": "Centro (PT)",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT19"
+  },
+  {
+    "id": "PT1A",
+    "name": "Grande Lisboa",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT1A"
+  },
+  {
+    "id": "PT1B",
+    "name": "Península de Setúbal",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT1B"
+  },
+  {
+    "id": "PT1C",
+    "name": "Alentejo",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT1C"
+  },
+  {
+    "id": "PT1D",
+    "name": "Oeste e Vale do Tejo",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT1D"
+  },
+  {
+    "id": "PT20",
+    "name": "Região Autónoma dos Açores",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT20"
+  },
+  {
+    "id": "PT30",
+    "name": "Região Autónoma da Madeira",
+    "country_code": "PT",
+    "level": 2,
+    "parent_id": "PT3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "PT30"
+  },
+  {
+    "id": "RO11",
+    "name": "Nord-Vest",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO11"
+  },
+  {
+    "id": "RO12",
+    "name": "Centru",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO12"
+  },
+  {
+    "id": "RO21",
+    "name": "Nord-Est",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO21"
+  },
+  {
+    "id": "RO22",
+    "name": "Sud-Est",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO22"
+  },
+  {
+    "id": "RO31",
+    "name": "Sud-Muntenia",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO31"
+  },
+  {
+    "id": "RO32",
+    "name": "Bucureşti-Ilfov",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO32"
+  },
+  {
+    "id": "RO41",
+    "name": "Sud-Vest Oltenia",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO41"
+  },
+  {
+    "id": "RO42",
+    "name": "Vest",
+    "country_code": "RO",
+    "level": 2,
+    "parent_id": "RO4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "RO42"
+  },
+  {
+    "id": "SE11",
+    "name": "Stockholm",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE11"
+  },
+  {
+    "id": "SE12",
+    "name": "Östra Mellansverige",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE12"
+  },
+  {
+    "id": "SE21",
+    "name": "Småland med öarna",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE21"
+  },
+  {
+    "id": "SE22",
+    "name": "Sydsverige",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE22"
+  },
+  {
+    "id": "SE23",
+    "name": "Västsverige",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE23"
+  },
+  {
+    "id": "SE31",
+    "name": "Norra Mellansverige",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE31"
+  },
+  {
+    "id": "SE32",
+    "name": "Mellersta Norrland",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE32"
+  },
+  {
+    "id": "SE33",
+    "name": "Övre Norrland",
+    "country_code": "SE",
+    "level": 2,
+    "parent_id": "SE3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SE33"
+  },
+  {
+    "id": "SI03",
+    "name": "Vzhodna Slovenija",
+    "country_code": "SI",
+    "level": 2,
+    "parent_id": "SI0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SI03"
+  },
+  {
+    "id": "SI04",
+    "name": "Zahodna Slovenija",
+    "country_code": "SI",
+    "level": 2,
+    "parent_id": "SI0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SI04"
+  },
+  {
+    "id": "SK01",
+    "name": "Bratislavský kraj",
+    "country_code": "SK",
+    "level": 2,
+    "parent_id": "SK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SK01"
+  },
+  {
+    "id": "SK02",
+    "name": "Západné Slovensko",
+    "country_code": "SK",
+    "level": 2,
+    "parent_id": "SK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SK02"
+  },
+  {
+    "id": "SK03",
+    "name": "Stredné Slovensko",
+    "country_code": "SK",
+    "level": 2,
+    "parent_id": "SK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SK03"
+  },
+  {
+    "id": "SK04",
+    "name": "Východné Slovensko",
+    "country_code": "SK",
+    "level": 2,
+    "parent_id": "SK0",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "SK04"
   }
 ]

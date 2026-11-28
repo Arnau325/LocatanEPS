@@ -1,0 +1,252 @@
+region_id,country_code,name,longitude,latitude
+AT11,AT,Burgenland,16.52,47.54
+AT12,AT,Niederösterreich,15.76,48.27
+AT13,AT,Wien,16.38,48.21
+AT21,AT,Kärnten,14.46,46.72
+AT22,AT,Steiermark,15.52,47.18
+AT31,AT,Oberösterreich,13.97,48.14
+AT32,AT,Salzburg,13.04,47.26
+AT33,AT,Tirol,11.4,47.21
+AT34,AT,Vorarlberg,9.89,47.24
+BE10,BE,Région de Bruxelles-Capitale/ Brussels Hoofdstedelijk Gewest,4.37,50.84
+BE21,BE,Prov. Antwerpen,4.72,51.23
+BE22,BE,Prov. Limburg (BE),5.42,51.0
+BE23,BE,Prov. Oost-Vlaanderen,3.83,50.98
+BE24,BE,Prov. Vlaams-Brabant,4.57,50.87
+BE25,BE,Prov. West-Vlaanderen,3.06,51.01
+BE31,BE,Prov. Brabant wallon,4.58,50.67
+BE32,BE,Prov. Hainaut,3.9,50.52
+BE33,BE,Prov. Liège,5.74,50.52
+BE34,BE,Prov. Luxembourg (BE),5.51,49.96
+BE35,BE,Prov. Namur,4.85,50.26
+BG31,BG,Severozapaden,23.86,43.42
+BG32,BG,Severen tsentralen,25.57,43.21
+BG33,BG,Severoiztochen,27.33,43.37
+BG34,BG,Yugoiztochen,26.54,42.47
+BG41,BG,Yugozapaden,23.34,42.32
+BG42,BG,Yuzhen tsentralen,25.17,41.74
+CY00,CY,Kýpros,33.23,35.05
+CZ01,CZ,Praha,14.47,50.07
+CZ02,CZ,Střední Čechy,15.0,50.1
+CZ03,CZ,Jihozápad,14.0,49.12
+CZ04,CZ,Severozápad,13.43,50.39
+CZ05,CZ,Severovýchod,15.76,50.29
+CZ06,CZ,Jihovýchod,16.17,49.24
+CZ07,CZ,Střední Morava,17.56,49.34
+CZ08,CZ,Moravskoslezsko,18.0,49.76
+DE11,DE,Stuttgart,9.63,49.02
+DE12,DE,Karlsruhe,8.68,49.02
+DE13,DE,Freiburg,8.22,48.03
+DE14,DE,Tübingen,9.5,48.13
+DE21,DE,Oberbayern,11.75,48.1
+DE22,DE,Niederbayern,12.79,48.71
+DE23,DE,Oberpfalz,12.12,49.4
+DE24,DE,Oberfranken,11.38,50.05
+DE25,DE,Mittelfranken,10.79,49.35
+DE26,DE,Unterfranken,9.95,50.01
+DE27,DE,Schwaben,10.52,48.16
+DE30,DE,Berlin,13.4,52.5
+DE40,DE,Brandenburg,12.14,53.11
+DE50,DE,Bremen,8.79,53.11
+DE60,DE,Hamburg,10.03,53.54
+DE71,DE,Darmstadt,8.76,50.06
+DE72,DE,Gießen,8.81,50.7
+DE73,DE,Kassel,9.45,51.05
+DE80,DE,Mecklenburg-Vorpommern,12.47,53.72
+DE91,DE,Braunschweig,10.35,52.04
+DE92,DE,Hannover,9.35,52.4
+DE93,DE,Lüneburg,10.04,52.99
+DE94,DE,Weser-Ems,7.78,52.94
+DEA1,DE,Düsseldorf,6.6,51.43
+DEA2,DE,Köln,6.81,50.83
+DEA3,DE,Münster,7.42,51.95
+DEA4,DE,Detmold,8.78,51.94
+DEA5,DE,Arnsberg,8.01,51.32
+DEB1,DE,Koblenz,7.51,50.25
+DEB2,DE,Trier,6.67,49.97
+DEB3,DE,Rheinhessen-Pfalz,7.94,49.46
+DEC0,DE,Saarland,6.95,49.38
+DED2,DE,Dresden,14.14,51.17
+DED4,DE,Chemnitz,12.79,50.72
+DED5,DE,Leipzig,12.67,51.36
+DEE0,DE,Sachsen-Anhalt,11.7,52.01
+DEF0,DE,Schleswig-Holstein,9.7,54.03
+DEG0,DE,Thüringen,11.02,50.9
+DK01,DK,Hovedstaden,12.31,55.88
+DK02,DK,Sjælland,11.72,55.46
+DK03,DK,Syddanmark,9.05,55.41
+DK04,DK,Midtjylland,9.39,56.25
+DK05,DK,Nordjylland,10.04,57.33
+EE00,EE,Eesti,25.84,58.68
+EL30,EL,Attiki,23.7,38.05
+EL41,EL,Voreio Aigaio,26.22,39.07
+EL42,EL,Notio Aigaio,27.95,36.18
+EL43,EL,Kriti,24.85,35.23
+EL51,EL,"Anatoliki Makedonia, Thraki",24.38,41.22
+EL52,EL,Kentriki Makedonia,22.31,40.66
+EL53,EL,Dytiki Makedonia,21.48,40.36
+EL54,EL,Ipeiros,20.78,39.6
+EL61,EL,Thessalia,22.24,39.68
+EL62,EL,Ionia Nisia,20.57,38.22
+EL63,EL,Dytiki Elláda,21.75,37.91
+EL64,EL,Sterea Elláda,22.49,38.69
+EL65,EL,Peloponnisos,22.45,37.33
+ES11,ES,Galicia,-7.91,42.76
+ES12,ES,Principado de Asturias,-5.85,43.31
+ES13,ES,Cantabria,-4.03,43.2
+ES21,ES,País Vasco,-2.62,43.03
+ES22,ES,Comunidad Foral de Navarra,-1.65,42.67
+ES23,ES,La Rioja,-2.52,42.28
+ES24,ES,Aragón,-0.66,41.52
+ES30,ES,Comunidad de Madrid,-3.72,40.49
+ES41,ES,Castilla y León,-4.79,41.75
+ES42,ES,Castilla-La Mancha,-3.16,39.25
+ES43,ES,Extremadura,-6.15,39.19
+ES51,ES,Cataluña,1.53,41.8
+ES52,ES,Comunitat Valenciana,-0.54,39.39
+ES53,ES,Illes Balears,2.96,39.61
+ES61,ES,Andalucía,-4.58,37.46
+ES62,ES,Región de Murcia,-1.49,38.0
+ES63,ES,Ciudad de Ceuta,-5.36,35.89
+ES64,ES,Ciudad de Melilla,-2.95,35.29
+ES70,ES,Canarias,-16.56,28.29
+FI19,FI,Länsi-Suomi,23.73,62.32
+FI1B,FI,Helsinki-Uusimaa,24.76,60.37
+FI1C,FI,Etelä-Suomi,25.66,61.2
+FI1D,FI,Pohjois- ja Itä-Suomi,27.08,65.65
+FI20,FI,Åland,19.8,60.17
+FR10,FR,Ile-de-France,2.5,48.71
+FRB0,FR,Centre — Val de Loire,1.68,47.48
+FRC1,FR,Bourgogne,4.15,47.25
+FRC2,FR,Franche-Comté,6.09,47.21
+FRD1,FR,Basse-Normandie,-0.52,48.93
+FRD2,FR,Haute-Normandie,1.01,49.39
+FRE1,FR,Nord-Pas de Calais,2.72,50.47
+FRE2,FR,Picardie,2.81,49.64
+FRF1,FR,Alsace,7.44,48.33
+FRF2,FR,Champagne-Ardenne,4.54,48.74
+FRF3,FR,Lorraine,6.14,48.76
+FRG0,FR,Pays de la Loire,-0.81,47.48
+FRH0,FR,Bretagne,-2.84,48.18
+FRI1,FR,Aquitaine,-0.23,44.35
+FRI2,FR,Limousin,1.71,45.77
+FRI3,FR,Poitou-Charentes,-0.07,46.16
+FRJ1,FR,Languedoc-Roussillon,4.06,43.94
+FRJ2,FR,Midi-Pyrénées,1.49,43.77
+FRK1,FR,Auvergne,3.18,45.66
+FRK2,FR,Rhône-Alpes,5.34,45.43
+FRL0,FR,Provence-Alpes-Côte d’Azur,6.06,43.96
+FRM0,FR,Corse,9.11,42.15
+FRY1,FR,Guadeloupe,-61.68,16.16
+FRY2,FR,Martinique,-60.91,14.57
+FRY3,FR,Guyane,-53.24,3.92
+FRY4,FR,La Réunion,55.53,-21.13
+FRY5,FR,Mayotte,45.14,-12.82
+HR02,HR,Panonska Hrvatska,17.2,45.56
+HR03,HR,Jadranska Hrvatska,15.52,44.43
+HR05,HR,Grad Zagreb,16.0,45.81
+HR06,HR,Sjeverna Hrvatska,16.32,46.08
+HU11,HU,Budapest,19.11,47.48
+HU12,HU,Pest,19.76,47.22
+HU21,HU,Közép-Dunántúl,18.13,47.23
+HU22,HU,Nyugat-Dunántúl,17.0,47.18
+HU23,HU,Dél-Dunántúl,18.04,46.34
+HU31,HU,Észak-Magyarország,20.49,48.05
+HU32,HU,Észak-Alföld,21.34,47.58
+HU33,HU,Dél-Alföld,19.47,46.58
+IE04,IE,Northern and Western,-8.38,53.72
+IE05,IE,Southern,-8.43,52.34
+IE06,IE,Eastern and Midland,-7.0,53.35
+ITC1,IT,Piemonte,7.92,45.06
+ITC2,IT,Valle d’Aosta/Vallée d’Aoste,7.39,45.73
+ITC3,IT,Liguria,8.14,44.14
+ITC4,IT,Lombardia,9.77,45.62
+ITF1,IT,Abruzzo,13.85,42.23
+ITF2,IT,Molise,14.55,41.6
+ITF3,IT,Campania,14.78,41.06
+ITF4,IT,Puglia,16.62,40.98
+ITF5,IT,Basilicata,16.08,40.5
+ITF6,IT,Calabria,16.42,39.23
+ITG1,IT,Sicilia,14.16,37.59
+ITG2,IT,Sardegna,9.04,40.09
+ITH1,IT,Provincia Autonoma di Bolzano/Bozen,11.42,46.7
+ITH2,IT,Provincia Autonoma di Trento,10.83,46.14
+ITH3,IT,Veneto,11.84,45.66
+ITH4,IT,Friuli-Venezia Giulia,13.05,46.16
+ITH5,IT,Emilia-Romagna,11.04,44.52
+ITI1,IT,Toscana,11.14,43.46
+ITI2,IT,Umbria,12.49,42.97
+ITI3,IT,Marche,13.14,43.35
+ITI4,IT,Lazio,12.77,41.98
+LT01,LT,Sostinės regionas,25.23,54.82
+LT02,LT,Vidurio ir vakarų Lietuvos regionas,23.67,55.43
+LU00,LU,Luxembourg,6.09,49.78
+LV00,LV,Latvija,26.42,56.64
+MT00,MT,Malta,14.44,35.89
+NL11,NL,Groningen,6.7,53.29
+NL12,NL,Friesland (NL),5.81,53.07
+NL13,NL,Drenthe,6.62,52.86
+NL21,NL,Overijssel,6.44,52.44
+NL22,NL,Gelderland,5.94,52.06
+NL23,NL,Flevoland,5.52,52.55
+NL32,NL,Noord-Holland,4.92,52.58
+NL34,NL,Zeeland,3.86,51.5
+NL35,NL,Utrecht,5.16,52.08
+NL36,NL,Zuid-Holland,4.46,51.94
+NL41,NL,Noord-Brabant,5.58,51.53
+NL42,NL,Limburg (NL),5.93,51.21
+NO02,NO,Innlandet,10.43,61.45
+NO06,NO,Trøndelag/Trööndelage,11.24,63.15
+NO07,NO,Nord-Norge,21.55,69.62
+NO08,NO,Oslo og Viken,9.92,60.09
+NO09,NO,Agder og Sør-Østlandet,8.19,59.12
+NO0A,NO,Vestlandet,6.75,61.05
+NO0B,NO,Svalbard og Jan Mayen,13.36,78.83
+PL21,PL,Małopolskie,20.27,49.86
+PL22,PL,Śląskie,18.99,50.33
+PL41,PL,Wielkopolskie,16.61,52.48
+PL42,PL,Zachodniopomorskie,15.58,53.58
+PL43,PL,Lubuskie,15.34,52.2
+PL51,PL,Dolnośląskie,16.41,51.09
+PL52,PL,Opolskie,17.9,50.65
+PL61,PL,Kujawsko-pomorskie,18.49,53.07
+PL62,PL,Warmińsko-mazurskie,20.83,53.85
+PL63,PL,Pomorskie,17.97,54.15
+PL71,PL,Łódzkie,19.42,51.6
+PL72,PL,Świętokrzyskie,20.77,50.76
+PL81,PL,Lubelskie,22.9,51.22
+PL82,PL,Podkarpackie,22.17,49.95
+PL84,PL,Podlaskie,22.93,53.26
+PL91,PL,Warszawski stołeczny,21.12,52.24
+PL92,PL,Mazowiecki regionalny,21.19,51.5
+PT11,PT,Norte,-7.68,41.46
+PT15,PT,Algarve,-7.8,37.25
+PT19,PT,Centro (PT),-7.85,40.28
+PT1A,PT,Grande Lisboa,-9.23,38.86
+PT1B,PT,Península de Setúbal,-8.89,38.62
+PT1C,PT,Alentejo,-7.92,38.39
+PT1D,PT,Oeste e Vale do Tejo,-8.65,39.29
+PT20,PT,Região Autónoma dos Açores,-25.49,37.78
+PT30,PT,Região Autónoma da Madeira,-16.97,32.74
+RO11,RO,Nord-Vest,23.35,47.23
+RO12,RO,Centru,24.8,46.19
+RO21,RO,Nord-Est,26.69,47.1
+RO22,RO,Sud-Est,26.98,45.46
+RO31,RO,Sud-Muntenia,25.34,44.51
+RO32,RO,Bucureşti-Ilfov,26.14,44.51
+RO41,RO,Sud-Vest Oltenia,23.67,44.6
+RO42,RO,Vest,21.99,45.72
+SE11,SE,Stockholm,18.17,59.2
+SE12,SE,Östra Mellansverige,16.12,59.23
+SE21,SE,Småland med öarna,14.99,57.22
+SE22,SE,Sydsverige,13.93,56.02
+SE23,SE,Västsverige,12.86,58.09
+SE31,SE,Norra Mellansverige,14.54,60.75
+SE32,SE,Mellersta Norrland,15.18,63.21
+SE33,SE,Övre Norrland,19.31,66.25
+SI03,SI,Vzhodna Slovenija,15.26,46.15
+SI04,SI,Zahodna Slovenija,14.16,46.15
+SK01,SK,Bratislavský kraj,17.18,48.32
+SK02,SK,Západné Slovensko,18.07,48.42
+SK03,SK,Stredné Slovensko,19.37,48.79
+SK04,SK,Východné Slovensko,21.24,48.94
