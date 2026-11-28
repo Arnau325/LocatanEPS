@@ -1,0 +1,41 @@
+id: resort_hotel
+sector: tourism
+name: Hotel y resort
+description: Evaluación regional de demanda turística, accesibilidad para visitantes, suelo apto y sostenibilidad hídrica para establecimientos hoteleros de categoría media-alta y resorts.
+version: 1.0.0
+criteria:
+  - metric_id: tourism_nights_year
+    weight: 30
+  - metric_id: airport_distance_km
+    weight: 18
+  - metric_id: road_access_distance_km
+    weight: 15
+  - metric_id: city_distance_km
+    weight: 10
+  - metric_id: broadband_coverage_pct
+    weight: 10
+  - metric_id: flat_land_share_pct
+    weight: 8
+  - metric_id: solar_pv_potential_kwh_kwp
+    weight: 9
+allowed_constraints:
+  - metric_id: airport_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: water_stress_index
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: broadband_coverage_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - Verificar normativa urbanística local y clasificación del suelo (uso turístico/hotelero).
+  - Consultar disponibilidad y caudal garantizado de suministro de agua municipal o propio.
+  - Para resorts de lujo, valorar calidad paisajística y protección costera si aplica.

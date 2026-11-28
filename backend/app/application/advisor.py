@@ -44,6 +44,41 @@ class _TargetSignal:
 
 # Todos los destinos referencian exclusivamente perfiles y subtipos visibles en `config/profiles/`
 _TARGET_SIGNALS: tuple[_TargetSignal, ...] = (
+    _TargetSignal(
+        "battery_gigafactory",
+        None,
+        ("fabrica de baterias", "planta de baterias", "gigafactoria de baterias", "gigafactory de baterias"),
+        5.0,
+        "Fábrica de baterías con necesidades de potencia, suelo y agua industrial.",
+    ),
+    _TargetSignal(
+        "camping_rural",
+        None,
+        ("camping", "glamping", "turismo rural", "autocaravanas", "casas rurales"),
+        3.0,
+        "Alojamiento rural o al aire libre, sensible al acceso, el terreno y los recursos hídricos.",
+    ),
+    _TargetSignal(
+        "convention_center",
+        None,
+        ("centro de congresos", "palacio de congresos", "centro de convenciones", "recinto ferial"),
+        3.0,
+        "Recinto de eventos con demanda de conectividad y acceso urbano.",
+    ),
+    _TargetSignal(
+        "resort_hotel",
+        None,
+        ("hotel independiente", "hotel de negocios", "hotel urbano", "establecimiento hotelero", "hotel y resort"),
+        3.0,
+        "Alojamiento hotelero que se evalúa por demanda turística, accesibilidad y aptitud del suelo.",
+    ),
+    _TargetSignal(
+        "solar_wind_farm",
+        None,
+        ("parque solar", "parque eolico", "planta fotovoltaica", "granja solar", "planta de generacion renovable"),
+        3.0,
+        "Planta renovable que requiere recurso energético, suelo compatible y acceso a la red.",
+    ),
     # Centros de datos
     _TargetSignal(
         "data_center",
