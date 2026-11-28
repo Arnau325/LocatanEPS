@@ -1,33 +1,84 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import maplibregl, { type GeoJSONSource, type Map as LibreMap } from 'maplibre-gl';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import maplibregl, { type GeoJSONSource, type Map as LibreMap, type Marker } from 'maplibre-gl';
 import type { FeatureCollection, Geometry } from 'geojson';
-import { LocateFixed, Map as MapIcon } from 'lucide-react';
-import type { Geography, Region } from '../lib/api/client';
+import { Layers, LocateFixed, Map as MapIcon, X } from 'lucide-react';
+import type { Geography, NutsLevel, Region } from '../lib/api/client';
 import { constraintLabels, format, mapColors, percent, scoreBand } from '../lib/results';
 
 const sourceId = 'nuts';
+const subSourceId = 'nuts-sub';
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const featureState = (name: string) => ['boolean', ['feature-state', name], false] as const;
 
+const inEuropeanFrame = (longitude: number, latitude: number) =>
+  longitude >= -32 && longitude <= 36 && latitude >= 27 && latitude <= 71.6;
+
 function fit(map: LibreMap, features: Geography['features'], padding = 42) {
-  const bounds = new maplibregl.LngLatBounds();
+  const allBounds = new maplibregl.LngLatBounds();
+  const europeBounds = new maplibregl.LngLatBounds();
   for (const { geometry } of features) {
     const polygon = geometry as { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] };
     const points = (polygon.type === 'Polygon' ? polygon.coordinates.flat() : polygon.coordinates.flat(2)) as number[][];
-    for (const [longitude, latitude] of points) bounds.extend([longitude, latitude]);
+    for (const [longitude, latitude] of points) {
+      allBounds.extend([longitude, latitude]);
+      if (features.length > 1 && inEuropeanFrame(longitude, latitude)) {
+        europeBounds.extend([longitude, latitude]);
+      }
+    }
   }
+  const bounds = !europeBounds.isEmpty() ? europeBounds : allBounds;
   const container = map.getContainer();
   const inset = Math.min(padding, Math.floor(Math.min(container.clientWidth, container.clientHeight) / 5));
   if (inset > 0 && !bounds.isEmpty()) map.fitBounds(bounds, { padding: inset, duration: 450, maxZoom: 8 });
 }
 
-function tooltip(name: string, region?: Region) {
+function ringCenter(ring: number[][]): [number, number] {
+  const vertices = ring.length > 1 ? ring.slice(0, -1) : ring;
+  let lon = 0;
+  let lat = 0;
+  for (const [x, y] of vertices) {
+    lon += x;
+    lat += y;
+  }
+  return [lon / vertices.length, lat / vertices.length];
+}
+
+function ringSpan(ring: number[][]): number {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of ring) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return (maxX - minX) * (maxY - minY);
+}
+
+function labelCenter(geometry: Geography['features'][number]['geometry']): [number, number] {
+  const polygon = geometry as { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] };
+  if (polygon.type === 'Polygon') {
+    return ringCenter((polygon.coordinates as number[][][])[0]);
+  }
+  const rings = (polygon.coordinates as number[][][][]).map((part) => part[0]);
+  const largest = rings.reduce((best, current) => ringSpan(current) > ringSpan(best) ? current : best, rings[0]);
+  return ringCenter(largest);
+}
+
+function tooltip(name: string, regionId: string, region?: Region, parentName?: string) {
   const content = document.createElement('div');
   const title = document.createElement('strong');
-  title.textContent = name;
+  title.textContent = `${name} (${regionId})`;
   content.append(title);
+  if (parentName) {
+    const sub = document.createElement('div');
+    sub.textContent = `Subregión NUTS 3 · ${parentName}`;
+    content.append(sub);
+  }
   if (region) {
     const line = document.createElement('div');
     line.textContent = `${format(region.score)} / 100 · ${percent(region.data_coverage)} · ${constraintLabels[region.constraint_status]}`;
@@ -38,19 +89,42 @@ function tooltip(name: string, region?: Region) {
 
 type Props = {
   geography?: Geography;
+  subregionsGeography?: Geography;
+  level: NutsLevel;
   results: Region[];
   selected: string | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
+  onLevelChange: (level: NutsLevel) => void;
 };
 
-export function RegionMap({ geography, results, selected, onSelect }: Props) {
+export function RegionMap({
+  geography, subregionsGeography, level, results, selected, onSelect, onLevelChange,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
-  const latest = useRef({ onSelect, results });
+  const markers = useRef<Marker[]>([]);
+  const hoveredSub = useRef<string | null>(null);
+  const activeParent = useMemo(
+    () => level === 2 && selected
+      ? geography?.features.find((feature) => feature.properties.region_id === selected)
+      : undefined,
+    [geography, level, selected],
+  );
+  const childSubregions = useMemo(
+    () => activeParent && subregionsGeography
+      ? subregionsGeography.features.filter((feature) =>
+        feature.properties.region_id.startsWith(activeParent.properties.region_id))
+      : [],
+    [activeParent, subregionsGeography],
+  );
+
+  const latest = useRef({ onSelect, results, parentName: activeParent?.properties.name });
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState(false);
 
-  useEffect(() => { latest.current = { onSelect, results }; }, [onSelect, results]);
+  useEffect(() => {
+    latest.current = { onSelect, results, parentName: activeParent?.properties.name };
+  }, [onSelect, results, activeParent]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -59,8 +133,8 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
       instance = new maplibregl.Map({
         container: container.current,
         style: { version: 8, sources: {}, layers: [{ id: 'sea', type: 'background', paint: { 'background-color': '#e2edf1' } }] },
-        center: [-4, 40],
-        zoom: 4,
+        center: [10, 53],
+        zoom: 3.4,
         renderWorldCopies: false,
         attributionControl: false,
         dragRotate: false,
@@ -73,18 +147,31 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
     map.current = instance;
     instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+
+    const clearSubHover = () => {
+      if (hoveredSub.current) {
+        instance.setFeatureState({ source: subSourceId, id: hoveredSub.current }, { hover: false });
+        hoveredSub.current = null;
+      }
+    };
+
     instance.once('load', () => {
       instance.addSource(sourceId, { type: 'geojson', promoteId: 'region_id', data: empty });
+      instance.addSource(subSourceId, { type: 'geojson', promoteId: 'region_id', data: empty });
       instance.addLayer({
         id: 'regions', type: 'fill', source: sourceId,
         paint: {
           'fill-color': ['coalesce', ['feature-state', 'color'], mapColors.idle],
-          'fill-opacity': ['case', [...featureState('selected')], 1, 0.84],
+          'fill-opacity': ['case', [...featureState('selected')], 0.94, 0.84],
         },
       });
       instance.addLayer({
         id: 'boundaries', type: 'line', source: sourceId,
-        paint: { 'line-color': '#ffffff', 'line-width': 1.2, 'line-opacity': 0.95 },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.45, 5, 0.85, 7, 1.3],
+          'line-opacity': 0.92,
+        },
       });
       instance.addLayer({
         id: 'requirements', type: 'line', source: sourceId,
@@ -96,6 +183,26 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
         },
       });
       instance.addLayer({
+        id: 'subregions-fill', type: 'fill', source: subSourceId,
+        paint: {
+          'fill-color': '#0f4c5c',
+          'fill-opacity': ['case', [...featureState('hover')], 0.22, 0.05],
+        },
+      });
+      instance.addLayer({
+        id: 'subregions-casing', type: 'line', source: subSourceId,
+        paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': 0.88 },
+      });
+      instance.addLayer({
+        id: 'subregions-boundaries', type: 'line', source: subSourceId,
+        paint: {
+          'line-color': '#184e68',
+          'line-width': 1.35,
+          'line-dasharray': [2, 1.5],
+          'line-opacity': 0.95,
+        },
+      });
+      instance.addLayer({
         id: 'selected', type: 'line', source: sourceId,
         paint: {
           'line-color': '#143b53',
@@ -103,15 +210,36 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
           'line-width': 3,
         },
       });
-      instance.on('mousemove', 'regions', (event) => {
-        const { region_id, name } = event.features?.[0]?.properties ?? {};
+      instance.on('mousemove', (event) => {
+        const hits = instance.queryRenderedFeatures(event.point, { layers: ['subregions-fill', 'regions'] });
+        const hit = hits[0];
+        if (!hit) {
+          clearSubHover();
+          instance.getCanvas().style.cursor = '';
+          popup.remove();
+          return;
+        }
+        const { region_id, name } = hit.properties ?? {};
         if (typeof region_id !== 'string') return;
         instance.getCanvas().style.cursor = 'pointer';
+        if (hit.layer.id === 'subregions-fill') {
+          if (hoveredSub.current !== region_id) {
+            clearSubHover();
+            hoveredSub.current = region_id;
+            instance.setFeatureState({ source: subSourceId, id: region_id }, { hover: true });
+          }
+          popup.setLngLat(event.lngLat)
+            .setDOMContent(tooltip(name, region_id, undefined, latest.current.parentName))
+            .addTo(instance);
+          return;
+        }
+        clearSubHover();
         popup.setLngLat(event.lngLat)
-          .setDOMContent(tooltip(name, latest.current.results.find((result) => result.region_id === region_id)))
+          .setDOMContent(tooltip(name, region_id, latest.current.results.find((result) => result.region_id === region_id)))
           .addTo(instance);
       });
       instance.on('mouseleave', 'regions', () => {
+        clearSubHover();
         instance.getCanvas().style.cursor = '';
         popup.remove();
       });
@@ -122,6 +250,8 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
       setReady(true);
     });
     return () => {
+      for (const marker of markers.current) marker.remove();
+      markers.current = [];
       popup.remove();
       instance.remove();
       map.current = null;
@@ -171,10 +301,39 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
   }, [ready, results, selected, geography]);
 
   useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    hoveredSub.current = null;
+    const subSource = instance.getSource<GeoJSONSource>(subSourceId);
+    subSource?.setData({
+      type: 'FeatureCollection',
+      features: childSubregions.map((feature) => ({
+        ...feature,
+        type: 'Feature',
+        geometry: feature.geometry as unknown as Geometry,
+      })),
+    });
+    for (const marker of markers.current) marker.remove();
+    markers.current = childSubregions.map((feature) => {
+      const badge = document.createElement('span');
+      badge.className = 'subregion-label';
+      badge.textContent = feature.properties.name;
+      return new maplibregl.Marker({ element: badge, anchor: 'center' })
+        .setLngLat(labelCenter(feature.geometry))
+        .addTo(instance);
+    });
+  }, [childSubregions, ready]);
+
+  useEffect(() => {
     if (!selected || !map.current || !geography) return;
     const region = geography.features.find((feature) => feature.properties.region_id === selected);
     if (region) fit(map.current, [region], 64);
   }, [selected, geography]);
+
+  const resetView = () => {
+    onSelect(null);
+    if (map.current && geography) fit(map.current, geography.features);
+  };
 
   const legend = [
     ['high', 'Alta · 75–100'], ['medium', 'Media · 50–<75'], ['low', 'Baja · <50'],
@@ -185,9 +344,26 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
     <div className="map-frame">
       <div ref={container} className="map-canvas" aria-label="Mapa interactivo de las regiones" data-testid="region-map" />
       {mapError && <div className="map-placeholder"><MapIcon size={30} /> Mapa no disponible. Selecciona una región en el ranking.</div>}
+      {!mapError && (
+        <div className="map-top-controls">
+          <div className="map-level-switch" role="group" aria-label="Nivel NUTS en el mapa">
+            <Layers size={14} aria-hidden="true" />
+            <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>NUTS 2</button>
+            <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>NUTS 3</button>
+          </div>
+          {activeParent && childSubregions.length > 0 && (
+            <div className="map-drilldown-bar" data-testid="nuts3-drilldown">
+              <span><strong>{activeParent.properties.name}</strong> · {childSubregions.length} {childSubregions.length === 1 ? 'unidad' : 'provincias'} NUTS 3</span>
+              <button type="button" className="drilldown-close" aria-label="Cerrar desglose provincial" onClick={resetView}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {!mapError && geography && (
         <button className="map-reset icon-button" title="Ajustar al territorio" aria-label="Ajustar al territorio"
-          onClick={() => { if (map.current) fit(map.current, geography.features); }}><LocateFixed size={17} /></button>
+          onClick={resetView}><LocateFixed size={17} /></button>
       )}
       <div className="map-legend" aria-label="Leyenda del mapa">
         <strong>Idoneidad territorial</strong>

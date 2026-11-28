@@ -11,7 +11,7 @@ from app.application.contracts import (
 )
 from app.application.errors import UseCaseError
 from app.application.scenarios import Scenario, ScenarioStore
-from app.application.territories import EU_COUNTRIES
+from app.application.territories import SUPPORTED_COUNTRIES, TERRITORY_GROUPS
 from app.domain.models import Profile, RegionDetail, RegionResult
 from app.domain.profiles import Registry
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
@@ -52,10 +52,14 @@ class AnalysisService:
         self,
         snapshot: Snapshot,
         profile: Profile,
+        level: int = 2,
     ) -> tuple[list[RegionDetail], set[str], set[str]]:
+        regions = [region for region in snapshot.regions if region.level == level]
+        region_ids = {region.id for region in regions}
+        observations = [item for item in snapshot.observations if item.region_id in region_ids]
         defaults = evaluate(
-            snapshot.regions,
-            snapshot.observations,
+            regions,
+            observations,
             profile,
             self.registry.metrics,
             as_of=snapshot.manifest.created_at.date(),
@@ -68,7 +72,7 @@ class AnalysisService:
         material_metrics = {criterion.metric_id for criterion in profile.criteria if criterion.weight > 0}
         locatan_countries = {
             eligible_by_id[observation.region_id].country_code
-            for observation in snapshot.observations
+            for observation in observations
             if observation.region_id in eligible_by_id
             and observation.provider == "locatan"
             and observation.metric_id in material_metrics
@@ -80,26 +84,34 @@ class AnalysisService:
         }
         return defaults, covered, locatan_countries
 
-    def territories(self) -> list[TerritoryOption]:
+    def territories(self, level: int = 2) -> list[TerritoryOption]:
         snapshot = self.snapshot()
         geometry = self.repository.geography(snapshot)
-        counts = Counter(feature["properties"]["country_code"] for feature in geometry["features"])
+        counts = Counter(
+            feature["properties"]["country_code"]
+            for feature in geometry["features"]
+            if feature["properties"].get("level", 2) == level
+        )
         enabled: set[str] = set()
-        europe_enabled = False
+        group_enabled = {group_id: False for group_id, _, _ in TERRITORY_GROUPS}
         for profile in self.registry.profiles.values():
-            _, covered, locatan = self._availability(snapshot, profile)
+            _, covered, locatan = self._availability(snapshot, profile, level=level)
             profile_countries = covered & locatan
             enabled.update(profile_countries)
-            europe_enabled |= set(EU_COUNTRIES).issubset(profile_countries)
-        europe = TerritoryOption(
-            id="EU27",
-            name="Unión Europea (UE-27)",
-            countries=list(EU_COUNTRIES),
-            region_count=sum(counts.values()),
-            enabled=europe_enabled,
-        )
+            for group_id, _, group_countries in TERRITORY_GROUPS:
+                group_enabled[group_id] |= set(group_countries).issubset(profile_countries)
+        groups = [
+            TerritoryOption(
+                id=group_id,
+                name=group_name,
+                countries=list(group_countries),
+                region_count=sum(counts[country] for country in group_countries),
+                enabled=group_enabled[group_id],
+            )
+            for group_id, group_name, group_countries in TERRITORY_GROUPS
+        ]
         return [
-            europe,
+            *groups,
             *(
                 TerritoryOption(
                     id=country,
@@ -108,30 +120,30 @@ class AnalysisService:
                     enabled=country in enabled,
                     region_count=counts[country],
                 )
-                for country, name in sorted(EU_COUNTRIES.items(), key=lambda item: item[1])
+                for country, name in sorted(SUPPORTED_COUNTRIES.items(), key=lambda item: item[1])
                 if counts[country]
             ),
         ]
 
-    def regions(self, countries: list[str] | None = None) -> GeoCollection:
+    def regions(self, countries: list[str] | None = None, level: int = 2) -> GeoCollection:
         geometry = self.repository.geography(self.snapshot())
-        if countries is not None:
-            selected = set(validate_countries(countries))
-            geometry = {
-                **geometry,
-                "features": [
-                    feature
-                    for feature in geometry["features"]
-                    if feature["properties"]["country_code"] in selected
-                ],
-            }
+        selected = set(validate_countries(countries)) if countries is not None else None
+        geometry = {
+            **geometry,
+            "features": [
+                feature
+                for feature in geometry["features"]
+                if feature["properties"].get("level", 2) == level
+                and (selected is None or feature["properties"]["country_code"] in selected)
+            ],
+        }
         return GeoCollection.model_validate(geometry)
 
-    def coverage(self, profile_id: str, countries: list[str]) -> Coverage:
+    def coverage(self, profile_id: str, countries: list[str], level: int = 2) -> Coverage:
         profile = self.get_profile(profile_id)
         countries = validate_countries(countries)
         snapshot = self.snapshot()
-        defaults, covered, locatan = self._availability(snapshot, profile)
+        defaults, covered, locatan = self._availability(snapshot, profile, level=level)
         selected = set(countries)
         items = [item for item in defaults if item.country_code in selected]
         warnings = []
@@ -142,6 +154,7 @@ class AnalysisService:
         return Coverage(
             profile_id=profile_id,
             countries=countries,
+            level=level,
             region_count=len(items),
             eligible_regions=sum(item.score is not None and item.country_code in locatan for item in items),
             mean_coverage=sum(item.data_coverage for item in items) / len(items) if items else 0,
@@ -154,15 +167,18 @@ class AnalysisService:
     def analyze(self, request: AnalysisRequest) -> Analysis:
         profile = self.get_profile(request.profile_id)
         countries = validate_countries(request.territory.countries)
+        level = request.territory.level
         snapshot = self.snapshot(request.snapshot_id)
-        _, covered, locatan = self._availability(snapshot, profile)
+        _, covered, locatan = self._availability(snapshot, profile, level=level)
         if not set(countries).issubset(covered & locatan):
             raise UseCaseError(
                 422,
                 "UNSUPPORTED_TERRITORY",
                 "El territorio no tiene cobertura suficiente para este perfil.",
             )
-        regions = [region for region in snapshot.regions if region.country_code in countries]
+        regions = [
+            region for region in snapshot.regions if region.country_code in countries and region.level == level
+        ]
         region_ids = {region.id for region in regions}
         observations = [item for item in snapshot.observations if item.region_id in region_ids]
         constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
@@ -190,6 +206,7 @@ class AnalysisService:
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,
+            level=level,
             results=[RegionResult.model_validate(item, from_attributes=True) for item in details],
         )
         canonical = request.model_copy(
@@ -221,6 +238,10 @@ class AnalysisService:
 def validate_countries(countries: list[str]) -> list[str]:
     if not countries or len(countries) != len(set(countries)):
         raise UseCaseError(422, "INVALID_TERRITORY", "Selecciona países sin duplicados.")
-    if set(countries) - EU_COUNTRIES.keys():
-        raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "Selecciona países con código oficial UE-27.")
+    if set(countries) - SUPPORTED_COUNTRIES.keys():
+        raise UseCaseError(
+            422,
+            "UNSUPPORTED_TERRITORY",
+            "Selecciona países con código oficial UE-27 o Noruega.",
+        )
     return sorted(countries)

@@ -68,6 +68,7 @@ def profile_view(profile: Profile, metrics: Mapping[str, MetricDefinition]) -> P
                 label=metric.label,
                 description=metric.description,
                 unit=metric.unit,
+                direction=metric.direction,
                 proxy=metric.proxy,
             )
         )
@@ -79,6 +80,7 @@ def profile_view(profile: Profile, metrics: Mapping[str, MetricDefinition]) -> P
             ConstraintView(
                 metric_id=metric.id,
                 label=metric.label,
+                description=metric.description,
                 unit=metric.unit,
                 operators=constraint.operators,
                 scope=constraint.scope,

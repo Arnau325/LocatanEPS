@@ -7,6 +7,7 @@ import httpx
 import pytest
 from shapely.geometry import MultiPolygon, Point, box, mapping
 
+from app.application.territories import SUPPORTED_COUNTRIES
 from app.domain.profiles import load_registry
 from app.etl.collect import (
     FetchReading,
@@ -16,7 +17,7 @@ from app.etl.collect import (
     read_fetch,
 )
 from app.etl.snapshot import build_snapshot
-from app.geo.nuts import Sample, sample_region, to_equal_area
+from app.geo.nuts import Sample, prepare_geography, sample_region, to_equal_area
 from app.infrastructure.repositories import FixtureRepository
 from app.providers.locatan import LocatanClient, LocatanError
 
@@ -196,6 +197,47 @@ def test_sampling_is_inside_reproducible_and_preserves_island_area():
     assert all(shape.covers(Point(sample.longitude, sample.latitude)) for sample in samples)
     assert sum(sample.area_km2 for sample in samples) == pytest.approx(to_equal_area(shape).area / 1e6)
     assert any(sample.longitude > -8 for sample in samples)
+
+
+def test_prepare_geography_includes_eu27_and_norway(tmp_path):
+    features = []
+    for index, code in enumerate(sorted(SUPPORTED_COUNTRIES)):
+        lon = -10 + (index % 7) * 4
+        lat = 38 + (index // 7) * 5
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "NUTS_ID": f"{code}01",
+                    "CNTR_CODE": code,
+                    "LEVL_CODE": 2,
+                    "NAME_LATN": f"Región {code}",
+                    "NUTS_NAME": f"Región {code}",
+                },
+                "geometry": mapping(box(lon, lat, lon + 1, lat + 1)),
+            }
+        )
+    features.append(
+        {
+            "type": "Feature",
+            "properties": {
+                "NUTS_ID": "CH01",
+                "CNTR_CODE": "CH",
+                "LEVL_CODE": 2,
+                "NAME_LATN": "Suiza",
+                "NUTS_NAME": "Suiza",
+            },
+            "geometry": mapping(box(7, 46, 8, 47)),
+        }
+    )
+    source = tmp_path / "gisco.geojson"
+    source.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+    out = tmp_path / "prepared"
+    assert prepare_geography(source, out) == len(SUPPORTED_COUNTRIES)
+    prepared = json.loads((out / "geometry.geojson").read_text(encoding="utf-8"))
+    countries = {item["properties"]["country_code"] for item in prepared["features"]}
+    assert countries == set(SUPPORTED_COUNTRIES)
+    assert "NO" in countries and "CH" not in countries
 
 
 def reading(value, status="ok"):

@@ -17,7 +17,8 @@ from app.application.contracts import (
 from app.domain.models import RegionDetail
 from app.domain.profiles import ProfileView, profile_view
 
-QueryCountries = Annotated[str, Query(max_length=80, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
+QueryCountries = Annotated[str, Query(max_length=120, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
+QueryLevel = Annotated[int, Query(ge=2, le=3)]
 
 
 def router_for(service: AnalysisService) -> APIRouter:
@@ -38,18 +39,18 @@ def router_for(service: AnalysisService) -> APIRouter:
         return profile_view(service.get_profile(profile_id), service.registry.metrics)
 
     @router.get("/territories", tags=["Configuración"])
-    def territories() -> list[TerritoryOption]:
-        return service.territories()
+    def territories(level: QueryLevel = 2) -> list[TerritoryOption]:
+        return service.territories(level=level)
 
     @router.get("/regions", tags=["Geografía"])
     def regions(
-        country: QueryCountries | None = None, level: Annotated[int, Query(ge=2, le=2)] = 2
+        country: QueryCountries | None = None, level: QueryLevel = 2
     ) -> GeoCollection:
-        return service.regions(country.split(",") if country else None)
+        return service.regions(country.split(",") if country else None, level=level)
 
     @router.get("/coverage", tags=["Configuración"])
-    def coverage(profile_id: str, country: QueryCountries) -> Coverage:
-        return service.coverage(profile_id, country.split(","))
+    def coverage(profile_id: str, country: QueryCountries, level: QueryLevel = 2) -> Coverage:
+        return service.coverage(profile_id, country.split(","), level=level)
 
     @router.post(
         "/analyses",

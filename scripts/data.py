@@ -320,19 +320,20 @@ def snapshot(data_dir: Path, args: argparse.Namespace) -> dict[str, Any]:
         geometry = fixture.geometry
         if (geography / "geometry.geojson").is_file():
             prepared = repo.geography(fixture)
+            fixture_countries = {region.country_code for region in regions}
             geometry = {
                 **prepared,
                 "features": [
                     item
                     for item in prepared["features"]
-                    if item["properties"]["country_code"] == "ES"
+                    if item["properties"]["country_code"] in fixture_countries
                 ],
             }
             if (geography / "regions.json").is_file():
                 regions = tuple(
                     Region.model_validate(item)
                     for item in read_json(geography / "regions.json")
-                    if item["country_code"] == "ES"
+                    if item["country_code"] in fixture_countries
                 )
     else:
         if not args.confirm_data_rights or not args.observations:

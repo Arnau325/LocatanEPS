@@ -21,6 +21,10 @@ allowed_constraints:
     operators: [gte]
     scope: site
     verification: local_required
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
   - metric_id: flood_exposure_pct
     operators: [lte]
     scope: region

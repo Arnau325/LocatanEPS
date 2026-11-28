@@ -2,7 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from app.domain.models import ConstraintInput, RegionResult
+from app.application.territories import SUPPORTED_COUNTRIES
+from app.domain.models import ConstraintInput, NutsLevel, RegionResult
 
 DataMode = Literal["fixture", "real"]
 CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
@@ -14,8 +15,8 @@ CoverageThreshold = Annotated[float, Field(strict=True, gt=0, le=1, allow_inf_na
 class Territory(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    countries: list[CountryCode] = Field(min_length=1, max_length=27)
-    level: StrictInt = Field(default=2, ge=2, le=2)
+    countries: list[CountryCode] = Field(min_length=1, max_length=len(SUPPORTED_COUNTRIES))
+    level: StrictInt = Field(default=2, ge=2, le=3)
 
 
 class AnalysisRequest(BaseModel):
@@ -36,6 +37,7 @@ class Analysis(BaseModel):
     profile_version: str
     algorithm_version: str
     data_mode: DataMode
+    level: NutsLevel = 2
     ranking_method: Literal["lower_bound_within_status_group"] = "lower_bound_within_status_group"
     results: list[RegionResult]
 
@@ -51,6 +53,7 @@ class TerritoryOption(BaseModel):
 class Coverage(BaseModel):
     profile_id: str
     countries: list[str]
+    level: NutsLevel = 2
     region_count: int
     eligible_regions: int
     mean_coverage: float
@@ -80,6 +83,7 @@ class GeoProperties(BaseModel):
     region_id: str
     name: str
     country_code: str
+    level: NutsLevel = 2
 
 
 class GeoFeature(BaseModel):

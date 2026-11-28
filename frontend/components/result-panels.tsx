@@ -2,7 +2,7 @@
 
 import { BarChart3, ChevronRight, Layers3, MapPin, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Detail, Region } from '../lib/api/client';
+import type { Detail, NutsLevel, Region } from '../lib/api/client';
 import { constraintLabels, format, percent, scoreBand } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
@@ -29,11 +29,13 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   </ol>;
 }
 
-export function RegionPanel({ detail, error, busy, selected, compared, close, compare }: {
+export function RegionPanel({ detail, error, busy, selected, level, subregions = [], compared, close, compare }: {
   detail?: Detail;
   error?: string;
   busy: boolean;
   selected?: Region;
+  level: NutsLevel;
+  subregions?: { id: string; name: string }[];
   compared: string[];
   close: () => void;
   compare: (id: string) => void;
@@ -44,7 +46,7 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
 
   return <section className="detail-panel" aria-label="Detalle regional">
     <div className="panel-heading">
-      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS 2</div>
+      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS {level}</div>
       <button className="icon-button" aria-label="Cerrar detalle" onClick={close}><X size={18} /></button>
     </div>
     <h2>{selected.name}</h2>
@@ -59,6 +61,12 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
       onClick={() => compare(selected.region_id)}><BarChart3 size={17} />
       {compared.includes(selected.region_id) ? 'Quitar del comparador' : 'Añadir al comparador'}
     </button>
+    {subregions.length > 0 && <>
+      <h3>Provincias / subregiones (NUTS 3)</h3>
+      <div className="subregion-pills">
+        {subregions.map((item) => <span key={item.id}>{item.name} <small>{item.id}</small></span>)}
+      </div>
+    </>}
     {busy && <p role="status" className="muted">Cargando indicadores…</p>}
     {error && <p role="alert" className="error-box">{error}</p>}
     {detail && <>

@@ -24,10 +24,43 @@ def test_fixture_territory_to_analysis(client: TestClient, profile_id: str) -> N
     assert client.get(PREFIX + "/health").json()["data_mode"] == "fixture"
     profiles = client.get(PREFIX + "/profiles").json()
     assert profile_id in {profile["id"] for profile in profiles}
-    assert client.get(f"{PREFIX}/profiles/{profile_id}").json()["criteria"]
-    territories = client.get(PREFIX + "/territories").json()
-    assert next(item["enabled"] for item in territories if item["id"] == "ES")
-    assert not next(item["enabled"] for item in territories if item["id"] == "EU27")
+    profile_payload = client.get(f"{PREFIX}/profiles/{profile_id}").json()
+    assert profile_payload["criteria"]
+    terrain_criterion = next(item for item in profile_payload["criteria"] if item["metric_id"] == "flat_land_share_pct")
+    assert terrain_criterion["label"] == "Superficie de suelo llano"
+    assert terrain_criterion["direction"] == "maximize"
+    terrain_constraint = next(
+        item for item in profile_payload["allowed_constraints"] if item["metric_id"] == "flat_land_share_pct"
+    )
+    assert "suelo llano" in terrain_constraint["description"]
+    territories = {item["id"]: item for item in client.get(PREFIX + "/territories").json()}
+    assert territories["ES"]["enabled"] and territories["ES"]["region_count"] == 19
+    assert territories["NO"]["enabled"] and territories["NO"]["region_count"] == 7
+    assert territories["EU27"]["enabled"] and territories["EU27"]["region_count"] == 244
+    assert territories["EU27_NO"]["enabled"] and territories["EU27_NO"]["region_count"] == 251
+
+    all_countries = ",".join(territories["EU27_NO"]["countries"])
+    eu_coverage = client.get(PREFIX + "/coverage", params={"country": all_countries, "profile_id": profile_id})
+    assert eu_coverage.status_code == 200
+    assert eu_coverage.json()["enabled"] and eu_coverage.json()["region_count"] == 251
+    eu_analysis = client.post(
+        PREFIX + "/analyses",
+        json={"profile_id": profile_id, "territory": {"countries": territories["EU27_NO"]["countries"], "level": 2}},
+    )
+    assert eu_analysis.status_code == 200, eu_analysis.text
+    assert len(eu_analysis.json()["results"]) == 251
+
+    territories_l3 = {item["id"]: item for item in client.get(PREFIX + "/territories?level=3").json()}
+    assert territories_l3["ES"]["enabled"] and territories_l3["ES"]["region_count"] == 59
+    assert territories_l3["NO"]["enabled"] and territories_l3["NO"]["region_count"] == 17
+    assert territories_l3["EU27_NO"]["enabled"] and territories_l3["EU27_NO"]["region_count"] == 1182
+    es_l3 = client.post(
+        PREFIX + "/analyses",
+        json={"profile_id": profile_id, "territory": {"countries": ["ES"], "level": 3}},
+    )
+    assert es_l3.status_code == 200, es_l3.text
+    assert es_l3.json()["level"] == 3
+    assert len(es_l3.json()["results"]) == 59
 
     coverage = client.get(PREFIX + "/coverage", params={"country": "ES", "profile_id": profile_id})
     assert coverage.json()["enabled"]
@@ -81,8 +114,8 @@ def test_weights_requirements_and_unknown_values(client: TestClient) -> None:
         ({"weights": {"airport_distance_km": -1}}, "VALIDATION_ERROR"),
         ({"weights": {"airport_distance_km": True}}, "VALIDATION_ERROR"),
         ({"territory": {"countries": ["ES", "ES"]}}, "INVALID_TERRITORY"),
-        ({"territory": {"countries": ["PT"]}}, "UNSUPPORTED_TERRITORY"),
-        ({"territory": {"countries": ["ES"], "level": 3}}, "VALIDATION_ERROR"),
+        ({"territory": {"countries": ["CH"]}}, "UNSUPPORTED_TERRITORY"),
+        ({"territory": {"countries": ["ES"], "level": 4}}, "VALIDATION_ERROR"),
         ({"profile_id": "../../private"}, "VALIDATION_ERROR"),
     ],
 )
