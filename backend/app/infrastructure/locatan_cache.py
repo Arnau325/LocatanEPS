@@ -14,7 +14,7 @@ PointKey = tuple[float, float, str]
 Payload = dict[str, Any]
 DAY = 86_400
 VALID_TTL = 30 * DAY
-NEGATIVE_TTL = DAY
+NEGATIVE_TTL = 7 * DAY
 STALE_GRACE = 7 * DAY
 LEASE_SECONDS = 180
 
@@ -68,18 +68,22 @@ class PointCache:
                 ((self.scope, *key, priority) for key in keys),
             )
 
-    def read_and_queue(self, keys: Iterable[PointKey]) -> dict[PointKey, Payload]:
-        rows = list(dict.fromkeys(keys))
+    def read_and_queue(
+        self, keys: Iterable[PointKey], *, anchors: Iterable[PointKey] = (), queue: bool = True,
+    ) -> dict[PointKey, Payload]:
+        anchor_set = set(anchors)
+        rows = [(*key, 120 if key in anchor_set else 100) for key in dict.fromkeys(keys)]
         now = time()
         with closing(self.connect()) as db, db:
-            db.execute("CREATE TEMP TABLE wanted(lat REAL, lon REAL, field TEXT)")
-            db.executemany("INSERT INTO wanted VALUES (?, ?, ?)", rows)
-            db.execute("""
-                INSERT INTO points(scope, lat, lon, field, priority)
-                SELECT ?, lat, lon, field, 100 FROM wanted WHERE 1
-                ON CONFLICT(scope, lat, lon, field) DO UPDATE SET priority = 100
-                WHERE points.due_at <= ? AND points.priority < 100
-            """, (self.scope, now))
+            db.execute("CREATE TEMP TABLE wanted(lat REAL, lon REAL, field TEXT, priority INTEGER)")
+            db.executemany("INSERT INTO wanted VALUES (?, ?, ?, ?)", rows)
+            if queue:
+                db.execute("""
+                    INSERT INTO points(scope, lat, lon, field, priority)
+                    SELECT ?, lat, lon, field, priority FROM wanted WHERE 1
+                    ON CONFLICT(scope, lat, lon, field) DO UPDATE SET priority = excluded.priority
+                    WHERE points.due_at <= ? AND points.priority < excluded.priority
+                """, (self.scope, now))
             values = db.execute("""
                 SELECT p.lat, p.lon, p.field, p.payload, p.expires_at, p.reason
                 FROM wanted w JOIN points p USING(lat, lon, field)
@@ -93,16 +97,38 @@ class PointCache:
             for lat, lon, field, payload, expires_at, reason in values
         }
 
-    def claim(self, limit: int) -> tuple[str, list[CacheJob]]:
+    def recover_active_backoff(self) -> None:
+        now = time()
+        with closing(self.connect()) as db, db:
+            db.execute("""
+                UPDATE points SET due_at = ?, failures = 0
+                WHERE scope = ? AND payload IS NULL AND lease_until <= ? AND due_at > ? AND priority >= 100
+                AND reason IN ('fetch_error_http_429', 'fetch_error_not_sent')
+            """, (now + 30, self.scope, now, now + 30))
+
+    def retry_validation(self, reason: str, fields: Sequence[str]) -> None:
+        if not fields:
+            return
+        placeholders = ", ".join("?" for _ in fields)
+        with closing(self.connect()) as db, db:
+            db.execute(f"""
+                UPDATE points SET due_at = 0, failures = 0, reason = NULL
+                WHERE scope = ? AND reason = ? AND payload IS NULL AND lease_until <= ?
+                AND field IN ({placeholders})
+            """, (self.scope, reason, time(), *fields))
+
+    def claim(self, limit: int, *, allowed_fields: Sequence[str] | None = None) -> tuple[str, list[CacheJob]]:
         now = time()
         token = uuid4().hex
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("""
+            placeholders = ", ".join("?" for _ in (allowed_fields or ()))
+            field_filter = f"AND field IN ({placeholders})" if allowed_fields is not None else ""
+            rows = db.execute(f"""
                 SELECT lat, lon, field, failures FROM points
-                WHERE scope = ? AND due_at <= ? AND lease_until <= ?
+                WHERE scope = ? AND due_at <= ? AND lease_until <= ? {field_filter}
                 ORDER BY priority DESC, failures, due_at, rowid LIMIT ?
-            """, (self.scope, now, now, limit)).fetchall()
+            """, (self.scope, now, now, *(allowed_fields or ()), limit)).fetchall()
             db.executemany("""
                 UPDATE points SET lease_until = ?, lease_token = ?
                 WHERE scope = ? AND lat = ? AND lon = ? AND field = ?
@@ -124,12 +150,22 @@ class PointCache:
                         WHERE scope = ? AND lat = ? AND lon = ? AND field = ? AND lease_token = ?
                     """, (json.dumps(payload), now + ttl, now + ttl + grace, *where))
                 else:
-                    retry = min(6 * 3600, 60 * 2 ** min(job.failures, 10))
+                    retry = min(6 * 3600, 45 * 2 ** min(job.failures, 10))
+                    failure_increment = 1
+                    if reason in {"fetch_error_http_429", "fetch_error_not_sent"}:
+                        # API quota and local scheduling delays say nothing about this point.
+                        retry = 30
+                        failure_increment = 0
+                    if reason in {
+                        "stale", "missing_vintage", "invalid_vintage",
+                        "outside_provider_coverage",
+                    }:
+                        retry = NEGATIVE_TTL
                     db.execute("""
-                        UPDATE points SET due_at = ?, failures = failures + 1, reason = ?,
+                        UPDATE points SET due_at = ?, failures = failures + ?, reason = ?,
                             lease_until = 0, lease_token = NULL
                         WHERE scope = ? AND lat = ? AND lon = ? AND field = ? AND lease_token = ?
-                    """, (now + retry, reason, *where))
+                    """, (now + retry, failure_increment, reason, *where))
 
     def release(self, token: str) -> None:
         with closing(self.connect()) as db, db:

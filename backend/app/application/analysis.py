@@ -72,7 +72,10 @@ class AnalysisService:
     ) -> tuple[list[RegionDetail], set[str], set[str]]:
         regions = [region for region in snapshot.regions if region.level == level]
         region_ids = {region.id for region in regions}
-        observations = [item for item in snapshot.observations if item.region_id in region_ids]
+        observations = [
+            item for item in snapshot.observations
+            if item.region_id in region_ids and item.metric_id in self.registry.metrics
+        ]
         defaults = evaluate(
             regions,
             observations,
@@ -260,7 +263,7 @@ class AnalysisService:
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
         if request.min_data_coverage < DEFAULT_MIN_COVERAGE:
-            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El análisis en vivo exige una cobertura mínima del 45 %.")
         requested = {metric for metric, weight in weights.items() if weight > 0}
         requested.update(rule.metric_id for rule in constraints)
         # NUTS 3 is the source resolution for live data. NUTS 2 responses are
@@ -294,15 +297,11 @@ class AnalysisService:
         countries = validate_countries(request.territory.countries)
         level = request.territory.level
         snapshot = self.snapshot(request.snapshot_id)
-        pilot = profile.id.endswith("_locatan")
-        real_pilot = pilot and snapshot.manifest.data_mode == "real"
-        if (pilot or live_observations is not None) and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
-            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
+        if live_observations is not None and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El análisis en vivo exige una cobertura mínima del 45 %.")
         if live_observations is None:
             _, covered, locatan = self._availability(snapshot, profile, level)
-            if not set(countries).issubset(covered & locatan) and not (
-                real_pilot and countries == ["ES"] and any(region.country_code == "ES" for region in snapshot.regions)
-            ):
+            if not set(countries).issubset(covered & locatan):
                 raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El territorio no tiene cobertura suficiente para este perfil.")
         weights = request.weights
         if weights is None:
@@ -331,7 +330,8 @@ class AnalysisService:
         ]
         region_ids = {region.id for region in regions}
         observations = live_observations if live_observations is not None else [
-            item for item in snapshot.observations if item.region_id in region_ids
+            item for item in snapshot.observations
+            if item.region_id in region_ids and item.metric_id in self.registry.metrics
         ]
         now = datetime.now(UTC)
         try:
@@ -344,6 +344,7 @@ class AnalysisService:
                 constraints=constraints,
                 min_data_coverage=request.min_data_coverage,
                 as_of=now.date() if live_observations is not None else snapshot.manifest.created_at.date(),
+                free_locatan=live_observations is not None,
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
@@ -356,12 +357,7 @@ class AnalysisService:
                 if region.country_code in countries and region.level == 2
             ]
             details = _aggregate_nuts3_to_nuts2(parents, details)
-        if real_pilot and live_observations is None and not any(
-            metric.provider == "locatan" and metric.utility is not None and metric.weight > 0
-            for item in details for metric in item.metrics
-        ):
-            raise UseCaseError(422, "INSUFFICIENT_DATA", "Los criterios elegidos carecen de datos válidos de Locatan.")
-        if pilot or live_observations is not None:
+        if snapshot.manifest.data_mode == "real":
             details = _rank_details(details)
             child_details = _rank_details(child_details)
             subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
@@ -461,7 +457,7 @@ def _aggregate_nuts3_to_nuts2(
             for metric in child.metrics:
                 children_by_metric[metric.metric_id].append(metric)
         metrics = []
-        for metric_id, items in sorted(children_by_metric.items()):
+        for _, items in sorted(children_by_metric.items()):
             raw_values = [item.raw_value for item in items if item.raw_value is not None]
             utilities = [item.utility for item in items if item.utility is not None]
             contributions = [item.contribution_points for item in items if item.contribution_points is not None]
@@ -470,12 +466,14 @@ def _aggregate_nuts3_to_nuts2(
             licences = sorted({item.licence for item in items if item.licence})
             attributions = sorted({item.attribution for item in items if item.attribution})
             vintages = {item.dataset_vintage for item in items if item.dataset_vintage}
+            raw_value = fmean(raw_values) if raw_values else None
+            flags = {flag for item in items for flag in item.quality_flags} | {"nuts3_aggregated"}
             metrics.append(items[0].model_copy(update={
-                "raw_value": fmean(raw_values) if raw_values else None,
+                "raw_value": raw_value,
                 "utility": fmean(utilities) if utilities else None,
                 "contribution_points": fmean(contributions) if contributions else None,
                 "spatial_coverage": fmean(coverage) if coverage else None,
-                "status": "ok" if raw_values else "absent",
+                "status": "ok" if raw_value is not None else "absent",
                 "provider": "locatan",
                 "source": "Promedio de subregiones NUTS 3",
                 "source_url": next(iter(urls)) if len(urls) == 1 else None,
@@ -483,7 +481,7 @@ def _aggregate_nuts3_to_nuts2(
                 "attribution": " · ".join(attributions) or None,
                 "dataset_vintage": next(iter(vintages)) if len(vintages) == 1 else None,
                 "fetched_at": max((item.fetched_at for item in items if item.fetched_at), default=None),
-                "quality_flags": sorted({flag for item in items for flag in item.quality_flags} | {"nuts3_aggregated"}),
+                "quality_flags": sorted(flags),
             }))
 
         child_count = len(children)
@@ -523,6 +521,7 @@ def _diagnostic_messages(diagnostics: list[str]) -> list[str]:
     messages = []
     groups = (
         ({"absent", "out_of_coverage"}, "La API no encontró datos para parte de las subregiones."),
+        ({"unmapped"}, "Algunos criterios no tienen un dato regional equivalente integrado de Locatan."),
         ({"failed", "fetch_error", "fetch_error_network", "fetch_error_missing_result"},
          "Fallaron algunas consultas a la API; vuelve a intentarlo."),
         ({"fetch_error_timeout"}, "Algunos lotes se iniciaron y agotaron el tiempo de espera."),
@@ -533,7 +532,7 @@ def _diagnostic_messages(diagnostics: list[str]) -> list[str]:
          "Algunas respuestas no incluyen fuente, enlace o fecha de origen."),
         ({"invalid", "invalid_response", "invalid_value", "invalid_vintage", "future_dated"},
          "Algunas respuestas se descartaron por tener valores incompletos o incompatibles."),
-        ({"insufficient_coverage"}, "Algunas subregiones no alcanzan el 70 % de cobertura espacial."),
+        ({"insufficient_coverage"}, "Algunas subregiones no alcanzan la cobertura espacial mínima del indicador."),
     )
     for codes, message in groups:
         if reasons & codes:

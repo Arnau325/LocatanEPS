@@ -138,12 +138,12 @@ def test_real_pilot_coverage_and_snapshot_publication(tmp_path):
     diagnostic = build_snapshot(**options, observations=unavailable, diagnostic=True)
 
     client = TestClient(create_app(data_mode="real", data_dir=tmp_path))
-    params = {"profile_id": "data_center_locatan", "country": "ES"}
+    params = {"profile_id": "data_center", "country": "ES"}
     coverage = client.get("/api/v1/coverage", params=params).json()
     assert coverage["snapshot_id"] == diagnostic.snapshot_id
-    assert not coverage["enabled"] and coverage["region_count"] == len(regions)
+    assert not coverage["enabled"] and coverage["region_count"] == sum(region.level == 2 for region in regions)
     catalonia = next(region for region in coverage["regions"] if region["region_id"] == "ES51")
-    assert {metric["status"] for metric in catalonia["missing_metrics"]} == {"out_of_coverage"}
+    assert {metric["status"] for metric in catalonia["missing_metrics"]} == {"out_of_coverage", "absent"}
 
     active = build_snapshot(**options, observations=licensed)
     build_snapshot(**options, observations=unavailable, diagnostic=True)
@@ -163,22 +163,5 @@ def test_real_pilot_coverage_and_snapshot_publication(tmp_path):
     assert [(row["region_id"], row["rank"]) for row in results if row["score"] is not None] == [("ES51", 1)]
     assert all(row["rank"] == 0 for row in results if row["score"] is None)
 
-    factory = {
-        "profile_id": "factory_locatan",
-        "territory": {"countries": ["ES"]},
-        "weights": {
-            "substation_distance_km": 30,
-            "flat_land_share_pct": 20,
-            "flood_exposure_pct": 30,
-            "airport_distance_km": 20,
-        },
-    }
-    response = client.post("/api/v1/analyses", json=factory)
-    assert response.status_code == 200
-    catalonia = next(row for row in response.json()["results"] if row["region_id"] == "ES51")
-    assert catalonia["data_coverage"] == pytest.approx(1.0)
-    assert catalonia["status"] == "provisional"
-    factory["weights"]["airport_distance_km"] = 21
-    response = client.post("/api/v1/analyses", json=factory)
-    assert response.status_code == 200
-    assert all(row["score"] is None and row["rank"] == 0 for row in response.json()["results"])
+    for retired in ("factory_locatan", "data_center_locatan", "theme_park_locatan"):
+        assert client.get(f"/api/v1/profiles/{retired}").status_code == 404

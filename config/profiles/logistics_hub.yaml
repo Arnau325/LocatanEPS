@@ -31,18 +31,6 @@ criteria:
     rationale: Las plataformas logísticas exigen soleras de planeidad estricta (normativas FM2/superflat para pasillos estrechos) y extensos patios de atraque a nivel.
     weight_justification: Peso elevado (20 %) por la gran huella en planta de naves logísticas modernas.
     is_hypothesis: true
-  - metric_id: city_distance_km
-    weight: 15
-    tier: primary
-    rationale: Aproxima el tiempo de servicio hacia aglomeraciones de consumo final y el acceso diario de la plantilla operativa.
-    weight_justification: Peso relevante (15 %) en distribución general, que sube al primer plano en hubs de última milla.
-    is_hypothesis: true
-  - metric_id: population_total
-    weight: 10
-    tier: secondary
-    rationale: Refleja tanto la masa crítica de consumidores regionales como la bolsa laboral para cubrir turnos rotativos y campañas punta (Black Friday, rebajas).
-    weight_justification: Peso moderado (10 %) complementario a la proximidad urbana.
-    is_hypothesis: true
   - metric_id: airport_distance_km
     weight: 10
     tier: secondary
@@ -56,30 +44,12 @@ criteria:
     weight_justification: Peso preventivo (10 %) exigible por compañías aseguradoras de mercancías.
     is_hypothesis: true
 allowed_constraints:
-  - metric_id: parcel_area_ha
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Superficie continua necesaria para nave logística, playas de maniobra, estacionamiento de pesados y futura ampliación.
-    recommended_threshold: 8
-  - metric_id: grid_demand_capacity_mw
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Potencia firme para automatización, frío industrial o cargadores rápidos de camiones/furgonetas eléctricas.
-    recommended_threshold: 4
   - metric_id: road_access_distance_km
     operators: [lte]
     scope: region
     verification: regional_indicator
     rationale: Excluye regiones sin acceso ágil a corredores viarios principales.
     recommended_threshold: 15
-  - metric_id: city_distance_km
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Acota la distancia máxima a grandes núcleos de consumo cuando se requiere entrega en el mismo día.
-    recommended_threshold: 40
   - metric_id: airport_distance_km
     operators: [lte]
     scope: region
@@ -124,23 +94,11 @@ subtypes:
         rationale: Las naves XXL de cientos de metros de fachada requieren explanadas horizontales para no disparar costes de urbanización.
         weight_justification: Peso muy alto (25 %) superior al hub urbano por la gran superficie requerida.
         is_hypothesis: true
-      - metric_id: population_total
-        weight: 15
-        tier: primary
-        rationale: Garantiza masa laboral para operación multicliente (3PL) y volumen de mercado regional servido.
-        weight_justification: Peso relevante (15 %).
-        is_hypothesis: true
       - metric_id: flood_exposure_pct
         weight: 10
         tier: primary
         rationale: Evita bloqueos logísticos regionales y daños a mercancía paletizada o sorters automatizados.
         weight_justification: Peso preventivo (10 %).
-        is_hypothesis: true
-      - metric_id: city_distance_km
-        weight: 10
-        tier: secondary
-        rationale: Conviene situarse en coronas logísticas segundas o terceras bien conectadas sin sufrir congestión urbana central.
-        weight_justification: Peso moderado (10 %).
         is_hypothesis: true
       - metric_id: airport_distance_km
         weight: 5
@@ -154,25 +112,7 @@ subtypes:
         rationale: Se activa si el centro incorpora electrificación pesada de camiones (megawatt charging) o alta robotización.
         weight_justification: Peso inicial 0 % activable mediante el cuestionario.
         is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Las grandes cubiertas logísticas son idóneas para generación solar si el promotor lo prioriza.
-        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Huella continua para plataforma XXL, campas de espera y ampliación.
-        recommended_threshold: 12
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia para sorters automáticos e infraestructura de recarga eléctrica.
-        recommended_threshold: 4
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -210,23 +150,11 @@ subtypes:
     key_preferences:
       - Corta distancia a ciudades, alta población regional y cercanía a subestaciones para recarga de flota.
     criteria:
-      - metric_id: city_distance_km
-        weight: 30
-        tier: primary
-        rationale: El coste de la última milla representa más del 50 % del coste total de envío; alejarse de la ciudad destruye la rentabilidad del reparto capilar.
-        weight_justification: Hipótesis principal (30 %) diferencial frente a plataformas continentales.
-        is_hypothesis: true
       - metric_id: road_access_distance_km
         weight: 25
         tier: primary
         rationale: Permite entrada nocturna de tráileres de arrastre (line-haul) y salida simultánea de decenas de furgonetas hacia arterias urbanas.
         weight_justification: Peso muy alto (25 %).
-        is_hypothesis: true
-      - metric_id: population_total
-        weight: 20
-        tier: primary
-        rationale: Mide directamente la densidad de pedidos potenciales de e-commerce y distribución urbana en la región.
-        weight_justification: Peso elevado (20 %) al tratarse de infraestructura orientada a demanda final.
         is_hypothesis: true
       - metric_id: substation_distance_km
         weight: 10
@@ -252,31 +180,7 @@ subtypes:
         rationale: Las naves de última milla requieren parcelas mucho menores (2–5 ha) e incluso formatos multinivel.
         weight_justification: Peso inicial 0 %, activable si supera grandes superficies.
         is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Opcional para generación solar en cubierta destinada a recarga de furgonetas.
-        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie para nave cross-docking de furgonetas y plazas de carga eléctrica.
-        recommended_threshold: 2.5
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia firme para cargadores de flota eléctrica de reparto.
-        recommended_threshold: 3
-      - metric_id: city_distance_km
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Fuerza proximidad a aglomeraciones urbanas principales.
-        recommended_threshold: 25
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -332,29 +236,11 @@ subtypes:
         rationale: Protege salas de máquinas frigoríficas (amoníaco/CO2), cuadros eléctricos y stocks sanitarios/alimentarios de alto valor.
         weight_justification: Peso elevado (15 %).
         is_hypothesis: true
-      - metric_id: population_total
-        weight: 10
-        tier: secondary
-        rationale: Cercanía a grandes mercados de distribución alimentaria minorista y hostelería (HORECA).
-        weight_justification: Peso moderado (10 %).
-        is_hypothesis: true
       - metric_id: mean_temperature_c
         weight: 5
         tier: secondary
         rationale: Menores temperaturas exteriores reducen la infiltración térmica en muelles y mejoran la condensación frigorífica.
         weight_justification: Peso auxiliar (5 %).
-        is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 0
-        tier: secondary
-        rationale: Relevante solo si la planta frigorífica utiliza condensadores evaporativos abiertos en lugar de condensación seca/adiabática.
-        weight_justification: Peso inicial 0 %.
-        is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Activable únicamente cuando se prioriza autoconsumo fotovoltaico en cubierta.
-        weight_justification: Peso inicial 0 %.
         is_hypothesis: true
       - metric_id: airport_distance_km
         weight: 0
@@ -363,18 +249,6 @@ subtypes:
         weight_justification: Peso inicial 0 %.
         is_hypothesis: true
     allowed_constraints:
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia firme para compresores frigoríficos y recarga de equipos eléctricos de frío.
-        recommended_threshold: 6
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Huella para cámaras, antecámaras refrigeradas, sala de máquinas y playa de maniobras.
-        recommended_threshold: 5
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -400,36 +274,6 @@ subtypes:
         rationale: Tope opcional de distancia a aeropuerto con cámara fría (pharma/perishables).
         recommended_threshold: 60
 questionnaire:
-  - id: logistics_parcel_ha
-    prompt: ¿Qué superficie continua de parcela requiere la plataforma (incluyendo playas de camiones y ampliación)?
-    help_text: Última milla suele requerir 2–5 ha; plataformas regionales XXL, entre 10 y 40+ ha.
-    impact_explanation: Fija el requisito local en ha y, a partir de 15 ha, refuerza el peso de terreno llano (+10 pt).
-    question_type: number
-    target_constraint_metric: parcel_area_ha
-    target_operator: gte
-    unit: ha
-    min_value: 0.5
-    max_value: 1000
-    placeholder: "Ej. 12"
-    threshold_rules:
-      - min_value: 15
-        weight_deltas:
-          flat_land_share_pct: 10
-  - id: fleet_and_automation_mw
-    prompt: ¿Qué potencia eléctrica total necesitas (automatización, cámaras de frío y cargadores de flota eléctrica)?
-    help_text: Con cargadores ultrarrápidos para camiones eléctricos (MCS) la demanda supera fácilmente 5–15 MW.
-    impact_explanation: Registra el requisito en MW y, desde 8 MW, eleva el peso de cercanía a subestaciones (+15 pt).
-    question_type: number
-    target_constraint_metric: grid_demand_capacity_mw
-    target_operator: gte
-    unit: MW
-    min_value: 0.2
-    max_value: 500
-    placeholder: "Ej. 5"
-    threshold_rules:
-      - min_value: 8
-        weight_deltas:
-          substation_distance_km: 15
   - id: air_cargo_integration
     prompt: ¿Necesita la operativa conexión frecuente con carga aérea o paquetería exprés internacional?
     help_text: Determinante en operadores courier integrados, recambios críticos o logística farmacéutica aérea.
@@ -450,34 +294,6 @@ questionnaire:
             operator: lte
             value: 50
             unit: km
-  - id: rooftop_solar_fleet
-    prompt: ¿Priorizas instalar generación fotovoltaica en cubierta para alimentar frío o recarga de flota?
-    help_text: Aprovecha las grandes cubiertas planas de las naves logísticas cuando forma parte del plan energético.
-    impact_explanation: Activa el criterio de potencial solar regional (+12 pt) únicamente si se solicita.
-    question_type: select
-    default_option_id: no_solar_priority
-    options:
-      - id: no_solar_priority
-        label: No condiciona la elección geográfica de la plataforma
-        description: Mantiene peso 0 en potencial solar para centrarse en accesibilidad y mercado.
-      - id: solar_rooftop_active
-        label: Sí, valorar alta irradiación para cubierta solar y recarga verde
-        description: Añade peso positivo al potencial fotovoltaico regional (+12 pt).
-        weight_deltas:
-          solar_pv_potential_kwh_kwp: 12
-unmeasurable_indicators:
-  - name: Terminales ferroviarias intermodales (autopistas ferroviarias) y puertos marítimos de contenedores
-    why_relevant: Claves para cadenas de importación/exportación marítima y corredores ferroviarios transeuropeos (Red TEN-T).
-    why_unmeasurable: El catálogo actual mide acceso viario y aeroportuario, pero no distancia a puertos secos ni terminales portuarias TEU.
-    recommended_verification: Comprobar conectividad con corredores TEN-T, puertos de interés general y terminales ferroviarias de 750 m en ancho internacional.
-  - name: Isócronas reales de transporte pesado, peajes y restricciones a megacamiones (25,25 m / 44 t)
-    why_relevant: La distancia lineal al enlace no refleja congestión crónica en horas punta ni tramos restringidos a vehículos articulados de gran capacidad.
-    why_unmeasurable: Requiere grafos viarios comerciales con velocidades históricas de vehículos pesados e inventario de gálibos.
-    recommended_verification: Simular rutas de reparto y arrastre con cartografía específica de transporte pesado sobre los polígonos finalistas.
-  - name: Disponibilidad de suelo logístico finalista, edificabilidad y rentas prime (€/m²/mes)
-    why_relevant: Determinan la viabilidad financiera inmediata (yield logístico) y el plazo de obtención de licencia de obras y actividad (PCI RSCIEI).
-    why_unmeasurable: Dependen del mercado inmobiliario inmologístico local y del planeamiento urbanístico de cada municipio.
-    recommended_verification: Contrastar informes de absorción inmologística y planeamiento urbanístico (parcela mínima, retranqueos y altura de cornisa permitida).
 methodological_limitations:
   - En regiones con geografía mixta (costa llana e interior montañoso), el indicador agregado de suelo llano o distancia viaria puede penalizar corredores logísticos costeros excelentes; conviene contrastar en nivel NUTS 3.
   - No se combinan población total y población joven para evitar duplicar masa demográfica.

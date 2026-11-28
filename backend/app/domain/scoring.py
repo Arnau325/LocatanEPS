@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from app.domain.models import (
+    MIN_PARTIAL_SPATIAL_COVERAGE,
     ConstraintDefinition,
     ConstraintInput,
     ConstraintResult,
@@ -25,7 +26,7 @@ from app.domain.models import (
 )
 from app.explanation.deterministic import explain_region
 
-ALGORITHM_VERSION = "1.1.0"
+ALGORITHM_VERSION = "1.2.0"
 RANKING_METHOD = "lower_bound_within_status_group"
 DEFAULT_MIN_COVERAGE = 0.45
 COVERAGE_EPSILON = 1e-10
@@ -63,7 +64,11 @@ def _observation_status(
     if not metric.valid_min <= observation.value <= metric.valid_max:
         return "invalid"
     if metric.min_spatial_coverage is not None and (
-        observation.spatial_coverage is None or observation.spatial_coverage < metric.min_spatial_coverage
+        observation.spatial_coverage is None
+        or observation.spatial_coverage < (
+            MIN_PARTIAL_SPATIAL_COVERAGE if "partial_spatial_evidence" in observation.quality_flags
+            else metric.min_spatial_coverage
+        )
     ):
         return "insufficient_coverage"
     if as_of and observation.dataset_vintage:
@@ -144,7 +149,15 @@ def _check_constraint(
         observation_status = _observation_status(observation, metric, as_of)
         evidence = _evidence(metric, observation, observation_status)
         observed_value = evidence.raw_value
-        if observed_value is None:
+        if observation_status == "ok" and observation and "road_proximity_proxy" in observation.quality_flags:
+            explanation = "La distancia a la carretera no permite verificar la distancia a un acceso o enlace."
+        elif observation_status == "ok" and observation and "partial_spatial_evidence" in observation.quality_flags:
+            explanation = "La cobertura espacial parcial deja este requisito sin verificar."
+        elif observation_status == "ok" and observation and "mixed_elevation_models" in observation.quality_flags:
+            explanation = "Los modelos de elevación tienen resoluciones distintas. El requisito queda sin verificar."
+        elif observation_status == "ok" and observation and "undated_static_source" in observation.quality_flags:
+            explanation = "La fuente carece de fecha de origen y deja este requisito sin verificar."
+        elif observed_value is None:
             explanation = f"Faltan datos regionales válidos para verificar {metric.label.lower()}."
         else:
             meets_minimum = request.operator == "gte" and observed_value >= request.value
@@ -225,6 +238,7 @@ def evaluate(
     constraints: Sequence[ConstraintInput] = (),
     min_data_coverage: float = DEFAULT_MIN_COVERAGE,
     as_of: date | None = None,
+    free_locatan: bool = False,
 ) -> list[RegionDetail]:
     if not isfinite(min_data_coverage) or not 0 < min_data_coverage <= 1:
         raise ValueError("El umbral de cobertura debe estar entre 0 y 1.")
@@ -237,20 +251,41 @@ def evaluate(
     definitions = [metrics[criterion.metric_id] for criterion in profile.criteria]
     shape = (len(regions), len(definitions))
     utilities = np.full(shape, np.nan)
+    confidence = np.zeros(shape)
     statuses = []
+    available_weights = np.ones(len(regions))
     for row, region in enumerate(regions):
         row_statuses = []
         for column, metric in enumerate(definitions):
             observation = indexed.get((region.id, metric.id))
             status = _observation_status(observation, metric, as_of)
             row_statuses.append(status)
+            if free_locatan and observation is not None and (
+                observation.status == "unmapped"
+                or {"free_tier_unavailable", "outside_provider_coverage", "outside_sample_coverage"}.intersection(
+                    observation.quality_flags
+                )
+            ):
+                available_weights[row] -= normalized_weights[column]
             if status == "ok" and observation is not None and observation.value is not None:
                 utilities[row, column] = utility(observation.value, metric)
+                confidence[row, column] = 1.0
+                if "partial_spatial_evidence" in observation.quality_flags and metric.min_spatial_coverage:
+                    confidence[row, column] = min(
+                        1.0, (observation.spatial_coverage or 0.0) / metric.min_spatial_coverage,
+                    )
+                if "undated_static_source" in observation.quality_flags:
+                    confidence[row, column] *= 0.85
+                if "mixed_elevation_models" in observation.quality_flags:
+                    confidence[row, column] *= 0.90
         statuses.append(row_statuses)
 
     known = np.isfinite(utilities)
-    contributions = np.where(known, utilities, 0) * normalized_weights
-    coverages = np.clip(known @ normalized_weights, 0, 1)
+    # Fixed gaps in the free catalog do not set the publication threshold.
+    # The score, displayed coverage and uncertainty still use the original weights.
+    publication_thresholds = min_data_coverage * np.clip(available_weights, 0, 1)
+    contributions = np.where(known, utilities, 0) * confidence * normalized_weights
+    coverages = np.clip(confidence @ normalized_weights, 0, 1)
     minima = np.clip(100 * contributions.sum(axis=1), 0, 100)
     maxima = np.clip(minima + 100 * (1 - coverages), 0, 100)
     provisional = np.divide(
@@ -263,14 +298,15 @@ def evaluate(
     ranked = []
     for row, region in enumerate(regions):
         coverage = float(coverages[row])
-        publish = coverage > 0 and coverage + COVERAGE_EPSILON >= min_data_coverage
+        publish_threshold = float(publication_thresholds[row])
+        publish = coverage > 0 and coverage + COVERAGE_EPSILON >= publish_threshold
         # Missing criteria contribute no points. This is the conservative lower
         # bound already used for ranking, so low evidence reduces the displayed
         # score instead of presenting the observed-only mean as equally certain.
         score = float(minima[row]) if publish else None
         status: ResultStatus = "insufficient_data"
         if publish:
-            has_missing_weight = bool(np.any(~known[row] & (normalized_weights > 0)))
+            has_missing_weight = bool(np.any((confidence[row] < 1) & (normalized_weights > 0)))
             status = "provisional" if has_missing_weight else "complete"
         checks = [
             _check_constraint(request, definition, metric, indexed.get((region.id, metric.id)), as_of)
@@ -288,8 +324,15 @@ def evaluate(
             )
             for column, metric in enumerate(definitions)
         ]
-        explanations = explain_region(details, checks, coverage, min_data_coverage)
+        explanations = explain_region(details, checks, coverage, publish_threshold)
         warnings = [check.explanation for check in checks if check.status != "pass"]
+        if np.any((confidence[row] > 0) & (confidence[row] < 1) & (normalized_weights > 0)):
+            warnings.append("La evidencia parcial o la menor confianza en las fuentes reducen los puntos.")
+        if available_weights[row] < 1 - COVERAGE_EPSILON:
+            warnings.append(
+                "La cobertura mínima para mostrar el resultado se calcula sobre los criterios accesibles en Locatan "
+                "gratis para esta región. Los criterios sin acceso mantienen su peso en la penalización."
+            )
         diagnostic_codes = {
             "absent", "out_of_coverage", "failed", "stale", "insufficient_coverage",
             "invalid", "invalid_response", "invalid_value", "invalid_vintage", "future_dated", "missing_source",
@@ -297,6 +340,7 @@ def evaluate(
             "fetch_error_network", "fetch_error_timeout", "fetch_error_not_sent", "fetch_error_missing_result",
             "fetch_error_point", "fetch_error_invalid_response",
             "cache_pending",
+            "free_tier_unavailable", "outside_provider_coverage", "outside_sample_coverage", "mixed_sources_or_periods",
         }
         coverage_diagnostics = sorted({
             f"{detail.metric_id}:{detail.status}:{flag}"

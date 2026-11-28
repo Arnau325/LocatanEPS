@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
+MIN_PARTIAL_SPATIAL_COVERAGE = 0.25
+
 MetricId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 RegionId = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{2,3}$")]
 NutsLevel = Literal[2, 3]

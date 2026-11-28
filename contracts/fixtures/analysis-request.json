@@ -3,14 +3,12 @@
   "territory": {"countries": ["ES"], "level": 2},
   "weights": {
     "substation_distance_km": 30,
-    "broadband_coverage_pct": 25,
-    "tertiary_education_pct": 10,
     "road_access_distance_km": 10,
     "flat_land_share_pct": 10,
     "flood_exposure_pct": 15
   },
   "constraints": [
-    {"metric_id": "grid_demand_capacity_mw", "operator": "gte", "value": 20, "unit": "MW"}
+    {"metric_id": "flat_land_share_pct", "operator": "gte", "value": 20, "unit": "%"}
   ],
   "min_data_coverage": 0.7,
   "snapshot_id": null

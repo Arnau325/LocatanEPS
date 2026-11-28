@@ -64,7 +64,7 @@ export function Dashboard() {
           2: { territories: territories2, geography: geography2 },
           3: { territories: territories3, geography: geography3 },
         });
-        const initialProfile = profiles.find((item) => item.id === (snapshot.data_mode === 'real' ? 'data_center_locatan' : 'data_center')) ?? profiles[0];
+        const initialProfile = profiles.find((item) => item.id === 'data_center') ?? profiles[0];
         if (initialProfile) {
           const initialSubtype = initialProfile.default_subtype_id ?? initialProfile.subtypes?.[0]?.id ?? null;
           setProfileId(initialProfile.id);

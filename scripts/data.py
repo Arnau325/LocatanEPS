@@ -20,14 +20,15 @@ from app.etl.collect import (
     PointMapping,
     aggregate_points,
     catalog_keys,
+    load_locatan_mapping,
     load_point_mapping,
     pilot,
     read_fetch,
 )
 from app.etl.locatan_pilot import (
     BATCH_SIZE,
+    COLLECTION_PROFILES,
     MAX_POINTS,
-    PILOT_PROFILES,
     aggregate_metric,
     fetch_points,
     pilot_coverage,
@@ -80,7 +81,7 @@ def options() -> argparse.ArgumentParser:
     )
     collect.add_argument("--dry-run", action="store_true")
     collect.add_argument("--country", choices=["ES"], help="Recopilar datos de los pilotos NUTS 2.")
-    collect.add_argument("--profile", choices=PILOT_PROFILES, help="Limitar la recogida a un piloto.")
+    collect.add_argument("--profile", choices=COLLECTION_PROFILES, help="Limitar la recogida a un perfil.")
     collect.add_argument(
         "--proximity",
         action="store_true",
@@ -323,7 +324,7 @@ async def collect_country(
     if args.proximity:
         raise ValueError("La recogida por país selecciona los indicadores de proximidad mediante --metric.")
     registry = load_registry(CONFIG)
-    profiles = (args.profile,) if args.profile else PILOT_PROFILES
+    profiles = (args.profile,) if args.profile else COLLECTION_PROFILES
     metric_ids = sorted({
         criterion.metric_id for profile in profiles for criterion in registry.profiles[profile].criteria
     })
@@ -512,9 +513,9 @@ async def run_command(args: argparse.Namespace, data_dir: Path) -> dict[str, Any
             return await discover(
                 client, data_dir.parent / "raw" / "locatan-catalogue", countries
             )
-        mapping = load_point_mapping(CONFIG / "mappings" / "locatan.yaml")
         if args.country:
-            return await collect_country(client, data_dir, args, mapping)
+            return await collect_country(client, data_dir, args, load_locatan_mapping(CONFIG / "mappings"))
+        mapping = load_point_mapping(CONFIG / "mappings" / "locatan.yaml")
         if args.profile:
             raise ValueError("--profile requiere --country ES.")
         if args.region:

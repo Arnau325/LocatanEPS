@@ -28,18 +28,6 @@ criteria:
     rationale: Aproxima la facilidad de acometida eléctrica en media/alta tensión para maquinaria motriz, frío o calor industrial.
     weight_justification: Hipótesis equilibrada (15 %) para el perfil generalista; sube en química/avanzada y baja en ensamblaje ligero.
     is_hypothesis: true
-  - metric_id: broadband_coverage_pct
-    weight: 5
-    tier: secondary
-    rationale: Soporta digitalización de planta (MES/ERP, telemetría IoT y conexión con cadena de suministro).
-    weight_justification: Peso auxiliar (5 %) al no requerir anchos de banda masivos comparables a un centro de datos.
-    is_hypothesis: true
-  - metric_id: tertiary_education_pct
-    weight: 25
-    tier: primary
-    rationale: Aproxima la oferta regional de ingenieros de producción, calidad, automatización y gestión industrial.
-    weight_justification: Peso destacado (25 %) en el perfil base, matizado por subtipo según requiera más ingeniería o más masa laboral operativa.
-    is_hypothesis: true
   - metric_id: road_access_distance_km
     weight: 25
     tier: primary
@@ -65,23 +53,6 @@ criteria:
     weight_justification: Peso relevante (15 %) por el elevado coste de reposición de maquinaria fija en planta baja.
     is_hypothesis: true
 allowed_constraints:
-  - metric_id: grid_demand_capacity_mw
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Potencia eléctrica firme requerida en el polígono industrial concreto.
-    recommended_threshold: 10
-  - metric_id: water_demand_m3_day
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Caudal diario garantizado de agua potable/industrial y capacidad de vertido depurado.
-  - metric_id: parcel_area_ha
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Superficie neta continua para nave de producción, almacenes, muelles y futura ampliación.
-    recommended_threshold: 5
   - metric_id: road_access_distance_km
     operators: [lte]
     scope: region
@@ -100,12 +71,6 @@ allowed_constraints:
     verification: regional_indicator
     rationale: Limita la exposición regional a inundaciones fluviales.
     recommended_threshold: 12
-  - metric_id: water_stress_index
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Evita demarcaciones con restricciones recurrentes de agua industrial.
-    recommended_threshold: 45
   - metric_id: protected_land_share_pct
     operators: [lte]
     scope: region
@@ -129,23 +94,11 @@ subtypes:
       - Cuencas con bajo índice de estrés hídrico para evitar recortes de producción en periodos de sequía.
       - Corta distancia a vías principales y amplia población regional activa.
     criteria:
-      - metric_id: water_stress_index
-        weight: 25
-        tier: primary
-        rationale: El agua es insumo insustituible en alimentación y bebidas; instalarse en cuencas estresadas bloquea ampliaciones y encarece la captación/tratamiento.
-        weight_justification: Hipótesis prioritaria diferencial (25 %) frente a manufactura seca.
-        is_hypothesis: true
       - metric_id: road_access_distance_km
         weight: 25
         tier: primary
         rationale: Los productos frescos y refrigerados dependen de ventanas horarias estrictas de transporte por camión hacia plataformas de gran distribución.
         weight_justification: Peso máximo compartido (25 %) por el volumen diario de entradas y salidas en tráiler.
-        is_hypothesis: true
-      - metric_id: population_total
-        weight: 15
-        tier: primary
-        rationale: Aproxima tanto el tamaño del mercado regional cercano para productos de rotación diaria como la bolsa general de trabajadores de planta.
-        weight_justification: Peso relevante (15 %) priorizando masa laboral y de consumo frente a titulación universitaria pura.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
         weight: 15
@@ -165,37 +118,7 @@ subtypes:
         rationale: Cualquier anegamiento contamina instalaciones higiénicas y obliga a paradas prolongadas de recertificación sanitaria.
         weight_justification: Peso preventivo (10 %).
         is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: El perfil de consumo frigorífico coincide con las horas de máxima radiación solar estival, haciendo muy rentable el autoconsumo si se solicita.
-        weight_justification: Peso inicial 0 %; se activa mediante el cuestionario cuando se contempla autoconsumo fotovoltaico.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Caudal diario necesario para ingredientes, vapor y ciclos de lavado sanitario CIP.
-        recommended_threshold: 500
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Huella para nave de procesado, cámaras, muelles y planta depuradora propia.
-        recommended_threshold: 5
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia firme para central frigorífica y líneas de envasado.
-        recommended_threshold: 5
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Descarta regiones con presión hídrica incompatible con industrias intensivas en agua.
-        recommended_threshold: 40
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -250,18 +173,6 @@ subtypes:
         rationale: Las rutas autorizadas ADR para cisternas requieren enlace directo a vías de gran capacidad evitando travesías urbanas.
         weight_justification: Peso relevante (20 %) para logística de graneles líquidos y sólidos.
         is_hypothesis: true
-      - metric_id: tertiary_education_pct
-        weight: 15
-        tier: primary
-        rationale: Requiere alta proporción de personal titulado en ingeniería de procesos, laboratorio analítico y mantenimiento predictivo.
-        weight_justification: Peso significativo (15 %) por la elevada tecnificación por puesto de trabajo.
-        is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 10
-        tier: secondary
-        rationale: Necesaria para reposición en torres de refrigeración de proceso, vapor y agua ultrapura.
-        weight_justification: Peso moderado (10 %), ampliable desde el cuestionario según consumo real en m³/día.
-        is_hypothesis: true
       - metric_id: protected_land_share_pct
         weight: 5
         tier: secondary
@@ -274,31 +185,7 @@ subtypes:
         rationale: Facilita el diseño estanco de cubetos de retención, parques de tanques y racks de tuberías.
         weight_justification: Peso auxiliar (5 %).
         is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Relevante cuando el proceso integra descarbonización eléctrica local o hidrógeno/vapor renovable.
-        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia firme continua requerida para reactores, compresores o electrólisis.
-        recommended_threshold: 25
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Caudal industrial requerido para proceso y enfriamiento.
-        recommended_threshold: 1000
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie continua incluyendo distancias internas de seguridad entre unidades y almacenamiento.
-        recommended_threshold: 10
       - metric_id: flood_exposure_pct
         operators: [lte]
         scope: region
@@ -311,12 +198,6 @@ subtypes:
         verification: regional_indicator
         rationale: Evita regiones donde predominan figuras de protección incompatibles con industria pesada.
         recommended_threshold: 35
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Garantiza margen hídrico en la cuenca receptora.
-        recommended_threshold: 45
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -340,12 +221,6 @@ subtypes:
     key_preferences:
       - Regiones con alto nivel de educación superior e infraestructura energética cercana.
     criteria:
-      - metric_id: tertiary_education_pct
-        weight: 25
-        tier: primary
-        rationale: Las plantas automatizadas dependen críticamente de la disponibilidad regional de ingenieros y personal de alta cualificación técnica.
-        weight_justification: Hipótesis principal (25 %) por el peso del capital humano técnico en manufactura de alto valor añadido.
-        is_hypothesis: true
       - metric_id: road_access_distance_km
         weight: 20
         tier: primary
@@ -376,36 +251,7 @@ subtypes:
         rationale: Crítico para puesta en marcha con tecnólogos internacionales de fabricantes de maquinaria y flete aéreo urgente.
         weight_justification: Peso superior al resto de fábricas (10 %) por su inserción en redes globales de ingeniería.
         is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 0
-        tier: secondary
-        rationale: Se activa cuando el proceso incluye agua ultrapura o refrigeración húmeda intensiva (semiconductores, galotecnia, baterías).
-        weight_justification: Peso inicial 0 %; se activa automáticamente si el usuario declara alto consumo hídrico diario.
-        is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Permite reducir huella de carbono regulada del producto (ej. Reglamento Europeo de Baterías) mediante generación local.
-        weight_justification: Peso inicial 0 % activable desde el cuestionario.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia firme requerida en alta/media tensión.
-        recommended_threshold: 20
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie continua para planta principal y expansión futura.
-        recommended_threshold: 15
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Caudal requerido cuando existen etapas de lavado químico o agua ultrapura.
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -424,12 +270,6 @@ subtypes:
         verification: regional_indicator
         rationale: Límite máximo de exposición regional a inundación.
         recommended_threshold: 10
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Tope de estrés hídrico si el proceso consume caudales elevados.
-        recommended_threshold: 45
   - id: light_assembly
     name: Ensamblaje ligero y bienes de consumo
     description: Plantas de montaje final, confección industrial, mobiliario, packaging o ensamblaje mecánico/eléctrico ligero con consumos moderados de energía/agua y fuerte orientación logística y laboral.
@@ -449,18 +289,6 @@ subtypes:
         rationale: En manufactura ligera de márgenes ajustados, el coste y tiempo de transporte terrestre hacia clientes marca la competitividad.
         weight_justification: Hipótesis principal (30 %) al ser la logística viaria el factor operativo dominante.
         is_hypothesis: true
-      - metric_id: population_total
-        weight: 25
-        tier: primary
-        rationale: Refleja el tamaño del mercado de trabajo operativo para cubrir turnos de montaje y picos estacionales de demanda.
-        weight_justification: Peso alto (25 %) al ser intensiva en mano de obra directa por unidad de inversión.
-        is_hypothesis: true
-      - metric_id: city_distance_km
-        weight: 15
-        tier: primary
-        rationale: Facilita la captación diaria de personal mediante transporte metropolitano y el acceso a proveedores de servicios industriales cercanos.
-        weight_justification: Peso relevante (15 %) que reduce rotación laboral y tiempos de desplazamiento.
-        is_hypothesis: true
       - metric_id: flat_land_share_pct
         weight: 15
         tier: secondary
@@ -472,12 +300,6 @@ subtypes:
         tier: secondary
         rationale: Evita siniestros sobre materias primas almacenadas y producto acabado listo para expedición.
         weight_justification: Peso preventivo (10 %).
-        is_hypothesis: true
-      - metric_id: broadband_coverage_pct
-        weight: 5
-        tier: secondary
-        rationale: Asegura conectividad fiable para sistemas de gestión de almacén (SGA/WMS) y pedidos EDI en tiempo real.
-        weight_justification: Peso básico (5 %).
         is_hypothesis: true
       - metric_id: airport_distance_km
         weight: 0
@@ -491,25 +313,7 @@ subtypes:
         rationale: Las plantas de montaje ligero suelen bastarse con acometidas estándar de polígono industrial salvo que superen umbrales altos de potencia.
         weight_justification: Peso inicial 0 %, activable si se solicita potencia elevada.
         is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 0
-        tier: secondary
-        rationale: Aprovechamiento opcional de grandes cubiertas industriales para autoconsumo diurno.
-        weight_justification: Peso inicial 0 % activable por cuestionario.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie de parcela requerida para nave de montaje y playas de camiones.
-        recommended_threshold: 2
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia eléctrica contratada en baja o media tensión.
-        recommended_threshold: 2
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region
@@ -529,56 +333,6 @@ subtypes:
         rationale: Límite regional de superficie inundable.
         recommended_threshold: 15
 questionnaire:
-  - id: power_demand_mw
-    prompt: ¿Qué potencia eléctrica necesita contratar la planta en su fase de plena capacidad?
-    help_text: Introduce el valor en MW si se conoce la demanda de maquinaria y climatización/proceso.
-    impact_explanation: Registra el requisito local de potencia (MW) y, a partir de 30 MW, eleva el peso de proximidad a subestaciones (+15 pt).
-    question_type: number
-    target_constraint_metric: grid_demand_capacity_mw
-    target_operator: gte
-    unit: MW
-    min_value: 0.2
-    max_value: 1000
-    placeholder: "Ej. 12"
-    threshold_rules:
-      - min_value: 30
-        weight_deltas:
-          substation_distance_km: 15
-        warnings:
-          - Demandas industriales ≥ 30 MW suelen requerir posición dedicada en subestación de alta tensión y tramitación plurianual con la distribuidora/TSO.
-  - id: water_consumption_m3_day
-    prompt: ¿Cuál es el consumo diario estimado de agua de proceso, limpieza o refrigeración?
-    help_text: Clave en agroalimentación, química o procesos húmedos. Déjalo vacío si el consumo es solo sanitario.
-    impact_explanation: Fija el requisito verificable en parcela (m³/día) y, desde 1.000 m³/día, incrementa el peso de bajo estrés hídrico (+15 pt).
-    question_type: number
-    applies_to_subtypes: [food_beverage, chemical_process, advanced_manufacturing]
-    target_constraint_metric: water_demand_m3_day
-    target_operator: gte
-    unit: m³/día
-    min_value: 10
-    max_value: 200000
-    placeholder: "Ej. 800"
-    threshold_rules:
-      - min_value: 1000
-        weight_deltas:
-          water_stress_index: 15
-        warnings:
-          - Caudales ≥ 1.000 m³/día exigen validar concesión del organismo de cuenca o contrato industrial y capacidad de depuración/vertido.
-  - id: site_footprint_ha
-    prompt: ¿Qué superficie total continua de suelo requiere el proyecto (incluyendo futura expansión)?
-    help_text: Considera naves, viales internos, muelles de tráileres y reserva para segundas fases.
-    impact_explanation: Registra el requisito local en hectáreas y, para implantaciones ≥ 25 ha, refuerza el criterio de terreno llano (+10 pt).
-    question_type: number
-    target_constraint_metric: parcel_area_ha
-    target_operator: gte
-    unit: ha
-    min_value: 0.5
-    max_value: 2000
-    placeholder: "Ej. 10"
-    threshold_rules:
-      - min_value: 25
-        weight_deltas:
-          flat_land_share_pct: 10
   - id: logistics_urgency
     prompt: ¿Cuál es el modelo logístico predominante de abastecimiento y expedición?
     help_text: Ajusta la exigencia sobre corredores de alta capacidad o conectividad aeroportuaria.
@@ -606,34 +360,6 @@ questionnaire:
           airport_distance_km: 10
         warnings:
           - Verificar existencia de terminal de carga aérea y despacho aduanero ágil en el aeropuerto de referencia.
-  - id: onsite_renewables
-    prompt: ¿Forma parte del proyecto instalar generación solar fotovoltaica de autoconsumo?
-    help_text: Muchas plantas diurnas amortizan cubiertas solares para estabilizar su coste eléctrico.
-    impact_explanation: Solo activa la ponderación del recurso solar (+15 pt) si la empresa lo considera un factor relevante de coste energético.
-    question_type: select
-    default_option_id: not_priority
-    options:
-      - id: not_priority
-        label: No prioritario en la decisión territorial (suministro de red)
-        description: El potencial solar regional permanece con peso nulo para no distorsionar los factores industriales clave.
-      - id: rooftop_or_ppa
-        label: Sí, autoconsumo intensivo en cubierta o suelo adyacente
-        description: Incorpora el potencial fotovoltaico regional (+15 pt) al cálculo de idoneidad.
-        weight_deltas:
-          solar_pv_potential_kwh_kwp: 15
-unmeasurable_indicators:
-  - name: Disponibilidad de FP dual industrial y perfiles de oficios técnicos específicos
-    why_relevant: Soldadores homologados, electromecánicos, mecatrónicos u operarios químicos suelen escasear más que titulados universitarios generalistas.
-    why_unmeasurable: El indicador ISCED 5–8 agrupa toda la educación terciaria sin desglosar ramas STEM ni formación profesional industrial media/superior.
-    recommended_verification: Analizar matriculación en centros de FP industrial, universidades politécnicas y paro registrado por ocupación en un radio de 45 minutos.
-  - name: Conectividad intermodal de mercancías (terminales ferroviarias y puertos comerciales)
-    why_relevant: Determinante para graneles químicos, agroalimentarios de importación o exportación marítima/ferroviaria de vehículos y contenedores.
-    why_unmeasurable: El registro validado actual cubre distancia a vías principales y aeropuertos, pero no terminales ferroviarias de carga ni puertos de interés general.
-    recommended_verification: Comprobar distancia a puertos secos, apartaderos ferroviarios de ancho estándar (UIC) y terminales marítimas de contenedores/graneles.
-  - name: Precio del suelo industrial urbanizado (€/m²), suministro de gas natural y costes salariales sectoriales
-    why_relevant: Condicionan directamente el CAPEX inicial de implantación, la viabilidad de hornos térmicos y el OPEX laboral recurrente.
-    why_unmeasurable: No existen series abiertas homogéneas a nivel NUTS 2/3 de precios reales de cierre de parcelas industriales ni capacidad de gasoductos.
-    recommended_verification: Consultar catálogos públicos de suelo empresarial autonómico/municipal, red de transporte de gas/hidrógeno y convenios colectivos provinciales.
 methodological_limitations:
   - Un indicador favorable de suelo llano regional no implica existencia de suelo urbanizado calificado para uso industrial pesado o nocivo-peligroso.
   - No se combinan población total y educación superior con pesos altos simultáneos en un mismo subtipo sin justificación para evitar sesgar hacia capitales administrativas sin suelo industrial.

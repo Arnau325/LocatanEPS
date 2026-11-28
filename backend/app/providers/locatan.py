@@ -85,7 +85,9 @@ class LocatanClient:
                 "La concurrencia debe estar entre 1 y 20 y el presupuesto debe ser positivo o cero."
             )
         self.semaphore = asyncio.Semaphore(concurrency)
+        self.live = live
         self.live_retry_at = 0.0
+        self.live_request_interval = 0.35
         self.http = httpx.AsyncClient(
             base_url=base,
             timeout=httpx.Timeout(12, connect=5),
@@ -126,6 +128,8 @@ class LocatanClient:
             self.remaining_budget -= cost
             headers["Idempotency-Key"] = str(uuid4())
             body = {**(body or {}), "max_cost_eur_cents": cost}
+        if self.live and deadline_at is None:
+            deadline_at = monotonic() + 60
         attempts = 2 if deadline_at is not None else 3
         last_error: LocatanError | None = None
 
@@ -154,6 +158,9 @@ class LocatanClient:
                             )
                         remaining = min(attempt_seconds, remaining)
                     start = monotonic()
+                    if self.live:
+                        # Space requests even while earlier batches are still running.
+                        self.live_retry_at = start + self.live_request_interval
                     if on_attempt:
                         on_attempt()
                     async with asyncio.timeout(remaining):
@@ -167,6 +174,10 @@ class LocatanClient:
                         )
                     if deadline_at is not None and response.status_code == 429:
                         self.live_retry_at = max(self.live_retry_at, monotonic() + retry_delay(response, attempt))
+                        if self.live:
+                            self.live_request_interval = min(1.5, self.live_request_interval * 1.5)
+                    elif self.live and response.is_success:
+                        self.live_request_interval = max(0.35, self.live_request_interval * 0.96)
             except (httpx.TransportError, TimeoutError) as exc:
                 timed_out = isinstance(exc, (httpx.TimeoutException, TimeoutError))
                 reason = "fetch_error_timeout" if timed_out else "fetch_error_network"
@@ -198,7 +209,9 @@ class LocatanClient:
                 )
             if response.status_code in TRANSIENT:
                 pause = retry_delay(response, attempt)
-                if pause <= MAX_RETRY_DELAY and can_retry(attempt, pause):
+                if (pause <= MAX_RETRY_DELAY or (self.live and response.status_code == 429)) and can_retry(
+                    attempt, pause,
+                ):
                     last_error = LocatanError(
                         f"Locatan devolvió HTTP {response.status_code}.", status_code=response.status_code,
                     )

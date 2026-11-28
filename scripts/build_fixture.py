@@ -33,20 +33,10 @@ COAST_SNAP_DEG = 0.05
 POINT_RADIUS_DEG = {2: 0.08, 3: 0.04}
 
 MISSING = {
-    "ES11": {"tourism_nights_year"},
-    "ES111": {"tourism_nights_year"},
-    "ES43": {"tertiary_education_pct"},
-    "ES431": {"tertiary_education_pct"},
     "ES63": {"flood_exposure_pct", "substation_distance_km"},
     "ES630": {"flood_exposure_pct", "substation_distance_km"},
-    "ES64": {"population_0_19"},
-    "ES640": {"population_0_19"},
-    "ES70": {"broadband_coverage_pct"},
-    "ES709": {"broadband_coverage_pct"},
-    "FI20": {"tourism_nights_year"},
-    "FI200": {"tourism_nights_year"},
-    "FRY3": {"broadband_coverage_pct", "substation_distance_km"},
-    "FRY30": {"broadband_coverage_pct", "substation_distance_km"},
+    "FRY3": {"substation_distance_km"},
+    "FRY30": {"substation_distance_km"},
     "PT20": {"road_access_distance_km"},
     "PT200": {"road_access_distance_km"},
 }

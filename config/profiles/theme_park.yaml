@@ -34,12 +34,6 @@ criteria:
     rationale: Amplía el radio de captación hacia visitantes nacionales e internacionales de estancia corta y paquetes vacacionales.
     weight_justification: Peso moderado (10 %) en el perfil base, que se eleva al 25 % en resorts de destino internacional.
     is_hypothesis: true
-  - metric_id: city_distance_km
-    weight: 15
-    tier: primary
-    rationale: Aproxima el tiempo de acceso desde grandes núcleos urbanos emisores de público de día y trabajadores de temporada.
-    weight_justification: Peso relevante (15 %) para garantizar tracción fuera de los meses centrales de vacaciones.
-    is_hypothesis: true
   - metric_id: flat_land_share_pct
     weight: 15
     tier: primary
@@ -52,35 +46,7 @@ criteria:
     rationale: Penaliza territorios propensos a inundación en instalaciones con alta concentración simultánea de público.
     weight_justification: Peso base contenido (5 %) porque el riesgo hidrológico se controla principalmente como restricción eliminatoria en parcela.
     is_hypothesis: true
-  - metric_id: population_0_19
-    weight: 20
-    tier: primary
-    rationale: Mide el tamaño del segmento demográfico infantil, juvenil y familiar residente, motor de pases de temporada y visitas escolares.
-    weight_justification: Peso troncal (20 %); se emplea en lugar de población total para evitar doble conteo demográfico y reflejar mejor el público objetivo familiar.
-    is_hypothesis: true
-  - metric_id: tourism_nights_year
-    weight: 15
-    tier: primary
-    rationale: Refleja la potencia receptora del destino turístico y su planta alojativa existente capaz de alimentar visitas al recinto.
-    weight_justification: Peso relevante (15 %) en parques mixtos, subiendo hasta 25–35 % en formatos puramente vacacionales.
-    is_hypothesis: true
 allowed_constraints:
-  - metric_id: parcel_area_ha
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Huella continua imprescindible para el recinto, aparcamientos disuasorios y reserva de novedades plurianuales.
-    recommended_threshold: 25
-  - metric_id: water_demand_m3_day
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Caudal garantizado para reposición de vasos acuáticos, riego paisajístico, hostelería y aseos en días punta.
-  - metric_id: grid_demand_capacity_mw
-    operators: [gte]
-    scope: site
-    verification: local_required
-    rationale: Potencia eléctrica para tracción de grandes atracciones (picos de lanzamiento), bombeo hidráulico y climatización.
   - metric_id: airport_distance_km
     operators: [lte]
     scope: region
@@ -111,12 +77,6 @@ allowed_constraints:
     verification: regional_indicator
     rationale: Reduce fricción urbanística frente a grandes desarrollos recreativos con impacto acústico/lumínico.
     recommended_threshold: 40
-  - metric_id: water_stress_index
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Evita implantar ocio intensivo en agua en cuencas sujetas a prohibiciones de llenado por sequía.
-    recommended_threshold: 45
 subtypes:
   - id: amusement_park
     name: Parque temático y de atracciones
@@ -131,29 +91,11 @@ subtypes:
     key_preferences:
       - Alta población joven/familiar (0–19 años), cercanía a ciudades principales y volumen consolidado de pernoctaciones.
     criteria:
-      - metric_id: population_0_19
-        weight: 25
-        tier: primary
-        rationale: Determina la base recurrente de familias y colegios que garantiza ingresos estables fuera de los dos meses de verano.
-        weight_justification: Hipótesis principal (25 %) al ser el factor diferencial de viabilidad anual de un parque temático frente a uno estacional.
-        is_hypothesis: true
       - metric_id: road_access_distance_km
         weight: 20
         tier: primary
         rationale: Más del 70–80 % del público regional acude en automóvil o autocar; requiere enlace inmediato a autovía/autopista.
         weight_justification: Peso muy alto (20 %) crítico para el área de influencia real en minutos de conducción.
-        is_hypothesis: true
-      - metric_id: tourism_nights_year
-        weight: 15
-        tier: primary
-        rationale: Los turistas en destino presentan mayor propensión de gasto en entradas combinadas, restauración y merchandising.
-        weight_justification: Peso relevante (15 %) complementario al mercado residente.
-        is_hypothesis: true
-      - metric_id: city_distance_km
-        weight: 15
-        tier: primary
-        rationale: Facilita tanto la llegada de visitantes urbanos como la contratación de cientos de empleados jóvenes y artistas en temporada alta.
-        weight_justification: Peso relevante (15 %) para accesibilidad metropolitana y mercado laboral operativo.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
         weight: 15
@@ -167,30 +109,7 @@ subtypes:
         rationale: Impulsa la conversión del parque en destino de escapada corta nacional e internacional.
         weight_justification: Peso secundario (10 %).
         is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 0
-        tier: secondary
-        rationale: Solo pondera si el parque temático incluye un área acuática anexa o grandes lagos artificiales.
-        weight_justification: Peso inicial 0 % activable mediante el cuestionario de intensidad hídrica.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie mínima continua para zonas temáticas, back-of-house, parking y ampliaciones futuras.
-        recommended_threshold: 40
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia eléctrica necesaria para lanzamientos magnéticos (LSM), iluminación escénica y restauración.
-        recommended_threshold: 10
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Caudal de abastecimiento para miles de visitantes diarios y atracciones de agua.
       - metric_id: airport_distance_km
         operators: [lte]
         scope: region
@@ -221,12 +140,6 @@ subtypes:
         verification: regional_indicator
         rationale: Compatibilidad territorial frente a impactos acústicos y paisajísticos de grandes estructuras.
         recommended_threshold: 35
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Límite opcional de estrés hídrico cuando se incluyen lagos o segundo gate acuático.
-        recommended_threshold: 45
   - id: water_park
     name: Parque acuático
     description: Instalaciones recreativas acuáticas al aire libre o mixtas fuertemente condicionadas por la duración de la temporada cálida y soleada, el turismo estival y la disponibilidad regulatoria de agua.
@@ -242,35 +155,11 @@ subtypes:
     key_preferences:
       - Alto volumen de pernoctaciones turísticas, elevada irradiación solar y bajo índice de estrés hídrico regional.
     criteria:
-      - metric_id: tourism_nights_year
-        weight: 25
-        tier: primary
-        rationale: Los parques acuáticos concentran su facturación en verano y dependen intensamente de destinos con gran volumen de turistas alojados.
-        weight_justification: Hipótesis principal (25 %) superior al parque temático seco por su marcada estacionalidad vacacional.
-        is_hypothesis: true
-      - metric_id: solar_pv_potential_kwh_kwp
-        weight: 20
-        tier: primary
-        rationale: Actúa como proxy climático objetivo de insolación y días despejados/cálidos al año, además de permitir calentamiento solar e impulsión fotovoltaica de bombas.
-        weight_justification: Peso elevado (20 %) porque un verano corto, nuboso o frío hace inviable un parque acuático exterior.
-        is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 20
-        tier: primary
-        rationale: Regiones con estrés hídrico extremo sufren decretos de sequía que restringen el llenado de vasos recreativos y generan rechazo social/regulatorio.
-        weight_justification: Peso crítico diferencial (20 %) inexistente en ocio seco; modela la tensión real entre clima soleado y escasez de agua.
-        is_hypothesis: true
       - metric_id: road_access_distance_km
         weight: 15
         tier: primary
         rationale: Permite captar excursiones diarias desde núcleos turísticos cercanos y áreas urbanas en un radio de 30–60 minutos.
         weight_justification: Peso relevante (15 %).
-        is_hypothesis: true
-      - metric_id: population_0_19
-        weight: 10
-        tier: secondary
-        rationale: Aporta público juvenil y campamentos urbanos locales durante junio y julio.
-        weight_justification: Peso complementario (10 %), menor que en parques anuales de interior.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
         weight: 10
@@ -284,37 +173,7 @@ subtypes:
         rationale: El visitante acuático no vuela expresamente por el parque salvo cuando está integrado en un destino turístico aéreo.
         weight_justification: Peso inicial 0 %, activable en el cuestionario si se orienta a destino internacional aéreo.
         is_hypothesis: true
-      - metric_id: city_distance_km
-        weight: 0
-        tier: secondary
-        rationale: Evita solapar con población joven salvo que el promotor priorice explícitamente público metropolitano de día.
-        weight_justification: Peso inicial 0 %, activable desde el cuestionario de origen de visitantes.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Huella necesaria para piscinas, torres de toboganes, vestuarios, depuración y aparcamiento.
-        recommended_threshold: 8
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Caudal punta diario en verano para compensar evaporación, lavado de filtros y consumo humano.
-        recommended_threshold: 300
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia eléctrica para grandes bombas hidráulicas de impulsión continua.
-        recommended_threshold: 4
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Excluye cuencas con sobreexplotación hídrica incompatible con nuevas licencias recreativas.
-        recommended_threshold: 45
       - metric_id: airport_distance_km
         operators: [lte]
         scope: region
@@ -355,12 +214,6 @@ subtypes:
     key_preferences:
       - Elevadas pernoctaciones regionales y corta distancia a aeropuertos.
     criteria:
-      - metric_id: tourism_nights_year
-        weight: 35
-        tier: primary
-        rationale: Acredita tracción turística real del destino, oferta complementaria y disponibilidad de proveedores y personal de hostelería.
-        weight_justification: Hipótesis principal (35 %) dado que el negocio hotelero vacacional depende del posicionamiento global del destino.
-        is_hypothesis: true
       - metric_id: airport_distance_km
         weight: 25
         tier: primary
@@ -373,55 +226,13 @@ subtypes:
         rationale: Garantiza accesos cómodos para transfers, coches de alquiler y logística diaria de alimentación y lavandería.
         weight_justification: Peso relevante (15 %).
         is_hypothesis: true
-      - metric_id: water_stress_index
-        weight: 10
-        tier: secondary
-        rationale: El consumo por plaza hotelera vacacional (spas, piscinas, lavandería y jardines) exige cuencas sin riesgo de cortes estivales.
-        weight_justification: Peso moderado (10 %), ampliable si el complejo incorpora grandes lagunas o campos deportivos.
-        is_hypothesis: true
-      - metric_id: broadband_coverage_pct
-        weight: 10
-        tier: secondary
-        rationale: Estándar innegociable para huéspedes internacionales, teletrabajo vacacional (bleisure) y convenciones.
-        weight_justification: Peso secundario (10 %).
-        is_hypothesis: true
       - metric_id: protected_land_share_pct
         weight: 5
         tier: secondary
         rationale: Aunque la cercanía a paisajes atractivos suma valor, una proporción regional muy elevada de suelo protegido limita severamente nuevas licencias hoteleras.
         weight_justification: Peso prudencial bajo (5 %) por el carácter ambivalente paisaje vs. restricción urbanística.
         is_hypothesis: true
-      - metric_id: population_0_19
-        weight: 0
-        tier: secondary
-        rationale: Un resort de destino vive de huéspedes externos, no de residentes infantiles locales salvo que incorpore ocio abierto al público diario.
-        weight_justification: Peso inicial 0 %, activable solo si se orienta también a excursión residente.
-        is_hypothesis: true
-      - metric_id: city_distance_km
-        weight: 0
-        tier: secondary
-        rationale: Muchos resorts vacacionales buscan entornos costeros o naturales no pegados a grandes urbes industriales.
-        weight_justification: Peso inicial 0 %.
-        is_hypothesis: true
     allowed_constraints:
-      - metric_id: parcel_area_ha
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Superficie requerida para edificaciones alojativas de baja/media densidad, zonas verdes e instalaciones deportivas.
-        recommended_threshold: 10
-      - metric_id: water_demand_m3_day
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Dotación hídrica diaria garantizada en temporada de ocupación plena.
-        recommended_threshold: 250
-      - metric_id: grid_demand_capacity_mw
-        operators: [gte]
-        scope: site
-        verification: local_required
-        rationale: Potencia eléctrica para climatización HVAC, cocinas centrales y puntos de recarga.
-        recommended_threshold: 3
       - metric_id: airport_distance_km
         operators: [lte]
         scope: region
@@ -434,12 +245,6 @@ subtypes:
         verification: regional_indicator
         rationale: Cercanía a la red viaria principal.
         recommended_threshold: 25
-      - metric_id: water_stress_index
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Seguridad hídrica regional frente a restricciones estivales.
-        recommended_threshold: 50
       - metric_id: flood_exposure_pct
         operators: [lte]
         scope: region
@@ -453,67 +258,28 @@ subtypes:
         rationale: Margen territorial fuera de figuras de protección estricta.
         recommended_threshold: 45
 questionnaire:
-  - id: project_area_ha
-    prompt: ¿Qué superficie continua necesita el complejo (incluyendo aparcamientos, zonas temáticas y fases futuras)?
-    help_text: Un parque acuático suele requerir 6–15 ha; un gran parque temático o resort integrado, 25–100+ ha.
-    impact_explanation: Registra el requisito verificable de parcela en hectáreas en la evaluación de emplazamiento.
-    question_type: number
-    target_constraint_metric: parcel_area_ha
-    target_operator: gte
-    unit: ha
-    min_value: 1
-    max_value: 2000
-    placeholder: "Ej. 30"
   - id: visitor_origin_focus
     prompt: ¿Cuál es el público objetivo principal que sustentará la cuenta de resultados?
-    help_text: Modifica el peso relativo entre demografía residente cercana frente a conectividad aérea y turismo receptor.
-    impact_explanation: El enfoque residente refuerza población joven (+15 pt) y cercanía urbana (+10 pt); el internacional refuerza aeropuerto (+15 pt, máx. 60 km) y pernoctaciones (+15 pt).
+    impact_explanation: Ajusta el peso o los umbrales de los indicadores disponibles para este perfil.
     question_type: select
     default_option_id: balanced_mix
     options:
-      - id: balanced_mix
-        label: Mix equilibrado según el subtipo seleccionado
-        description: Conserva la distribución estándar entre demanda residente y flujo turístico del subtipo.
-      - id: resident_day_trip
-        label: Visitante regional de día, familias residentes y pases anuales
-        description: Prioriza masa demográfica familiar cercana y accesibilidad urbana/viaria.
-        weight_deltas:
-          population_0_19: 15
-          city_distance_km: 10
-          road_access_distance_km: 5
-      - id: international_fly_in
-        label: Destino vacacional nacional/internacional con llegada aérea
-        description: Prioriza destinos consolidados con aeropuerto cercano (≤ 60 km).
-        weight_deltas:
-          airport_distance_km: 15
-          tourism_nights_year: 15
-        constraints:
-          - metric_id: airport_distance_km
-            operator: lte
-            value: 60
-            unit: km
-  - id: water_intensity
-    prompt: ¿Qué protagonismo tienen las láminas de agua o el paisajismo hídrico en el proyecto?
-    help_text: Relevante tanto en parques acuáticos como en resorts con grandes piscinas/lagunas o parques mixtos.
-    impact_explanation: Grandes láminas de agua elevan el peso de bajo estrés hídrico (+15 pt) e imponen un tope regional del 40 %.
-    question_type: select
-    default_option_id: low_recirculated
-    options:
-      - id: low_recirculated
-        label: Ocio mayoritariamente seco o consumo hídrico contenido de alta recirculación
-        description: Mantiene la ponderación hídrica base del subtipo elegido.
-      - id: large_lagoons_aquatic
-        label: Grandes piscinas de olas, lagunas recreativas o alto consumo evaporativo
-        description: Penaliza regiones con escasez hídrica y exige cuenca con estrés ≤ 40 %.
-        weight_deltas:
-          water_stress_index: 15
-        constraints:
-          - metric_id: water_stress_index
-            operator: lte
-            value: 40
-            unit: "%"
-        warnings:
-          - Comprobar normativa autonómica sobre llenado de vasos recreativos y disponibilidad de agua regenerada para riego y usos no potables.
+    - id: balanced_mix
+      label: Mix equilibrado según el subtipo seleccionado
+      description: Conserva los pesos iniciales del subtipo.
+    - id: resident_day_trip
+      label: Visitante regional de día, familias residentes y pases anuales
+      weight_deltas:
+        road_access_distance_km: 5
+    - id: international_fly_in
+      label: Destino vacacional nacional/internacional con llegada aérea
+      weight_deltas:
+        airport_distance_km: 15
+      constraints:
+      - metric_id: airport_distance_km
+        operator: lte
+        value: 60
+        unit: km
   - id: max_airport_transfer
     prompt: ¿Deseas fijar una distancia máxima estricta a aeropuertos comerciales?
     help_text: Filtra regiones cuya mediana territorial al aeropuerto supere el umbral indicado.
@@ -540,21 +306,7 @@ questionnaire:
             operator: lte
             value: 100
             unit: km
-unmeasurable_indicators:
-  - name: Población real en isócronas de conducción (30, 60 y 90 minutos) y renta disponible familiar
-    why_relevant: El área de mercado real de un parque cruza fronteras administrativas NUTS y depende del poder adquisitivo familiar para ocio.
-    why_unmeasurable: La suma demográfica dentro de una frontera NUTS 2/3 no captura regiones vecinas contiguas ni niveles de renta neta disponible.
-    recommended_verification: Ejecutar análisis de isócronas viarias (60 y 90 min) sobre los emplazamientos candidatos cruzado con renta media por hogar.
-  - name: Presencia de parques competidores directos y saturación de oferta en el área de influencia
-    why_relevant: Un destino con altas pernoctaciones puede contar ya con un parque líder dominante que canibalice la demanda o, por el contrario, genere efecto clúster según el formato.
-    why_unmeasurable: Las estadísticas turísticas regionales no registran cuota de mercado ni asistencia de recintos recreativos existentes.
-    recommended_verification: Elaborar estudio específico de penetración de mercado, asistencia de competidores (TEA/AECOM) y diferenciación temática.
-  - name: Estacionalidad mensual de temperaturas, lluvia y viento, y clasificación urbanística para ocio singular
-    why_relevant: Determina exactamente cuántos días operativos de alta afluencia permite el clima local y los años de tramitación urbanística (planes especiales / proyectos de interés autonómico).
-    why_unmeasurable: Los indicadores anuales agregados no detallan días de lluvia en primavera/verano ni planeamiento municipal parcelario.
-    recommended_verification: Revisar climatología mensual/diaria histórica de los últimos 15 años y viabilidad de recalificación o suelo terciario-recreativo.
 methodological_limitations:
-  - Las pernoctaciones turísticas miden volumen alojativo total (incluyendo turismo urbano de negocios), por lo que deben interpretarse junto con el subtipo de instalación y no como estimación directa de entradas vendidas.
   - Se utiliza población de 0 a 19 años (y no población total simultáneamente) para evitar doble penalización/premio demográfico, asumiendo su correlación con hogares familiares.
   - En parques acuáticos se emplea el potencial solar anual como proxy disponible de insolación; una futura fase debería incorporar temperaturas medias de mayo a septiembre.
 warnings:

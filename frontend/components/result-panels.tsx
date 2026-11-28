@@ -132,6 +132,15 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
           {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
             {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
           {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
+          {metric.quality_flags.includes('mixed_elevation_models') && (
+            <small>Pendientes de modelos de elevación con distinta resolución. El indicador aporta menos puntos.</small>
+          )}
+          {metric.quality_flags.includes('undated_static_source') && (
+            <small>Locatan no indica la fecha de origen. El indicador aporta menos puntos.</small>
+          )}
+          {metric.quality_flags.includes('partial_spatial_evidence') && (
+            <small>Cobertura espacial parcial. El indicador aporta menos puntos.</small>
+          )}
           {metric.proxy && <small>{metric.proxy}</small>}
         </li>)}
       </ul>

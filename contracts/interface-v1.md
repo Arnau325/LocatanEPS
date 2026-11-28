@@ -7,7 +7,7 @@ Prefijo `/api/v1`. Errores con `{error:{code,message,request_id}}`.
 - GET /profiles/{id} · Profile
 - GET /territories?level=2&snapshot_id=… · TerritoryOption[] para nivel NUTS 2 o 3; en modo live ofrece la UE-27 y Noruega.
 - GET /regions?country=ES&level=2&snapshot_id=… · GeoJSON FeatureCollection con properties {region_id,name,country_code,level} y los campos `attribution` y `geography_source`. `country` admite códigos separados por comas; `level` admite 2 o 3.
-- GET /coverage?profile_id=data_center_locatan&country=ES&level=2&snapshot_id=… · Admite `subtype_id` opcional. Resumen, `snapshot_id` y regiones con cobertura y motivos por indicador.
+- GET /coverage?profile_id=data_center&country=ES&level=2&snapshot_id=… · Admite `subtype_id` opcional. Resumen, `snapshot_id` y regiones con cobertura y motivos por indicador.
 - GET /snapshots/current · {snapshot_id,created_at,geography_version,metric_registry_version,data_mode,providers,region_count,live}
 
 En modo en directo, `/snapshots/current` incluye `live: true` y su identificador fija la versión de la geografía. `POST /analyses` consulta Locatan con la unión de criterios con peso positivo y requisitos introducidos. La consulta obtiene datos en NUTS 3; si se solicita nivel 2, la puntuación de cada NUTS 2 es la media de sus NUTS 3 con puntuación válida. La respuesta incluye `live`, `fetched_at`, `level` y, al nivel 2, `subregion_results` para explorar en el mapa la resolución NUTS 3. Las regiones sin datos suficientes conservan su detalle y devuelven una puntuación nula.

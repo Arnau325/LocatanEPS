@@ -2,7 +2,7 @@
 
 1. Motor NLU determinista avanzado (por defecto y respaldo garantizado):
    - Segmentación en cláusulas afirmativas y negativas (respeta exclusiones como «sin agua» o «sin aeropuerto»).
-   - Conversión de unidades coloquiales (kW/MW/GW, m²/ha/km², l/s y m³/h a m³/día, tiempos en minutos a km).
+   - Interpretación de potencia eléctrica y distancias para orientar la selección del perfil.
    - Clasificación competitiva exclusivamente hacia perfiles y subtipos visibles del catálogo (cero plantillas ocultas).
    - Generación de alternativas cercanas y detección explícita de requisitos no medibles regionalmente.
 2. Integración opcional con Gemini API (`GEMINI_API_KEY`):
@@ -336,11 +336,11 @@ _TARGET_SIGNALS: tuple[_TargetSignal, ...] = (
 _UNMEASURABLE_PATTERNS: tuple[tuple[tuple[str, ...], str], ...] = (
     (
         ("ferrocarril", "ferroviari", "tren de mercancias", "via ferrea", "puerto seco", "intermodal"),
-        "Acceso ferroviario de mercancías / puerto seco: no medido en las estadísticas regionales actuales; verificar conexión a terminales intermodales y red TEN-T en parcela.",
+        "El criterio ferroviario mide distancia a la vía principal. El acceso de mercancías y a terminales intermodales requiere verificación.",
     ),
     (
         ("puerto maritimo", "puerto comercial", "transporte maritimo", "barco", "contenedores maritimos", "muelle portuario"),
-        "Proximidad a puertos marítimos comerciales: no incluida en el registro regional actual; contrastar distancia viaria a autoridades portuarias.",
+        "El criterio portuario mide proximidad a puertos y terminales de ferris. La capacidad comercial y el acceso viario requieren verificación.",
     ),
     (
         ("precio del suelo", "suelo barato", "terreno economico", "coste del terreno", "eur/m2", "€/m2", "alquiler barato"),
@@ -348,7 +348,7 @@ _UNMEASURABLE_PATTERNS: tuple[tuple[tuple[str, ...], str], ...] = (
     ),
     (
         ("salarios bajos", "coste laboral", "mano de obra barata", "sueldos competitivos"),
-        "Costes salariales sectoriales: el modelo mide volumen demográfico y nivel educativo, pero no convenios ni costes laborales por hora.",
+        "Los costes salariales sectoriales y los convenios requieren información específica.",
     ),
     (
         ("subvencion", "incentivos fiscales", "impuestos bajos", "ayudas publicas", "deduccion fiscal", "zona franca"),
@@ -439,43 +439,6 @@ def _extract_power_mw(text: str) -> tuple[float | None, str | None]:
     return None, None
 
 
-def _extract_area_ha(text: str) -> tuple[float | None, str | None]:
-    km2 = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:km2|kilometros cuadrados)\b", text)
-    if km2:
-        val = float(km2.group(1).replace(",", ".")) * 100.0
-        return val, f"Superficie convertida ({km2.group(0).strip()} → {val:g} ha)"
-    ha = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:ha|hectareas?)\b", text)
-    if ha:
-        val = float(ha.group(1).replace(",", "."))
-        return val, f"Superficie continua requerida: {val:g} ha"
-    m2 = re.search(r"(\d+(?:[.,]\d+)?(?:\.\d{3})?)\s*(?:m2|metros cuadrados)\b", text)
-    if m2:
-        raw_str = m2.group(1).replace(".", "").replace(",", ".") if m2.group(1).count(".") == 1 and len(m2.group(1).split(".")[1]) == 3 else m2.group(1).replace(",", ".")
-        raw = float(raw_str)
-        if raw >= 1000:
-            val = round(raw / 10000.0, 2)
-            return val, f"Superficie convertida ({raw:g} m² → {val:g} ha)"
-    return None, None
-
-
-def _extract_water_m3_day(text: str) -> tuple[float | None, str | None]:
-    m3d = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:m3/dia|m3 diarios|metros cubicos diarios|metros cubicos al dia)\b", text)
-    if m3d:
-        val = float(m3d.group(1).replace(",", "."))
-        return val, f"Caudal hídrico diario detectado: {val:g} m³/día"
-    lps = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:l/s|litros por segundo|litros/segundo)\b", text)
-    if lps:
-        raw = float(lps.group(1).replace(",", "."))
-        val = round(raw * 86.4, 1)
-        return val, f"Caudal convertido ({raw:g} l/s → {val:g} m³/día)"
-    m3h = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:m3/h|m3 por hora|metros cubicos por hora)\b", text)
-    if m3h:
-        raw = float(m3h.group(1).replace(",", "."))
-        val = round(raw * 24.0, 1)
-        return val, f"Caudal convertido ({raw:g} m³/h → {val:g} m³/día)"
-    return None, None
-
-
 def _extract_distance_limit(text: str, target_words: str, km_per_min: float = 1.0) -> tuple[float | None, str | None]:
     km_pat = rf"(?:menos de|maximo|max\.?|<=?|a\s+no\s+mas\s+de)\s*(\d+(?:[.,]\d+)?)\s*km\s+(?:de\s+(?:un[ao]?\s+)?)?(?:{target_words})"
     m_km = re.search(km_pat, text)
@@ -505,20 +468,10 @@ def _build_configuration_for_target(
     needs: list[str] = []
     exclusions: list[str] = []
 
-    negates_water = any(k in negated_text for k in ("agua", "hidric", "evaporativ", "torres"))
     negates_airport = any(k in negated_text for k in ("aeropuerto", "vuelos", "carga aerea", "avion"))
     negates_solar = any(k in negated_text for k in ("solar", "fotovoltaic", "autoconsumo", "placas"))
-
-    if negates_water:
-        exclusions.append("Sin consumo relevante de agua: se desactiva prioridad hídrica y refrigeración húmeda.")
     if negates_airport:
         exclusions.append("Sin dependencia aeroportuaria: se anula el peso de aeropuertos y límites aéreos.")
-    if negates_solar:
-        exclusions.append("Sin generación solar in situ: el potencial fotovoltaico permanece con peso 0.")
-
-    mw_val, mw_note = _extract_power_mw(affirmative_text)
-    ha_val, ha_note = _extract_area_ha(affirmative_text)
-    water_val, water_note = (None, None) if negates_water else _extract_water_m3_day(affirmative_text)
 
     road_km, road_note = _extract_distance_limit(affirmative_text, r"autovia|autopista|carretera|via principal", 1.0)
     air_km, air_note = (
@@ -526,7 +479,6 @@ def _build_configuration_for_target(
         if negates_airport
         else _extract_distance_limit(affirmative_text, r"aeropuerto|terminal aerea", 1.1)
     )
-    city_km, city_note = _extract_distance_limit(affirmative_text, r"ciudad|nucleo urbano|area metropolitana|capital", 0.9)
 
     has_solar = not negates_solar and any(
         k in affirmative_text for k in ("solar", "fotovoltaic", "autoconsumo", "ppa local", "ppa fisico", "cubierta solar")
@@ -542,99 +494,27 @@ def _build_configuration_for_target(
         k in affirmative_text for k in ("cero riesgo de inundacion", "sin riesgo de inundacion", "fuera de zona inundable", "evitar inundaciones")
     )
 
-    if profile_id == "data_center":
-        if mw_val is not None:
-            answers["power_capacity_mw"] = min(2000.0, max(0.5, mw_val))
-            if mw_note:
-                needs.append(mw_note)
-        if ha_val is not None:
-            answers["parcel_size_ha"] = min(1000.0, max(0.5, ha_val))
-            if ha_note:
-                needs.append(ha_note)
-        if negates_water or any(k in affirmative_text for k in ("circuito cerrado", "refrigeracion seca", "inmersion", "liquida directa")):
-            answers["cooling_technology"] = "closed_loop_dry"
-        elif any(k in affirmative_text for k in ("evaporativ", "torres abiertas")):
-            answers["cooling_technology"] = "evaporative_towers"
-            needs.append("Refrigeración evaporativa: activado filtro y peso de bajo estrés hídrico")
-        elif any(k in affirmative_text for k in ("adiabatic", "hibrid")) or water_val is not None:
-            answers["cooling_technology"] = "adiabatic_hybrid"
-            needs.append("Refrigeración adiabática híbrida: sensibilidad moderada al estrés hídrico")
-        if has_solar:
-            answers["energy_sourcing"] = "onsite_solar_ppa"
-            needs.append("Estrategia energética con planta solar colindante / PPA físico")
-
+    if profile_id == "data_center" and has_solar:
+        answers["energy_sourcing"] = "onsite_solar_ppa"
+        needs.append("La generación solar colindante aumenta la prioridad del suelo llano.")
     elif profile_id == "factory":
-        if mw_val is not None:
-            answers["power_demand_mw"] = min(1000.0, max(0.2, mw_val))
-            if mw_note:
-                needs.append(mw_note)
-        if water_val is not None and subtype_id in {"food_beverage", "chemical_process", "advanced_manufacturing"}:
-            answers["water_consumption_m3_day"] = min(200000.0, max(10.0, water_val))
-            if water_note:
-                needs.append(water_note)
-        if ha_val is not None:
-            answers["site_footprint_ha"] = min(2000.0, max(0.5, ha_val))
-            if ha_note:
-                needs.append(ha_note)
         if has_jit:
             answers["logistics_urgency"] = "just_in_time_corridor"
-            needs.append("Cadena logística Just-in-Time con exigencia de autovía inmediata")
+            needs.append("Cadena logística Just-in-Time con prioridad a las vías principales.")
         elif has_air:
             answers["logistics_urgency"] = "international_air_freight"
-            needs.append("Conexión aeroportuaria para componentes críticos o equipos globales")
-        if has_solar:
-            answers["onsite_renewables"] = "rooftop_or_ppa"
-            needs.append("Autoconsumo fotovoltaico industrial activado")
-
-    elif profile_id == "logistics_hub":
-        if ha_val is not None:
-            answers["logistics_parcel_ha"] = min(1000.0, max(0.5, ha_val))
-            if ha_note:
-                needs.append(ha_note)
-        if mw_val is not None:
-            answers["fleet_and_automation_mw"] = min(500.0, max(0.2, mw_val))
-            if mw_note:
-                needs.append(mw_note)
-        if has_air:
-            answers["air_cargo_integration"] = "express_air_hub"
-            needs.append("Operativa vinculada a carga aérea / paquetería exprés (≤ 50 km)")
-        if has_solar:
-            answers["rooftop_solar_fleet"] = "solar_rooftop_active"
-            needs.append("Cubierta solar fotovoltaica para alimentar cámaras o flota eléctrica")
-
-    elif profile_id == "rd_center":
-        if any(k in affirmative_text for k in ("doctor", "phd", "investigadores senior", "deep tech", "excelencia cientifica")):
-            answers["talent_criticality"] = "deep_science_phd"
-            needs.append("Exigencia elevada de doctores e investigadores sénior (educación terciaria ≥ 32 %)")
-        if mw_val is not None:
-            answers["lab_power_mw"] = min(200.0, max(0.2, mw_val))
-            if mw_note:
-                needs.append(mw_note)
-        if ha_val is not None:
-            answers["campus_footprint_ha"] = min(500.0, max(0.2, ha_val))
-            if ha_note:
-                needs.append(ha_note)
-        if subtype_id == "biotech_experimental_lab" and not negates_water and (
-            water_val is not None or any(k in affirmative_text for k in ("agua ultrapura", "fermentacion", "biorreactor", "humedo"))
-        ):
-            answers["wet_lab_water"] = "ultrapure_pilot_water"
-            needs.append("Laboratorio con demanda de agua ultrapura / biorreactores")
-
+            needs.append("Conexión aeroportuaria para componentes críticos o equipos globales.")
+    elif profile_id == "logistics_hub" and has_air:
+        answers["air_cargo_integration"] = "express_air_hub"
+        needs.append("Operativa vinculada a carga aérea o paquetería exprés.")
     elif profile_id == "theme_park":
-        if ha_val is not None:
-            answers["project_area_ha"] = min(2000.0, max(1.0, ha_val))
-            if ha_note:
-                needs.append(ha_note)
         if has_air:
             answers["visitor_origin_focus"] = "international_fly_in"
             answers["max_airport_transfer"] = "under_60_km"
-            needs.append("Público vacacional nacional/internacional con llegada aérea")
+            needs.append("Público vacacional con llegada aérea.")
         elif any(k in affirmative_text for k in ("familiar", "escolar", "pase anual", "residentes", "excursion de dia")):
             answers["visitor_origin_focus"] = "resident_day_trip"
-            needs.append("Enfoque en familias residentes y visitas recurrentes de día")
-        if not negates_water and any(k in affirmative_text for k in ("olas", "laguna", "acuatic", "toboganes de agua", "spa")):
-            answers["water_intensity"] = "large_lagoons_aquatic"
-            needs.append("Láminas de agua recreativas: prioridad a cuencas con estrés hídrico ≤ 40 %")
+            needs.append("Público de proximidad con prioridad al acceso por carretera.")
 
     resolved = resolve_profile(profile, registry.metrics, subtype_id=subtype_id, answers=answers)
     weights = dict(resolved.weights)
@@ -644,23 +524,10 @@ def _build_configuration_for_target(
     allowed_map = {c.metric_id: c for c in resolved.profile.allowed_constraints}
 
     # Aplicar exclusiones explícitas sobre pesos siempre que no dejen todos los criterios a 0
-    if negates_water and "water_stress_index" in weights:
-        if any(v > 0 for k, v in weights.items() if k != "water_stress_index"):
-            weights["water_stress_index"] = 0.0
-        constraints_by_key.pop(("water_stress_index", "lte"), None)
-        constraints_by_key.pop(("water_demand_m3_day", "gte"), None)
-
     if negates_airport and "airport_distance_km" in weights:
         if any(v > 0 for k, v in weights.items() if k != "airport_distance_km"):
             weights["airport_distance_km"] = 0.0
         constraints_by_key.pop(("airport_distance_km", "lte"), None)
-
-    if (
-        negates_solar
-        and "solar_pv_potential_kwh_kwp" in weights
-        and any(v > 0 for k, v in weights.items() if k != "solar_pv_potential_kwh_kwp")
-    ):
-        weights["solar_pv_potential_kwh_kwp"] = 0.0
 
     # Umbrales explícitos de distancia/tiempo o seguridad mencionados en el texto
     def _try_add_constraint(metric_id: str, op: str, val: float | None, note: str | None) -> None:
@@ -678,21 +545,8 @@ def _build_configuration_for_target(
 
     _try_add_constraint("road_access_distance_km", "lte", road_km, road_note)
     _try_add_constraint("airport_distance_km", "lte", air_km, air_note)
-    _try_add_constraint("city_distance_km", "lte", city_km, city_note)
     if strict_flood:
         _try_add_constraint("flood_exposure_pct", "lte", 5.0, "Exigencia estricta frente a inundabilidad (≤ 5 %)")
-
-    # En Modo libre ('custom'), activar pesos explícitamente mencionados en el texto sin plantillas ocultas
-    if profile_id == "custom":
-        if mw_val is not None:
-            _try_add_constraint("grid_demand_capacity_mw", "gte", mw_val, mw_note)
-        if ha_val is not None:
-            _try_add_constraint("parcel_area_ha", "gte", ha_val, ha_note)
-        if water_val is not None:
-            _try_add_constraint("water_demand_m3_day", "gte", water_val, water_note)
-        if has_solar and "solar_pv_potential_kwh_kwp" in weights:
-            weights["solar_pv_potential_kwh_kwp"] = 25.0
-            needs.append("Activado criterio de potencial solar en Modo libre")
 
     return (
         answers,
@@ -932,8 +786,8 @@ def _try_gemini_parse(
         "- confidence: string exacto entre 'high', 'medium' o 'low'.\n"
         "- summary: string breve en español (1-2 frases) justificando técnicamente por qué encaja ese perfil/subtipo.\n"
         "- answers: objeto {pregunta_id: valor} respondiendo las preguntas aplicables del cuestionario según lo descrito, convirtiendo unidades si hace falta (ej. GW/kW -> MW, m²/km² -> ha, l/s o m³/h -> m³/día).\n"
-        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario (ej. tiempos en coche traducidos a km aprox. en road_access_distance_km / airport_distance_km / city_distance_km, o límites de flood_exposure_pct) usando solo allowed_constraints del perfil.\n"
-        "- negated_metrics: array de metric_id que el usuario excluye o niega explícitamente (ej. 'sin agua' -> 'water_stress_index', 'sin aeropuerto' -> 'airport_distance_km', 'sin placas solares' -> 'solar_pv_potential_kwh_kwp'; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
+        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario (ej. tiempos en coche traducidos a km aprox. en road_access_distance_km / airport_distance_km, o límites de flood_exposure_pct) usando solo allowed_constraints del perfil.\n"
+        "- negated_metrics: array de metric_id que el usuario excluye o niega explícitamente (ej. 'sin aeropuerto' -> 'airport_distance_km'; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
         "- custom_weights: objeto opcional {metric_id: peso_0_a_100} SOLO si profile_id == 'custom' para repartir ~100 puntos entre los criterios mencionados.\n"
         "- detected_needs: array de strings breves en español resumiendo requisitos e interpretaciones detectadas.\n"
         "- exclusions_applied: array de strings explicando las negaciones respetadas.\n"
@@ -1056,8 +910,6 @@ def _try_gemini_parse(
             weights[m_id] = 0.0
         for op in ("lte", "gte"):
             constraints_map.pop((m_id, op), None)
-        if m_id == "water_stress_index":
-            constraints_map.pop(("water_demand_m3_day", "gte"), None)
 
     subtype_obj = next((s for s in profile.subtypes if s.id == rec_sid), None)
     conf = parsed.get("confidence")

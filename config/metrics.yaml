@@ -16,7 +16,7 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 10
-    availability: fixture_only
+    availability: validated
     proxy: Un alto porcentaje regional de suelo llano no acredita superficie continua en una parcela concreta.
   - id: flood_exposure_pct
     label: Exposición regional a inundación
@@ -34,7 +34,7 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 10
-    availability: fixture_only
+    availability: validated
     proxy: La exposición regional no determina el riesgo de inundación de una parcela.
   - id: protected_land_share_pct
     label: Superficie protegida
@@ -52,11 +52,11 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 5
-    availability: fixture_only
+    availability: validated
     proxy: La proporción protegida no determina las condiciones legales para desarrollar una parcela.
   - id: airport_distance_km
     label: Distancia a aeropuertos
-    description: Mediana ponderada de la distancia en línea recta a aeropuertos con servicio comercial.
+    description: Mediana ponderada de la distancia en línea recta a aeródromos cartografiados con código IATA.
     category: accessibility
     unit: km
     direction: minimize
@@ -70,10 +70,10 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 5
-    availability: fixture_only
+    availability: validated
   - id: road_access_distance_km
     label: Distancia a vías principales
-    description: Mediana ponderada de la distancia en línea recta a enlaces de vías principales.
+    description: Mediana ponderada de la distancia en línea recta a vías principales.
     category: accessibility
     unit: km
     direction: minimize
@@ -87,24 +87,8 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 5
-    availability: fixture_only
-  - id: city_distance_km
-    label: Distancia a ciudades
-    description: Mediana ponderada de la distancia en línea recta a núcleos urbanos de al menos 50.000 habitantes.
-    category: accessibility
-    unit: km
-    direction: minimize
-    valid_min: 0
-    valid_max: 1000
-    utility_type: linear
-    utility_min: 5
-    utility_max: 100
-    aggregation: weighted_median_by_land_area
-    source_priority: [locatan]
-    scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.7
-    max_age_years: 5
-    availability: fixture_only
+    availability: validated
+    proxy: Locatan mide la proximidad a la carretera. El acceso por un enlace y los tiempos de viaje requieren datos adicionales.
   - id: substation_distance_km
     label: Distancia a subestaciones
     description: Mediana ponderada de la distancia en línea recta a subestaciones eléctricas.
@@ -121,125 +105,8 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.7
     max_age_years: 3
-    availability: fixture_only
+    availability: validated
     proxy: La cercanía a una subestación no verifica la capacidad eléctrica disponible.
-  - id: grid_demand_capacity_mw
-    label: Capacidad eléctrica de demanda
-    description: Capacidad documentada de demanda eléctrica en el punto de conexión del emplazamiento.
-    category: energy
-    unit: MW
-    direction: maximize
-    valid_min: 0
-    valid_max: 10000
-    utility_type: linear
-    utility_min: 0
-    utility_max: 100
-    aggregation: site_evidence
-    source_priority: [locatan, grid_operator]
-    scope: site
-    max_age_years: 1
-    availability: unmapped
-  - id: broadband_coverage_pct
-    label: Cobertura de conectividad digital
-    description: Porcentaje de hogares de la región con cobertura de banda ancha fija de al menos 100 Mbps.
-    category: connectivity
-    unit: "%"
-    direction: maximize
-    valid_min: 0
-    valid_max: 100
-    utility_type: linear
-    utility_min: 50
-    utility_max: 100
-    aggregation: household_weighted_share
-    source_priority: [locatan]
-    scope: nuts2
-    max_age_years: 3
-    availability: fixture_only
-    proxy: La cobertura residencial no acredita fibra troncal, redundancia ni servicio en un emplazamiento.
-  - id: population_total
-    label: Población regional
-    description: Total de residentes de la región.
-    category: market
-    unit: hab.
-    direction: maximize
-    valid_min: 0
-    valid_max: 50000000
-    utility_type: linear
-    utility_min: 50000
-    utility_max: 6000000
-    aggregation: regional_total
-    source_priority: [locatan, eurostat]
-    scope: nuts2
-    max_age_years: 3
-    availability: fixture_only
-  - id: population_0_19
-    label: Población de 0 a 19 años
-    description: Total de residentes de 0 a 19 años cumplidos en la región.
-    category: market
-    unit: hab.
-    direction: maximize
-    valid_min: 0
-    valid_max: 10000000
-    utility_type: linear
-    utility_min: 25000
-    utility_max: 1400000
-    aggregation: regional_total
-    source_priority: [locatan, eurostat]
-    scope: nuts2
-    max_age_years: 3
-    availability: fixture_only
-    proxy: La población joven es un indicador parcial de mercado familiar.
-  - id: tertiary_education_pct
-    label: Educación superior
-    description: Proporción de residentes de 25 a 64 años con nivel educativo ISCED 5–8.
-    category: talent
-    unit: "%"
-    direction: maximize
-    valid_min: 0
-    valid_max: 100
-    utility_type: linear
-    utility_min: 15
-    utility_max: 55
-    aggregation: population_weighted_share
-    source_priority: [locatan, eurostat]
-    scope: nuts2
-    max_age_years: 5
-    availability: fixture_only
-    proxy: El nivel educativo regional no mide disponibilidad de personal con habilidades específicas.
-  - id: tourism_nights_year
-    label: Pernoctaciones turísticas
-    description: Número anual de noches registradas en alojamientos turísticos.
-    category: tourism
-    unit: noches/año
-    direction: maximize
-    valid_min: 0
-    valid_max: 300000000
-    utility_type: linear
-    utility_min: 100000
-    utility_max: 25000000
-    aggregation: regional_total
-    source_priority: [locatan, eurostat]
-    scope: nuts2
-    max_age_years: 3
-    availability: fixture_only
-    proxy: Las pernoctaciones del destino no estiman la afluencia a un parque específico.
-  - id: water_stress_index
-    label: Índice de estrés hídrico
-    description: Proporción de extracción anual de agua dulce respecto a los recursos hídricos renovables disponibles en la región o demarcación.
-    category: environment
-    unit: "%"
-    direction: minimize
-    valid_min: 0
-    valid_max: 100
-    utility_type: linear
-    utility_min: 5
-    utility_max: 60
-    aggregation: regional_total
-    source_priority: [locatan, eurostat]
-    scope: nuts2
-    max_age_years: 5
-    availability: fixture_only
-    proxy: El índice regional de cuenca no sustituye la verificación de acometida industrial ni concesión hidrográfica en parcela.
   - id: mean_temperature_c
     label: Temperatura media anual
     description: Temperatura media anual del aire en superficie; condiciona las horas anuales de refrigeración libre (free cooling) en instalaciones térmicamente intensivas.
@@ -256,55 +123,203 @@ metrics:
     scope: point_aggregated_to_nuts2
     min_spatial_coverage: 0.8
     max_age_years: 10
-    availability: fixture_only
+    availability: validated
     proxy: La media anual no captura temperaturas extremas de bulbo húmedo ni microclimas locales de parcela.
-  - id: solar_pv_potential_kwh_kwp
-    label: Potencial solar e insolación
-    description: Producción específica anual estimada en instalaciones fotovoltaicas fijas, representativa de la irradiación solar y duración de temporada soleada.
+  - id: nearby_grid_demand_capacity_mw
+    label: Capacidad eléctrica del nodo cercano
+    description: Capacidad firme de demanda publicada para el nodo de distribución más cercano. Usar para preselección.
+      La cifra por nodo puede cambiar y no acredita capacidad para una instalación específica.
     category: energy
-    unit: kWh/kWp
+    unit: MW
     direction: maximize
-    valid_min: 500
-    valid_max: 2500
+    valid_min: 0
+    valid_max: 10000
     utility_type: linear
-    utility_min: 1050
-    utility_max: 1850
+    utility_min: 0
+    utility_max: 100
     aggregation: weighted_median_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
-    max_age_years: 10
-    availability: fixture_only
-    proxy: El recurso solar regional no acredita superficie útil de cubierta/suelo ni permisos de vertido o autoconsumo.
-  - id: parcel_area_ha
-    label: Superficie continua de parcela
-    description: Superficie neta continua de suelo apto requerida en el emplazamiento, incluyendo reserva para futuras ampliaciones.
-    category: land
-    unit: ha
-    direction: maximize
-    valid_min: 0.1
-    valid_max: 5000
-    utility_type: linear
-    utility_min: 1
-    utility_max: 100
-    aggregation: site_evidence
-    source_priority: [locatan, cadastre]
-    scope: site
-    max_age_years: 2
-    availability: unmapped
-  - id: water_demand_m3_day
-    label: Caudal de agua garantizado en parcela
-    description: Caudal diario garantizado por red municipal/industrial o concesión directa verificado en el punto de suministro.
-    category: environment
-    unit: m³/día
-    direction: maximize
+    min_spatial_coverage: 0.7
+    max_age_years: 1
+    availability: validated
+  - id: rail_line_distance_km
+    label: Distancia a vías ferroviarias principales
+    description: Distancia en línea recta a la vía principal más próxima. La conexión efectiva por terminal o apartadero
+      requiere verificación.
+    category: accessibility
+    unit: km
+    direction: minimize
     valid_min: 0
-    valid_max: 500000
+    valid_max: 1000
+    utility_type: linear
+    utility_min: 2
+    utility_max: 50
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: port_distance_km
+    label: Distancia a puertos y terminales de ferris
+    description: Distancia en línea recta al puerto o terminal de ferris cartografiado más próximo. La infraestructura
+      para carga necesita verificación.
+    category: accessibility
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 1500
     utility_type: linear
     utility_min: 10
-    utility_max: 10000
-    aggregation: site_evidence
-    source_priority: [water_authority]
-    scope: site
-    max_age_years: 1
-    availability: unmapped
+    utility_max: 150
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: wind_capacity_factor_pct
+    label: Factor de capacidad eólica
+    description: Producción media estimada como porcentaje de la producción a potencia nominal de una turbina de clase
+      II a 100 m de altura.
+    category: energy
+    unit: '%'
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 15
+    utility_max: 45
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 10
+    availability: validated
+  - id: built_up_land_share_pct
+    label: Superficie de cobertura artificial
+    description: Proporción de la superficie clasificada como artificial, por ejemplo edificios, carreteras o instalaciones.
+      Los pesos positivos favorecen territorios ya transformados.
+    category: land
+    unit: '%'
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 0
+    utility_max: 50
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 15
+    availability: validated
+  - id: flood_exposure_500y_pct
+    label: Exposición regional a inundación fluvial T500
+    description: Proporción de superficie con profundidad positiva en el escenario de inundación fluvial de 500 años. Puede
+      solaparse con el criterio T100.
+    category: environment
+    unit: '%'
+    direction: minimize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 0
+    utility_max: 25
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 10
+    availability: validated
+  - id: higher_education_15_plus_pct
+    label: Educación superior desde los 15 años
+    description: Mediana ponderada por superficie de la proporción de población de 15 años o más con estudios superiores
+      en las secciones censales muestreadas de Cataluña.
+    category: talent
+    unit: '%'
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 15
+    utility_max: 55
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: tourist_dwellings_typical_count
+    label: Viviendas con licencia turística en zonas muestreadas
+    description: Mediana ponderada por superficie del número de viviendas con licencia turística en las zonas muestreadas.
+      La fuente solo cubre barrios y distritos de Barcelona.
+    category: tourism
+    unit: viviendas
+    direction: maximize
+    valid_min: 0
+    valid_max: 100000
+    utility_type: linear
+    utility_min: 0
+    utility_max: 300
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: domestic_water_use_per_capita
+    label: Consumo doméstico de agua por habitante
+    description: Consumo doméstico publicado por habitante y día para la comarca o país del punto. Un peso positivo favorece
+      consumos domésticos menores.
+    category: environment
+    unit: L/persona/día
+    direction: minimize
+    valid_min: 0
+    valid_max: 2000
+    utility_type: linear
+    utility_min: 80
+    utility_max: 220
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: annual_water_use_m3
+    label: Consumo anual de agua en unidades muestreadas
+    description: Mediana ponderada por superficie del consumo anual de agua de las unidades muestreadas. Un peso positivo
+      favorece consumos menores.
+    category: environment
+    unit: m³/año
+    direction: minimize
+    valid_min: 0
+    valid_max: 2000000000
+    utility_type: linear
+    utility_min: 100000
+    utility_max: 50000000
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated
+  - id: surface_water_distance_km
+    label: Distancia a ríos, lagos y embalses
+    description: Distancia en línea recta a una masa natural de agua cartografiada. La disponibilidad y el derecho de extracción
+      requieren verificación.
+    category: environment
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 1000
+    utility_type: linear
+    utility_min: 1
+    utility_max: 25
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.7
+    max_age_years: 5
+    availability: validated

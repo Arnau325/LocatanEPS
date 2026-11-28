@@ -10,7 +10,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel
 
-from app.domain.models import Observation
+from app.domain.models import MIN_PARTIAL_SPATIAL_COVERAGE, Observation
 from app.geo.nuts import Sample
 from app.providers.locatan import LocatanClient, LocatanError
 
@@ -21,12 +21,18 @@ PILOT_COORDINATES = (41.4036, 2.1744)
 
 class PointMapping(BaseModel):
     field: str
-    input_unit: str
-    output_unit: Literal["%", "km"]
-    transformation: Literal["positive_depth", "low_slope", "metres_to_km"]
+    input_unit: str | None
+    output_unit: str
+    transformation: Literal[
+        "positive_depth", "low_slope", "metres_to_km", "boolean_share", "identity", "built_up_class",
+    ]
     aggregation: Literal["weighted_median", "proportion_weighted_by_land_area"]
     min_spatial_coverage: float
+    point_min: float = 0
     point_max: float | None = None
+    quality_flag: str | None = None
+    coverage_prefixes: tuple[str, ...] = ()
+    allow_undated: bool = False
 
 
 def load_point_mapping(path: Path) -> dict[str, PointMapping]:
@@ -36,6 +42,24 @@ def load_point_mapping(path: Path) -> dict[str, PointMapping]:
         for metric, entry in data["metrics"].items()
         if entry.get("operation") == "fetch" and entry.get("status") == "catalogue_verified"
     }
+
+
+def load_locatan_mapping(directory: Path) -> dict[str, PointMapping]:
+    mappings = load_point_mapping(directory / "locatan.yaml")
+    extension = directory / "locatan_extended.yaml"
+    if extension.is_file():
+        mappings.update(load_point_mapping(extension))
+        settings = yaml.safe_load(extension.read_text(encoding="utf-8"))
+        coverage = settings.get("field_coverage", {})
+        allow_undated = set(settings.get("allow_undated_fields", ()))
+        mappings = {
+            metric: mapping.model_copy(update={
+                "coverage_prefixes": tuple(coverage.get(mapping.field, ())),
+                "allow_undated": mapping.field in allow_undated,
+            })
+            for metric, mapping in mappings.items()
+        }
+    return mappings
 
 
 @dataclass(frozen=True)
@@ -55,29 +79,40 @@ def optional_string(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
-def read_fetch(payload: dict[str, Any], field: str, unit: str) -> FetchReading:
+def read_fetch(
+    payload: dict[str, Any], field: str, unit: str | None, *, built_up_class: bool = False,
+) -> FetchReading:
     fields = payload.get("fields")
     if not isinstance(fields, dict):
         raise LocatanError("Fetch no devolvió el objeto fields documentado.")
-    return read_measurement(fields.get(field, {"status": "absent"}), payload.get("fetched_at"), unit)
+    return read_measurement(
+        fields.get(field, {"status": "absent"}), payload.get("fetched_at"), unit, built_up_class=built_up_class,
+    )
 
 
-def read_measurement(data: Any, fetched: Any, unit: str) -> FetchReading:
+def read_measurement(
+    data: Any, fetched: Any, unit: str | None, *, built_up_class: bool = False,
+) -> FetchReading:
     if not isinstance(data, dict):
         raise LocatanError("Fetch devolvió una medición incompatible.")
     status = data.get("status")
     if status not in {"ok", "absent", "out_of_coverage", "licence_restricted", "failed"}:
         raise LocatanError("Fetch devolvió un estado de medición desconocido.")
     value = data.get("value")
+    if status == "ok" and built_up_class:
+        if value in ("built_up", "tree_cover", "shrubland", "grassland", "cropland",
+                     "wetland", "water", "bare", "snow_ice"):
+            value = value == "built_up"
+        elif value == "unclassified":
+            value = None
     if status == "ok" and value is None:
         status = "absent"
-    if status == "ok" and (
-        data.get("unit") != unit
-        or isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not isfinite(value)
-    ):
-        raise LocatanError("Fetch devolvió un valor o una unidad incompatible.")
+    if status == "ok":
+        typed = isinstance(value, bool) if unit is None else (
+            isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
+        )
+        if data.get("unit") != unit or not typed:
+            raise LocatanError("Fetch devolvió un valor o una unidad incompatible.")
     try:
         timestamp = datetime.fromisoformat(fetched) if isinstance(fetched, str) else None
         if timestamp is not None and timestamp.tzinfo is None:
@@ -197,6 +232,9 @@ def aggregate_points(
     metric_id: str,
     mapping: PointMapping,
     samples: Sequence[tuple[Sample, FetchReading]],
+    *,
+    allow_partial: bool = False,
+    allow_mixed_sources: bool = False,
 ) -> Observation:
     total = fsum(sample.area_km2 for sample, _ in samples)
     if total <= 0:
@@ -205,12 +243,12 @@ def aggregate_points(
         if reading.status == "ok" and (
             not reading.source
             or not reading.source_url
-            or not reading.dataset_vintage
+            or (not reading.dataset_vintage and not mapping.allow_undated)
         ):
             raise LocatanError("Un dato del piloto carece de fuente, enlace o fecha de origen.")
     for _, reading in samples:
-        if reading.value is not None and reading.value < 0:
-            raise LocatanError("Fetch devolvió una magnitud física negativa.")
+        if reading.value is not None and reading.value < mapping.point_min:
+            raise LocatanError("Fetch devolvió un valor inferior al mínimo del indicador.")
     usable = [
         (sample, reading)
         for sample, reading in samples
@@ -224,13 +262,18 @@ def aggregate_points(
         (reading.source, reading.dataset_vintage)
         for _, reading in usable
     }
-    if len(evidence) > 1:
+    if len(evidence) > 1 and not allow_mixed_sources:
         raise LocatanError("El piloto mezcla fuentes o periodos en una misma región.")
-    source, vintage = next(iter(evidence), (mapping.field, None))
+    sources = sorted({source for source, _ in evidence if source})
+    source = " · ".join(sources) or mapping.field
+    vintage = min(value for _, value in evidence if value) if evidence and all(
+        value for _, value in evidence
+    ) else None
     source_urls = sorted({reading.source_url for _, reading in usable if reading.source_url})
     licences = sorted({reading.licence for _, reading in usable if reading.licence})
     attributions = sorted({reading.attribution for _, reading in usable if reading.attribution})
-    status = "ok" if coverage >= mapping.min_spatial_coverage else "insufficient_coverage"
+    partial = allow_partial and MIN_PARTIAL_SPATIAL_COVERAGE <= coverage < mapping.min_spatial_coverage
+    status = "ok" if partial or coverage >= mapping.min_spatial_coverage else "insufficient_coverage"
     if not usable and len({reading.status for _, reading in samples}) == 1 and samples[0][1].status != "ok":
         status = samples[0][1].status
     value = None
@@ -238,15 +281,19 @@ def aggregate_points(
         values_and_areas = [
             (reading.value, sample.area_km2) for sample, reading in usable if reading.value is not None
         ]
-        if mapping.transformation == "metres_to_km":
-            value = weighted_median(values_and_areas, covered_area) / 1000
+        if mapping.aggregation == "weighted_median":
+            value = weighted_median(values_and_areas, covered_area)
+            if mapping.transformation == "metres_to_km":
+                value /= 1000
         else:
             is_favourable = (
                 (lambda value: value <= degrees(atan(0.05)))
                 if mapping.transformation == "low_slope"
                 else (lambda value: value > 0)
             )
-            value = 100 * fsum(area for raw, area in values_and_areas if is_favourable(raw)) / covered_area
+            value = 100 * min(
+                1.0, fsum(area for raw, area in values_and_areas if is_favourable(raw)) / covered_area,
+            )
     fetched_times = [reading.fetched_at for _, reading in usable if reading.fetched_at is not None]
     return Observation(
         region_id=region_id,
@@ -256,12 +303,16 @@ def aggregate_points(
         status=status,
         provider="locatan",
         source=source,
-        source_url=source_urls[0] if source_urls else None,
+        source_url=source_urls[0] if source_urls and (not allow_mixed_sources or len(source_urls) == 1) else None,
         licence="; ".join(licences) or None,
         attribution=" · ".join(attributions) or None,
         dataset_vintage=vintage,
         fetched_at=max(fetched_times) if fetched_times else datetime.now(UTC),
         spatial_coverage=coverage,
-        quality_flags=["grid_pilot", mapping.transformation],
+        quality_flags=[
+            "grid_pilot", mapping.transformation,
+            *(["partial_spatial_evidence"] if partial else []),
+            *([mapping.quality_flag] if mapping.quality_flag else []),
+        ],
         method_version="1.0.0",
     )
