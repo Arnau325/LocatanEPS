@@ -119,7 +119,7 @@ async def pilot(
         return {
             "dry_run": True,
             "cost_cap_eur_cents": 0,
-            "operations": ["POST /v1/fetch", "GET /v1/catalog/sets", "POST /v1/proximity"]
+            "operations": ["POST /v1/fetch", "GET /v1/catalog?kind=sets", "POST /v1/proximity"]
             + (["GET /v1/coverage/country"] if proximity else []),
         }
     fetch_field = ELEVATION_FIELD
@@ -166,8 +166,21 @@ async def pilot(
             reading = read_measurement(
                 {
                     "status": match.get("status", "ok"),
-                    "value": match.get("distance_m"),
-                    "unit": match.get("unit", "m"),
+                    "value": (
+                        match.get("distance_m", {}).get("value")
+                        if isinstance(match.get("distance_m"), dict)
+                        else match.get("distance_m")
+                    ),
+                    "status": (
+                        match.get("distance_m", {}).get("status", match.get("status", "ok"))
+                        if isinstance(match.get("distance_m"), dict)
+                        else match.get("status", "ok")
+                    ),
+                    "unit": (
+                        match.get("distance_m", {}).get("unit", "m")
+                        if isinstance(match.get("distance_m"), dict)
+                        else match.get("unit", "m")
+                    ),
                     "source": match.get("source"),
                     "source_url": match.get("source_url"),
                     "licence": match.get("licence"),

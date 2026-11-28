@@ -70,7 +70,7 @@ def test_pilot_reads_local_key_and_checks_response_shape(tmp_path, monkeypatch, 
                     },
                 },
             )
-        if path == "/v1/catalog/sets":
+        if path == "/v1/catalog" and request.url.params.get("kind") == "sets":
             return httpx.Response(
                 200,
                 json={
@@ -114,7 +114,7 @@ def test_pilot_reads_local_key_and_checks_response_shape(tmp_path, monkeypatch, 
     assert seen == [
         "/v1/fetch",
         "/v1/coverage/country",
-        "/v1/catalog/sets",
+        "/v1/catalog",
         "/v1/proximity",
         "/v1/proximity",
     ]
@@ -156,6 +156,9 @@ def test_catalog_cursor_and_unauthorized_requests(tmp_path, monkeypatch):
         paths.append(path)
         if path == "/v1/fetch":
             return httpx.Response(401, json={"sensitive": "must not leak"})
+        assert path == "/v1/catalog"
+        assert request.url.params.get("kind") == "fields"
+        assert request.url.params.get("operation") == "fetch"
         if request.url.params.get("cursor") is None:
             return httpx.Response(200, json={"fields": [{"key": "first"}], "next_cursor": "page-two"})
         return httpx.Response(200, json={"fields": [{"key": "second"}], "next_cursor": None})
@@ -169,7 +172,7 @@ def test_catalog_cursor_and_unauthorized_requests(tmp_path, monkeypatch):
                 await client.fetch(1, 2, ["elevation_m"])
 
     asyncio.run(run())
-    assert paths == ["/v1/catalog/fields", "/v1/catalog/fields", "/v1/fetch"]
+    assert paths == ["/v1/catalog", "/v1/catalog", "/v1/fetch"]
 
 
 def test_fetch_preserves_unknown_and_validates_units():
@@ -272,7 +275,7 @@ def test_locatan_404_error_identifies_http_method_and_path(tmp_path, monkeypatch
                 lambda _: httpx.Response(404, json={"error": {"code": "not_found"}})
             ),
         ) as client:
-            with pytest.raises(LocatanError, match=r"GET /v1/catalog/sets.*not_found"):
+            with pytest.raises(LocatanError, match=r"GET /v1/catalog.*not_found"):
                 await client.proximity_sets()
 
     asyncio.run(run())

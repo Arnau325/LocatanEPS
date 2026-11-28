@@ -169,7 +169,7 @@ class LocatanClient:
         return await self._request("GET", "/docs/openapi.json")
 
     async def public_fields(self) -> dict[str, Any]:
-        return await self._request("GET", "/v1/meta/fields")
+        return await self._request("GET", "/v1/catalog", params={"kind": "fields"})
 
     async def coverage(self, country: str) -> dict[str, Any]:
         return await self._request("GET", "/v1/coverage/country", params={"country": country})
@@ -177,9 +177,13 @@ class LocatanClient:
     async def catalog_fields(self, operation: Literal["fetch", "search", "enrich"]) -> list[dict[str, Any]]:
         fields: list[dict[str, Any]] = []
         seen: set[str] = set()
-        params: dict[str, Any] = {"operation": operation, "limit": 200}
+        params: dict[str, Any] = {
+            "kind": "fields",
+            "operation": operation,
+            "limit": 200,
+        }
         for _ in range(25):
-            page = await self._request("GET", "/v1/catalog/fields", authenticated=True, params=params)
+            page = await self._request("GET", "/v1/catalog", authenticated=True, params=params)
             if self.dry_run:
                 return [page]
             if not isinstance(page.get("fields"), list):
@@ -195,7 +199,9 @@ class LocatanClient:
         raise LocatanError("Se alcanzó el límite local de páginas del catálogo.")
 
     async def proximity_sets(self) -> dict[str, Any]:
-        return await self._request("GET", "/v1/catalog/sets", authenticated=True)
+        return await self._request(
+            "GET", "/v1/catalog", authenticated=True, params={"kind": "sets"}
+        )
 
     async def fetch(self, lat: float, lng: float, fields: list[str]) -> dict[str, Any]:
         return await self._request(
