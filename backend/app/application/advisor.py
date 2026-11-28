@@ -373,10 +373,54 @@ _NEGATION_PREFIXES: tuple[str, ...] = (
     "evitando ",
     "prescindir ",
     "prescindiendo ",
+    "ignora ",
+    "ignorar ",
+    "ignorando ",
+    "descarta ",
+    "descartar ",
+    "descartando ",
+    "omite ",
+    "omitir ",
+    "omitiendo ",
     "cero consumo ",
     "nulo consumo ",
     "bajo consumo de ",
     "independiente de ",
+    "da igual ",
+    "no importa ",
+    "irrelevante ",
+)
+
+_METRIC_FOCUS_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("flat_land_share_pct", ("llan", "plan", "pendiente suave", "topografia suave", "sin desnivel")),
+    ("substation_distance_km", ("subestacion", "red electrica", "alta tension", "media tension", "acometida electrica")),
+    ("broadband_coverage_pct", ("fibra", "banda ancha", "conectividad digital", "telecomunicaciones", "internet")),
+    ("tertiary_education_pct", ("educacion superior", "universitari", "titulados", "talento", "cualificad", "ingenier")),
+    ("population_total", ("poblacion", "gente de la zona", "habitantes", "residentes", "demografi", "mano de obra")),
+    ("population_0_19", ("poblacion joven", "infantil", "juvenil", "escolar", "familias con ninos")),
+    ("road_access_distance_km", ("autovia", "autopista", "carretera", "red viaria", "acceso viario")),
+    ("airport_distance_km", ("aeropuerto", "vuelos", "conexion aerea", "terminal aerea")),
+    ("city_distance_km", ("ciudad", "nucleo urbano", "area metropolitana", "entorno urbano")),
+    ("flood_exposure_pct", ("inundacion", "inundable", "riesgo fluvial", "avenidas")),
+    ("protected_land_share_pct", ("espacios protegidos", "zona protegida", "natura 2000", "proteccion ambiental")),
+    ("water_stress_index", ("estres hidrico", "disponibilidad de agua", "recursos hidricos", "cuenca")),
+    ("mean_temperature_c", ("temperatura", "clima fresco", "clima frio", "free cooling")),
+    ("solar_pv_potential_kwh_kwp", ("solar", "fotovoltaic", "irradiacion", "insolacion", "horas de sol")),
+    ("tourism_nights_year", ("turismo", "turistic", "pernoctaciones", "visitantes", "vacacional")),
+)
+
+_EXCLUSIVE_FOCUS_MARKERS: tuple[str, ...] = (
+    "lo unico relevante",
+    "unico relevante",
+    "lo unico que importa",
+    "lo unico importante",
+    "exclusivamente importa",
+    "solo importa",
+    "unicamente importa",
+    "solo me interesa",
+    "unicamente relevante",
+    "criterio unico",
+    "unico criterio",
 )
 
 
@@ -400,9 +444,9 @@ def _split_clauses(normalized: str) -> tuple[list[str], list[str]]:
         chunk = raw_chunk.strip(" ,")
         if not chunk:
             continue
-        # Subdividir si dentro de una frase aparece " sin <algo>" o " no necesita/requiere <algo>"
+        # Subdividir si dentro de una frase aparece " sin <algo>", " no necesita <algo>" o " ignora/descarta/omite <algo>"
         subparts = re.split(
-            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua))|(?:no\s+(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*)))",
+            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua|subestacion|red))|(?:no\s+(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*|import\w*))|(?:ignor\w*\s+)|(?:descart\w*\s+)|(?:omit\w*\s+)|(?:prescind\w*\s+))",
             chunk,
         )
         for part in subparts:
@@ -508,6 +552,12 @@ def _build_configuration_for_target(
     negates_water = any(k in negated_text for k in ("agua", "hidric", "evaporativ", "torres"))
     negates_airport = any(k in negated_text for k in ("aeropuerto", "vuelos", "carga aerea", "avion"))
     negates_solar = any(k in negated_text for k in ("solar", "fotovoltaic", "autoconsumo", "placas"))
+    negates_grid = any(
+        k in negated_text
+        for k in ("red electrica", "subestacion", "alta tension", "media tension", "acometida electrica", "capacidad electrica")
+    )
+    negates_road = any(k in negated_text for k in ("autovia", "autopista", "carretera", "red viaria", "acceso viario"))
+    negates_broadband = any(k in negated_text for k in ("fibra", "banda ancha", "conectividad", "telecomunicaciones"))
 
     if negates_water:
         exclusions.append("Sin consumo relevante de agua: se desactiva prioridad hídrica y refrigeración húmeda.")
@@ -515,8 +565,14 @@ def _build_configuration_for_target(
         exclusions.append("Sin dependencia aeroportuaria: se anula el peso de aeropuertos y límites aéreos.")
     if negates_solar:
         exclusions.append("Sin generación solar in situ: el potencial fotovoltaico permanece con peso 0.")
+    if negates_grid:
+        exclusions.append("Red eléctrica excluida: se anula el peso de proximidad a subestaciones y requisitos eléctricos.")
+    if negates_road:
+        exclusions.append("Red viaria excluida: se anula el peso de distancia a carreteras principales.")
+    if negates_broadband:
+        exclusions.append("Conectividad digital excluida: se anula el peso de cobertura de banda ancha.")
 
-    mw_val, mw_note = _extract_power_mw(affirmative_text)
+    mw_val, mw_note = (None, None) if negates_grid else _extract_power_mw(affirmative_text)
     ha_val, ha_note = _extract_area_ha(affirmative_text)
     water_val, water_note = (None, None) if negates_water else _extract_water_m3_day(affirmative_text)
 
@@ -662,6 +718,36 @@ def _build_configuration_for_target(
     ):
         weights["solar_pv_potential_kwh_kwp"] = 0.0
 
+    if negates_grid:
+        if "substation_distance_km" in weights and any(v > 0 for k, v in weights.items() if k != "substation_distance_km"):
+            weights["substation_distance_km"] = 0.0
+        constraints_by_key.pop(("grid_demand_capacity_mw", "gte"), None)
+        constraints_by_key.pop(("substation_distance_km", "lte"), None)
+
+    if negates_road and "road_access_distance_km" in weights:
+        if any(v > 0 for k, v in weights.items() if k != "road_access_distance_km"):
+            weights["road_access_distance_km"] = 0.0
+        constraints_by_key.pop(("road_access_distance_km", "lte"), None)
+
+    if negates_broadband and "broadband_coverage_pct" in weights:
+        if any(v > 0 for k, v in weights.items() if k != "broadband_coverage_pct"):
+            weights["broadband_coverage_pct"] = 0.0
+        constraints_by_key.pop(("broadband_coverage_pct", "gte"), None)
+
+    # Detección de foco exclusivo ("lo único relevante es...") sobre métricas disponibles en este perfil
+    has_exclusive_focus = any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS)
+    focused_metrics = [
+        m_id
+        for m_id, kws in _METRIC_FOCUS_SIGNALS
+        if m_id in weights and any(kw in affirmative_text for kw in kws)
+    ]
+    if has_exclusive_focus and focused_metrics:
+        share = round(100.0 / len(focused_metrics), 1)
+        for k in list(weights):
+            weights[k] = share if k in focused_metrics else 0.0
+        focus_labels = ", ".join(registry.metrics[m].label for m in focused_metrics if m in registry.metrics)
+        needs.append(f"Prioridad exclusiva aplicada sobre: {focus_labels}")
+
     # Umbrales explícitos de distancia/tiempo o seguridad mencionados en el texto
     def _try_add_constraint(metric_id: str, op: str, val: float | None, note: str | None) -> None:
         if val is None or metric_id not in allowed_map:
@@ -684,13 +770,17 @@ def _build_configuration_for_target(
 
     # En Modo libre ('custom'), activar pesos explícitamente mencionados en el texto sin plantillas ocultas
     if profile_id == "custom":
-        if mw_val is not None:
+        if mw_val is not None and not negates_grid:
             _try_add_constraint("grid_demand_capacity_mw", "gte", mw_val, mw_note)
         if ha_val is not None:
             _try_add_constraint("parcel_area_ha", "gte", ha_val, ha_note)
         if water_val is not None:
             _try_add_constraint("water_demand_m3_day", "gte", water_val, water_note)
-        if has_solar and "solar_pv_potential_kwh_kwp" in weights:
+        if not has_exclusive_focus and focused_metrics:
+            share = round(100.0 / len(focused_metrics), 1)
+            for k in list(weights):
+                weights[k] = share if k in focused_metrics else 0.0
+        elif has_solar and "solar_pv_potential_kwh_kwp" in weights:
             weights["solar_pv_potential_kwh_kwp"] = 25.0
             needs.append("Activado criterio de potencial solar en Modo libre")
 
@@ -738,6 +828,26 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
         subtype_id = registry.profiles[profile_id].default_subtype_id
         top_reason = "Descripción abierta o multisectorial: se habilita Modo libre con todos los indicadores disponibles."
         confidence = "low"
+
+    # Si el usuario pide prioridades exclusivas sobre métricas ajenas al perfil sectorial (ej. población en un CPD), promover Modo libre
+    has_exclusive_focus = any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS)
+    all_requested_metrics = [
+        m_id for m_id, kws in _METRIC_FOCUS_SIGNALS if any(kw in affirmative_text for kw in kws)
+    ]
+    if has_exclusive_focus and all_requested_metrics and profile_id != "custom" and "custom" in registry.profiles:
+        cand_profile = registry.profiles[profile_id]
+        cand_sub = next((s for s in cand_profile.subtypes if s.id == subtype_id), None)
+        cand_criteria = {c.metric_id for c in (cand_sub.criteria if cand_sub else cand_profile.criteria)}
+        missing_in_preset = [m for m in all_requested_metrics if m not in cand_criteria]
+        if missing_in_preset:
+            ranked_targets.insert(0, ((profile_id, subtype_id), (3.0, top_reason)))
+            profile_id = "custom"
+            subtype_id = None
+            missing_labels = ", ".join(registry.metrics[m].label for m in missing_in_preset if m in registry.metrics)
+            top_reason = (
+                f"Se activa Modo libre para poder ponderar conjuntamente criterios fuera del preset sectorial ({missing_labels})."
+            )
+            confidence = "high"
 
     profile = registry.profiles[profile_id]
     subtype_obj = next((s for s in profile.subtypes if s.id == subtype_id), None)
@@ -840,13 +950,26 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
 def _resolve_gemini_credentials() -> tuple[str | None, str]:
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
-    if (key is None or model is None) and "PYTEST_CURRENT_TEST" not in os.environ:
-        env_file = PROJECT_DIR / ".env"
-        if env_file.is_file():
-            local = dotenv_values(env_file)
-            if key is None:
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        candidates = [PROJECT_DIR / ".env"]
+        git_Marker = PROJECT_DIR / ".git"
+        if git_Marker.is_file():
+            try:
+                raw_gitdir = git_Marker.read_text(encoding="utf-8").strip()
+                if raw_gitdir.startswith("gitdir:"):
+                    git_path = Path(raw_gitdir.split(":", 1)[1].strip())
+                    main_repo = git_path.parents[2]
+                    if (main_repo / ".env").is_file():
+                        candidates.append(main_repo / ".env")
+            except OSError:
+                pass
+        existing = [p for p in candidates if p.is_file()]
+        if existing:
+            newest = max(existing, key=lambda p: p.stat().st_mtime)
+            local = dotenv_values(newest)
+            if local.get("GEMINI_API_KEY"):
                 key = local.get("GEMINI_API_KEY")
-            if model is None:
+            if local.get("GEMINI_MODEL"):
                 model = local.get("GEMINI_MODEL")
     clean_key = key.strip() if key else ""
     clean_model = (model or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
@@ -927,18 +1050,19 @@ def _try_gemini_parse(
     system_instruction = (
         "Eres el arquitecto experto de localización territorial de SiteOptima. "
         "Analiza la descripción en lenguaje natural del usuario y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves:\n"
-        "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom' solo si es multisectorial/atípico).\n"
-        "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'.\n"
+        "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom'). IMPORTANTE: elige 'custom' si el usuario exige ponderar indicadores que NO existen en criteria_metrics del perfil sectorial (por ejemplo, pedir población total / gente de la zona o turismo para un centro de datos) o si pide una combinación totalmente a medida.\n"
+        "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'. Nota: cada subtipo tiene su propia lista de criteria_metrics.\n"
         "- confidence: string exacto entre 'high', 'medium' o 'low'.\n"
-        "- summary: string breve en español (1-2 frases) justificando técnicamente por qué encaja ese perfil/subtipo.\n"
-        "- answers: objeto {pregunta_id: valor} respondiendo las preguntas aplicables del cuestionario según lo descrito, convirtiendo unidades si hace falta (ej. GW/kW -> MW, m²/km² -> ha, l/s o m³/h -> m³/día).\n"
-        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario (ej. tiempos en coche traducidos a km aprox. en road_access_distance_km / airport_distance_km / city_distance_km, o límites de flood_exposure_pct) usando solo allowed_constraints del perfil.\n"
-        "- negated_metrics: array de metric_id que el usuario excluye o niega explícitamente (ej. 'sin agua' -> 'water_stress_index', 'sin aeropuerto' -> 'airport_distance_km', 'sin placas solares' -> 'solar_pv_potential_kwh_kwp'; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
-        "- custom_weights: objeto opcional {metric_id: peso_0_a_100} SOLO si profile_id == 'custom' para repartir ~100 puntos entre los criterios mencionados.\n"
+        "- summary: string breve en español (1-2 frases) justificando técnicamente por qué encaja ese perfil/subtipo y los pesos aplicados.\n"
+        "- answers: objeto {pregunta_id: valor} respondiendo las preguntas aplicables del cuestionario según lo descrito, convirtiendo unidades si hace falta (ej. GW/kW -> MW, m²/km² -> ha, l/s o m³/h -> m³/día). Si el usuario pide explícitamente ignorar una dimensión (ej. 'ignora la red eléctrica'), NO rellenes la pregunta de potencia eléctrica para no imponer restricciones no deseadas.\n"
+        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario usando solo allowed_constraints del perfil/subtipo, omitiendo dimensiones que el usuario haya mandado ignorar.\n"
+        "- negated_metrics: array de metric_id (tanto de criterios como de restricciones) que el usuario excluye, ignora o niega explícitamente (ej. 'ignora la red eléctrica' -> ['substation_distance_km', 'grid_demand_capacity_mw'], 'sin agua' -> ['water_stress_index', 'water_demand_m3_day'], 'sin aeropuerto' -> ['airport_distance_km'], 'sin placas solares' -> ['solar_pv_potential_kwh_kwp']; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
+        "- weight_overrides: objeto opcional {metric_id: peso_0_a_100} aplicable a CUALQUIER perfil cuando el usuario expresa prioridades explícitas o exclusivas (ej. 'lo único relevante es X e Y' -> pon 0 en el resto de criterios del perfil y reparte 100 entre X e Y; 'prioriza mucho X' -> sube X). Usa solo metric_id válidos del perfil/subtipo elegido.\n"
+        "- custom_weights: alias opcional de weight_overrides cuando profile_id == 'custom'.\n"
         "- detected_needs: array de strings breves en español resumiendo requisitos e interpretaciones detectadas.\n"
-        "- exclusions_applied: array de strings explicando las negaciones respetadas.\n"
-        "- unmeasurable_notices: array de strings advirtiendo de factores pedidos por el usuario que NO existen en las métricas regionales (ej. ferrocarril/puerto seco, puerto marítimo, precio de suelo €/m², costes salariales, impuestos/subvenciones, gasoductos o latencia óptica en ms).\n"
-        "Respeta estrictamente las negaciones y NUNCA inventes IDs fuera del catálogo.\n"
+        "- exclusions_applied: array de strings explicando las negaciones o exclusiones respetadas.\n"
+        "- unmeasurable_notices: array de strings advirtiendo de factores pedidos por el usuario que NO existen en las métricas regionales (ej. ferrocarril/puerto seco, puerto marítimo, precio de suelo €/m², costes salariales, actitud social/aceptación vecinal cualitativa, impuestos/subvenciones, gasoductos o latencia óptica en ms).\n"
+        "Respeta estrictamente las negaciones, los focos exclusivos ('lo único relevante...') y NUNCA inventes IDs fuera del catálogo.\n"
         f"CATÁLOGO: {_catalog_prompt_context(registry)}"
     )
     payload = {
@@ -1002,15 +1126,41 @@ def _try_gemini_parse(
 
     weights = {k: round(v, 1) for k, v in resolved.weights.items()}
 
-    # Si es Modo libre ('custom') y Gemini propuso pesos válidos, aplicarlos respetando el catálogo
+    # Aplicar ajustes explícitos de pesos propuestos por Gemini (en cualquier perfil) respetando los criterios del catálogo
+    raw_weight_overrides = parsed.get("weight_overrides")
     raw_custom_weights = parsed.get("custom_weights")
-    if rec_pid == "custom" and isinstance(raw_custom_weights, dict):
+    merged_overrides: dict[str, Any] = {}
+    if isinstance(raw_custom_weights, dict):
+        merged_overrides.update(raw_custom_weights)
+    if isinstance(raw_weight_overrides, dict):
+        merged_overrides.update(raw_weight_overrides)
+    if merged_overrides:
         candidate_weights = dict(weights)
-        for m_id, w_val in raw_custom_weights.items():
+        for m_id, w_val in merged_overrides.items():
             if m_id in candidate_weights and not isinstance(w_val, bool) and isinstance(w_val, (int, float)) and isfinite(w_val):
                 candidate_weights[m_id] = round(min(100.0, max(0.0, float(w_val))), 1)
         if any(v > 0 for v in candidate_weights.values()):
             weights = candidate_weights
+
+    # Preparar conjunto de métricas excluidas/negadas (tanto por Gemini como por el analizador léxico)
+    negated_set: set[str] = set()
+    raw_negated = parsed.get("negated_metrics")
+    if isinstance(raw_negated, list):
+        negated_set.update(str(m) for m in raw_negated if isinstance(m, str) and m in registry.metrics)
+    if any("Red eléctrica excluida" in ex for ex in fallback.exclusions_applied):
+        negated_set.update({"substation_distance_km", "grid_demand_capacity_mw"})
+    if any("Sin consumo relevante de agua" in ex for ex in fallback.exclusions_applied):
+        negated_set.update({"water_stress_index", "water_demand_m3_day"})
+    if any("Sin dependencia aeroportuaria" in ex for ex in fallback.exclusions_applied):
+        negated_set.add("airport_distance_km")
+    if any("Sin generación solar" in ex for ex in fallback.exclusions_applied):
+        negated_set.add("solar_pv_potential_kwh_kwp")
+
+    if "grid_demand_capacity_mw" in negated_set or "substation_distance_km" in negated_set:
+        clean_answers.pop("power_capacity_mw", None)
+        clean_answers.pop("power_demand_mw", None)
+        clean_answers.pop("fleet_and_automation_mw", None)
+        clean_answers.pop("lab_power_mw", None)
 
     # Combinar restricciones del cuestionario resuelto + umbrales propuestos por Gemini + umbrales cuantitativos locales
     allowed_ids = {c.metric_id: c for c in resolved.profile.allowed_constraints}
@@ -1047,17 +1197,22 @@ def _try_gemini_parse(
             constraints_map.setdefault((local_c.metric_id, local_c.operator), local_c)
 
     # Respetar exclusiones/negaciones explícitas sobre pesos y restricciones sin dejar todos los pesos a 0
-    negated_set: set[str] = set()
-    raw_negated = parsed.get("negated_metrics")
-    if isinstance(raw_negated, list):
-        negated_set.update(str(m) for m in raw_negated if isinstance(m, str) and m in weights)
     for m_id in negated_set:
-        if any(v > 0 for k, v in weights.items() if k != m_id):
+        if m_id in weights and any(v > 0 for k, v in weights.items() if k != m_id):
             weights[m_id] = 0.0
         for op in ("lte", "gte"):
             constraints_map.pop((m_id, op), None)
         if m_id == "water_stress_index":
             constraints_map.pop(("water_demand_m3_day", "gte"), None)
+        if m_id == "substation_distance_km":
+            constraints_map.pop(("grid_demand_capacity_mw", "gte"), None)
+        if (
+            m_id == "grid_demand_capacity_mw"
+            and "substation_distance_km" in negated_set
+            and "substation_distance_km" in weights
+            and any(v > 0 for k, v in weights.items() if k != "substation_distance_km")
+        ):
+            weights["substation_distance_km"] = 0.0
 
     subtype_obj = next((s for s in profile.subtypes if s.id == rec_sid), None)
     conf = parsed.get("confidence")

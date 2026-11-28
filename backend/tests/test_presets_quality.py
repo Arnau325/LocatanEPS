@@ -258,6 +258,7 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
 
     # Integración híbrida con Gemini API simulada (y fallback cuando falla)
     import httpx
+
     from app.application.advisor import parse_requirements
 
     def _mock_gemini_transport(request: httpx.Request) -> httpx.Response:
@@ -305,5 +306,18 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
             http_client=broken_http,
         )
     assert fallback.engine == "deterministic_nlu"
+
+    # Prioridad exclusiva multisectorial y exclusión explícita de red eléctrica
+    exclusive = parse_requirements(
+        "centro de datos 0.8GW lo UNICO RELEVANTE que la zona sea llana de la gente de la zona, ignora completamente la red electrica",
+        REGISTRY,
+        api_key="",
+    )
+    assert exclusive.recommended_profile_id == "custom"
+    assert exclusive.suggested_weights["substation_distance_km"] == 0.0
+    assert exclusive.suggested_weights["flat_land_share_pct"] > 0.0
+    assert exclusive.suggested_weights["population_total"] > 0.0
+    assert all(c.metric_id != "grid_demand_capacity_mw" for c in exclusive.suggested_constraints)
+    assert any("Red eléctrica excluida" in item for item in exclusive.exclusions_applied)
 
 
