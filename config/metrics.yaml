@@ -308,39 +308,3 @@ metrics:
     scope: site
     max_age_years: 1
     availability: unmapped
-  - id: wind_power_density_wm2
-    label: Densidad de recurso eólico
-    description: Densidad media anual de potencia eólica a altura estándar de buje en áreas abiertas.
-    category: sustainability
-    unit: W/m²
-    direction: maximize
-    valid_min: 0
-    valid_max: 2000
-    utility_type: linear
-    utility_min: 150
-    utility_max: 650
-    aggregation: weighted_median_by_land_area
-    source_priority: [locatan]
-    scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
-    max_age_years: 5
-    availability: fixture_only
-    proxy: El recurso eólico regional requiere estudios microclimáticos y de servidumbres locales.
-  - id: renewable_suitable_land_pct
-    label: Suelo compatible con renovables
-    description: Fracción de superficie territorial sin figuras de protección incompatible y apta para generación renovable.
-    category: sustainability
-    unit: "%"
-    direction: maximize
-    valid_min: 0
-    valid_max: 100
-    utility_type: linear
-    utility_min: 5
-    utility_max: 45
-    aggregation: proportion_weighted_by_land_area
-    source_priority: [locatan]
-    scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
-    max_age_years: 5
-    availability: fixture_only
-    proxy: La superficie potencial regional no garantiza disponibilidad urbanística o propiedad de parcelas.

@@ -10,7 +10,6 @@ const sectorNames: Record<string, string> = {
   industrial: 'Industrial',
   technology: 'Tecnología e I+D',
   tourism: 'Turismo y ocio',
-  energy: 'Energía',
   custom: 'Modo libre',
 };
 const confidenceLabels: Record<RequirementProposal['confidence'], string> = {
