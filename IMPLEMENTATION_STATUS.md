@@ -8,7 +8,7 @@
 | Scoring | MCDA determinista con límites versionados, cobertura mínima del 80 %, rango por faltantes, requisitos en tres estados, ranking por límite inferior y explicaciones basadas en evidencia. |
 | API | Diez endpoints FastAPI bajo `/api/v1`, errores uniformes, límites de petición, CORS restringido y contratos OpenAPI/JSON Schema con TypeScript generado. Los análisis recientes se mantienen en memoria hasta 128 entradas. |
 | Dashboard | Configuración, mapa MapLibre, ranking, detalle con trazabilidad, gráficos y comparación de hasta tres regiones. La vista móvil alterna entre configuración/ranking, mapa y detalle. |
-| Geografía | Fixture de 19 regiones españolas y 228 observaciones sintéticas. Preparación local verificada de GISCO NUTS 2024 UE-27 con 244 geometrías, atribución y archivos separados para mapa y muestreo. |
+| Geografía | Fixture de 251 regiones (UE-27 + Noruega) y 3.012 observaciones sintéticas. Preparación local verificada de GISCO NUTS 2024 para los 28 países soportados (UE-27 + NO) con atribución y archivos separados para mapa y muestreo. |
 | Pipeline | Descubrimiento, piloto puntual y regional acotados, agregaciones regionales, QA y publicación atómica de snapshots Parquet. Los análisis leen el snapshot local. |
 | Infraestructura | Lockfiles, Makefile, configuración CI y Compose. Compose se comprobó con `docker compose config`. La ejecución local se validó mediante los comandos del repositorio. |
 

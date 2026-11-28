@@ -53,6 +53,7 @@ def validate_content(snapshot: Snapshot) -> Snapshot:
         feature = feature_by_id[region.id]
         if (
             feature["properties"]["country_code"] != region.country_code
+            or feature["properties"].get("level", 2) != region.level
             or region.geography_version != manifest.geography_version
             or feature["geometry"]["type"] not in {"Polygon", "MultiPolygon"}
         ):

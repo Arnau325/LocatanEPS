@@ -196,6 +196,12 @@ export interface components {
              */
             data_mode: "fixture" | "real";
             /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
+            /**
              * Ranking Method
              * @default lower_bound_within_status_group
              * @constant
@@ -269,6 +275,8 @@ export interface components {
             metric_id: string;
             /** Label */
             label: string;
+            /** Description */
+            description: string;
             /** Unit */
             unit: string;
             /** Operators */
@@ -289,6 +297,12 @@ export interface components {
             profile_id: string;
             /** Countries */
             countries: string[];
+            /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
             /** Region Count */
             region_count: number;
             /** Eligible Regions */
@@ -322,6 +336,11 @@ export interface components {
             description: string;
             /** Unit */
             unit: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "maximize" | "minimize";
             /** Proxy */
             proxy: string | null;
         };
@@ -375,6 +394,12 @@ export interface components {
             name: string;
             /** Country Code */
             country_code: string;
+            /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
         };
         /** Health */
         Health: {
@@ -748,7 +773,9 @@ export interface operations {
     };
     territories_api_v1_territories_get: {
         parameters: {
-            query?: never;
+            query?: {
+                level?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -848,6 +875,7 @@ export interface operations {
             query: {
                 profile_id: string;
                 country: string;
+                level?: number;
             };
             header?: never;
             path?: never;

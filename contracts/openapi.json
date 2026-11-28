@@ -180,16 +180,30 @@
         ],
         "summary": "Territories",
         "operationId": "territories_api_v1_territories_get",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
+              "default": 2,
+              "title": "Level"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/TerritoryOption"
                   },
-                  "type": "array",
                   "title": "Response Territories Api V1 Territories Get"
                 }
               }
@@ -244,7 +258,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 80,
+                  "maxLength": 120,
                   "pattern": "^[A-Z]{2}(,[A-Z]{2})*$"
                 },
                 {
@@ -260,7 +274,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 2,
+              "maximum": 3,
               "minimum": 2,
               "default": 2,
               "title": "Level"
@@ -334,9 +348,21 @@
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 80,
+              "maxLength": 120,
               "pattern": "^[A-Z]{2}(,[A-Z]{2})*$",
               "title": "Country"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
+              "default": 2,
+              "title": "Level"
             }
           }
         ],
@@ -672,6 +698,15 @@
             ],
             "title": "Data Mode"
           },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
+          },
           "ranking_method": {
             "type": "string",
             "const": "lower_bound_within_status_group",
@@ -883,6 +918,10 @@
             "type": "string",
             "title": "Label"
           },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
           "unit": {
             "type": "string",
             "title": "Unit"
@@ -920,6 +959,7 @@
         "required": [
           "metric_id",
           "label",
+          "description",
           "unit",
           "operators",
           "scope",
@@ -940,6 +980,15 @@
             },
             "type": "array",
             "title": "Countries"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
           },
           "region_count": {
             "type": "integer",
@@ -1015,6 +1064,14 @@
             "type": "string",
             "title": "Unit"
           },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "maximize",
+              "minimize"
+            ],
+            "title": "Direction"
+          },
           "proxy": {
             "anyOf": [
               {
@@ -1035,6 +1092,7 @@
           "label",
           "description",
           "unit",
+          "direction",
           "proxy"
         ],
         "title": "CriterionView"
@@ -1143,6 +1201,15 @@
           "country_code": {
             "type": "string",
             "title": "Country Code"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
           }
         },
         "type": "object",
@@ -1866,13 +1933,13 @@
               "pattern": "^[A-Z]{2}$"
             },
             "type": "array",
-            "maxItems": 27,
+            "maxItems": 28,
             "minItems": 1,
             "title": "Countries"
           },
           "level": {
             "type": "integer",
-            "maximum": 2.0,
+            "maximum": 3.0,
             "minimum": 2.0,
             "title": "Level",
             "default": 2
