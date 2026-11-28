@@ -1,0 +1,57 @@
+id: custom
+sector: custom
+name: Modo libre (personalizado)
+description: Perfil flexible configurable manualmente o mediante el asesor inteligente para cualquier actividad empresarial.
+version: 1.0.0
+criteria:
+  - metric_id: substation_distance_km
+    weight: 15
+  - metric_id: road_access_distance_km
+    weight: 15
+  - metric_id: broadband_coverage_pct
+    weight: 10
+  - metric_id: tertiary_education_pct
+    weight: 10
+  - metric_id: flat_land_share_pct
+    weight: 10
+  - metric_id: flood_exposure_pct
+    weight: 10
+  - metric_id: solar_pv_potential_kwh_kwp
+    weight: 10
+  - metric_id: renewable_suitable_land_pct
+    weight: 10
+  - metric_id: water_stress_index
+    weight: 5
+  - metric_id: airport_distance_km
+    weight: 5
+allowed_constraints:
+  - metric_id: grid_demand_capacity_mw
+    operators: [gte]
+    scope: site
+    verification: local_required
+  - metric_id: road_access_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: protected_land_share_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: water_stress_index
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: renewable_suitable_land_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - Perfil abierto configurable. La política ambiental y de integración renovable permanece activa e inmutable.

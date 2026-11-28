@@ -1,0 +1,30 @@
+version: 1.0.0
+rules:
+  - id: max_protected_land
+    metric_id: protected_land_share_pct
+    operator: lte
+    value: 70
+    unit: "%"
+    category: environmental_policy
+    description: Límite máximo de territorio bajo figuras de protección ecológica para evitar conflictos ambientales graves.
+  - id: max_flood_exposure
+    metric_id: flood_exposure_pct
+    operator: lte
+    value: 25
+    unit: "%"
+    category: environmental_policy
+    description: Límite máximo de exposición regional a riesgo de inundación fluvial (retorno 100 años).
+  - id: max_water_stress
+    metric_id: water_stress_index
+    operator: lte
+    value: 85
+    unit: "%"
+    category: environmental_policy
+    description: Límite de estrés hídrico para garantizar un uso responsable del agua y los ecosistemas.
+  - id: min_renewable_land
+    metric_id: renewable_suitable_land_pct
+    operator: gte
+    value: 3
+    unit: "%"
+    category: renewable_policy
+    description: Disponibilidad mínima de superficie compatible para albergar o integrar energías renovables.

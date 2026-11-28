@@ -1,0 +1,33 @@
+id: logistics_hub
+sector: industrial
+name: Centro logístico
+description: Evaluación regional de conectividad viaria, cercanía a aeropuertos, suelo plano y resiliencia frente a inundaciones.
+version: 1.0.0
+criteria:
+  - metric_id: road_access_distance_km
+    weight: 35
+  - metric_id: airport_distance_km
+    weight: 20
+  - metric_id: city_distance_km
+    weight: 15
+  - metric_id: flat_land_share_pct
+    weight: 15
+  - metric_id: flood_exposure_pct
+    weight: 10
+  - metric_id: solar_pv_potential_kwh_kwp
+    weight: 5
+allowed_constraints:
+  - metric_id: road_access_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - El acceso a terminales ferroviarias, puertos y disponibilidad de naves requiere comprobación local.

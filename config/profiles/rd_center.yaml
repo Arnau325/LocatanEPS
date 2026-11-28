@@ -1,0 +1,29 @@
+id: rd_center
+sector: technology
+name: Centro de I+D
+description: Evaluación regional de talento universitario, conectividad digital de alta capacidad, cercanía urbana y acceso aeroportuario.
+version: 1.0.0
+criteria:
+  - metric_id: tertiary_education_pct
+    weight: 35
+  - metric_id: broadband_coverage_pct
+    weight: 25
+  - metric_id: city_distance_km
+    weight: 15
+  - metric_id: airport_distance_km
+    weight: 15
+  - metric_id: solar_pv_potential_kwh_kwp
+    weight: 5
+  - metric_id: flood_exposure_pct
+    weight: 5
+allowed_constraints:
+  - metric_id: broadband_coverage_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: tertiary_education_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - La presencia de universidades y centros tecnológicos especializados debe contrastarse a nivel de ciudad o parque científico.
