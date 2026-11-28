@@ -588,6 +588,67 @@
         }
       }
     },
+    "/api/v1/requirements/parse": {
+      "post": {
+        "tags": [
+          "Asesoramiento"
+        ],
+        "summary": "Parse",
+        "operationId": "parse_api_v1_requirements_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Snapshot indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/snapshots/current": {
       "get": {
         "tags": [
@@ -856,6 +917,16 @@
                 "type": "null"
               }
             ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "project",
+              "environmental_policy",
+              "renewable_policy"
+            ],
+            "title": "Origin",
+            "default": "project"
           }
         },
         "additionalProperties": false,
@@ -1538,6 +1609,63 @@
         ],
         "title": "ObservationEvidence"
       },
+      "PolicyRuleView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "gte",
+              "lte"
+            ],
+            "title": "Operator"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "environmental_policy",
+              "renewable_policy"
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "metric_id",
+          "label",
+          "operator",
+          "value",
+          "unit",
+          "category",
+          "description"
+        ],
+        "title": "PolicyRuleView"
+      },
       "ProfileView": {
         "properties": {
           "id": {
@@ -1585,6 +1713,13 @@
             },
             "type": "array",
             "title": "Allowed Constraints"
+          },
+          "mandatory_policy": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRuleView"
+            },
+            "type": "array",
+            "title": "Mandatory Policy"
           }
         },
         "additionalProperties": false,
@@ -1807,6 +1942,90 @@
           "warnings"
         ],
         "title": "RegionResult"
+      },
+      "RequirementParseRequest": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "RequirementParseRequest"
+      },
+      "RequirementProposal": {
+        "properties": {
+          "recommended_profile_id": {
+            "type": "string",
+            "title": "Recommended Profile Id"
+          },
+          "recommended_profile_name": {
+            "type": "string",
+            "title": "Recommended Profile Name"
+          },
+          "detected_sector": {
+            "type": "string",
+            "title": "Detected Sector"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "detected_needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Needs"
+          },
+          "suggested_weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Suggested Weights"
+          },
+          "suggested_constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintInput"
+            },
+            "type": "array",
+            "title": "Suggested Constraints"
+          },
+          "environmental_guarantees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Environmental Guarantees"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommended_profile_id",
+          "recommended_profile_name",
+          "detected_sector",
+          "summary",
+          "detected_needs",
+          "suggested_weights",
+          "suggested_constraints",
+          "environmental_guarantees",
+          "warnings"
+        ],
+        "title": "RequirementProposal"
       },
       "SnapshotSummary": {
         "properties": {

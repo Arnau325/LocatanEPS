@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requirements/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse */
+        post: operations["parse_api_v1_requirements_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/snapshots/current": {
         parameters: {
             query?: never;
@@ -262,6 +279,12 @@ export interface components {
             /** Explanation */
             explanation: string;
             evidence: components["schemas"]["ObservationEvidence"] | null;
+            /**
+             * Origin
+             * @default project
+             * @enum {string}
+             */
+            origin: "project" | "environmental_policy" | "renewable_policy";
         };
         /** ConstraintView */
         ConstraintView: {
@@ -460,6 +483,31 @@ export interface components {
             /** Proxy */
             proxy: string | null;
         };
+        /** PolicyRuleView */
+        PolicyRuleView: {
+            /** Id */
+            id: string;
+            /** Metric Id */
+            metric_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "gte" | "lte";
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "environmental_policy" | "renewable_policy";
+            /** Description */
+            description: string;
+        };
         /** ProfileView */
         ProfileView: {
             /** Id */
@@ -478,6 +526,8 @@ export interface components {
             criteria: components["schemas"]["CriterionView"][];
             /** Allowed Constraints */
             allowed_constraints: components["schemas"]["ConstraintView"][];
+            /** Mandatory Policy */
+            mandatory_policy?: components["schemas"]["PolicyRuleView"][];
         };
         /** RegionDetail */
         RegionDetail: {
@@ -548,6 +598,34 @@ export interface components {
             status: "complete" | "provisional" | "insufficient_data";
             /** Missing Metrics */
             missing_metrics: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** RequirementParseRequest */
+        RequirementParseRequest: {
+            /** Description */
+            description: string;
+        };
+        /** RequirementProposal */
+        RequirementProposal: {
+            /** Recommended Profile Id */
+            recommended_profile_id: string;
+            /** Recommended Profile Name */
+            recommended_profile_name: string;
+            /** Detected Sector */
+            detected_sector: string;
+            /** Summary */
+            summary: string;
+            /** Detected Needs */
+            detected_needs: string[];
+            /** Suggested Weights */
+            suggested_weights: {
+                [key: string]: number;
+            };
+            /** Suggested Constraints */
+            suggested_constraints: components["schemas"]["ConstraintInput"][];
+            /** Environmental Guarantees */
+            environmental_guarantees: string[];
             /** Warnings */
             warnings: string[];
         };
@@ -1021,6 +1099,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegionDetail"];
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Snapshot indisponible */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parse_api_v1_requirements_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementParseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementProposal"];
                 };
             };
             /** @description Recurso no encontrado */

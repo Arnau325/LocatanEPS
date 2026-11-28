@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 from app.domain.models import (
     ConstraintDefinition,
     ConstraintInput,
+    ConstraintOrigin,
     ConstraintResult,
     ConstraintStatus,
     MetricDefinition,
@@ -18,6 +19,7 @@ from app.domain.models import (
     MetricStatus,
     Observation,
     ObservationEvidence,
+    PolicyRule,
     Profile,
     Region,
     RegionDetail,
@@ -134,6 +136,7 @@ def _check_constraint(
     metric: MetricDefinition,
     observation: Observation | None,
     as_of: date | None,
+    origin: ConstraintOrigin = "project",
 ) -> ConstraintResult:
     observed_value = None
     evidence = None
@@ -154,8 +157,9 @@ def _check_constraint(
             comparator = "≥" if request.operator == "gte" else "≤"
             condition = f"{comparator} {request.value:g} {request.unit}"
             outcome = "cumple" if passes else "incumple"
+            prefix = "[Política obligatoria] " if origin != "project" else ""
             explanation = (
-                f"{metric.label} ({observed_value:g} {request.unit}) {outcome} el requisito ({condition})."
+                f"{prefix}{metric.label} ({observed_value:g} {request.unit}) {outcome} el requisito ({condition})."
             )
     return ConstraintResult(
         **request.model_dump(),
@@ -164,6 +168,7 @@ def _check_constraint(
         observed_value=observed_value,
         explanation=explanation,
         evidence=evidence,
+        origin=origin,
     )
 
 
@@ -224,11 +229,32 @@ def evaluate(
     constraints: Sequence[ConstraintInput] = (),
     min_data_coverage: float = DEFAULT_MIN_COVERAGE,
     as_of: date | None = None,
+    mandatory_policy: Sequence[PolicyRule] = (),
 ) -> list[RegionDetail]:
     if not isfinite(min_data_coverage) or not 0 < min_data_coverage <= 1:
         raise ValueError("El umbral de cobertura debe estar entre 0 y 1.")
     normalized_weights = normalize_weights(profile, weights)
     requested_checks = _validate_constraints(constraints, profile, metrics)
+    policy_checks = [
+        (
+            ConstraintInput(
+                metric_id=rule.metric_id,
+                operator=rule.operator,
+                value=rule.value,
+                unit=rule.unit,
+            ),
+            ConstraintDefinition(
+                metric_id=rule.metric_id,
+                operators=[rule.operator],
+                scope="region",
+                verification="regional_indicator",
+            ),
+            metrics[rule.metric_id],
+            rule.category,
+        )
+        for rule in mandatory_policy
+        if rule.metric_id in metrics
+    ]
 
     indexed = {(item.region_id, item.metric_id): item for item in observations}
     if len(indexed) != len(observations):
@@ -269,8 +295,15 @@ def evaluate(
             has_missing_weight = bool(np.any(~known[row] & (normalized_weights > 0)))
             status = "provisional" if has_missing_weight else "complete"
         checks = [
-            _check_constraint(request, definition, metric, indexed.get((region.id, metric.id)), as_of)
+            _check_constraint(
+                request, definition, metric, indexed.get((region.id, metric.id)), as_of, origin="project"
+            )
             for request, definition, metric in requested_checks
+        ] + [
+            _check_constraint(
+                request, definition, metric, indexed.get((region.id, metric.id)), as_of, origin=origin
+            )
+            for request, definition, metric, origin in policy_checks
         ]
         constraints_status = _constraint_status(checks)
         details = [

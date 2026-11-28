@@ -59,6 +59,7 @@ class AnalysisService:
             profile,
             self.registry.metrics,
             as_of=snapshot.manifest.created_at.date(),
+            mandatory_policy=self.registry.mandatory_policy,
         )
         eligible_by_id = {item.region_id: item for item in defaults if item.score is not None}
         covered = {item.country_code for item in eligible_by_id.values()}
@@ -180,6 +181,7 @@ class AnalysisService:
                 constraints=constraints,
                 min_data_coverage=request.min_data_coverage,
                 as_of=snapshot.manifest.created_at.date(),
+                mandatory_policy=self.registry.mandatory_policy,
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc

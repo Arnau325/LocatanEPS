@@ -317,7 +317,8 @@
       ],
       "warnings": [
         "Cobertura ponderada insuficiente para publicar una puntuación.",
-        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento.",
+        "Faltan datos regionales válidos para verificar exposición regional a inundación."
       ]
     }
   ]

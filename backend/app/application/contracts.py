@@ -95,6 +95,24 @@ class GeoCollection(BaseModel):
     geography_source: str
 
 
+class RequirementParseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: Annotated[str, Field(min_length=5, max_length=2000)]
+
+
+class RequirementProposal(BaseModel):
+    recommended_profile_id: str
+    recommended_profile_name: str
+    detected_sector: str
+    summary: str
+    detected_needs: list[str]
+    suggested_weights: dict[str, float]
+    suggested_constraints: list[ConstraintInput]
+    environmental_guarantees: list[str]
+    warnings: list[str]
+
+
 class ErrorBody(BaseModel):
     code: str
     message: str

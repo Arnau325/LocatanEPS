@@ -223,3 +223,74 @@ metrics:
     max_age_years: 3
     availability: fixture_only
     proxy: Las pernoctaciones del destino no estiman la afluencia a un parque específico.
+  - id: solar_pv_potential_kwh_kwp
+    label: Potencial solar fotovoltaico
+    description: Producción específica anual estimada para instalaciones fotovoltaicas fijas en la región.
+    category: sustainability
+    unit: kWh/kWp
+    direction: maximize
+    valid_min: 500
+    valid_max: 2500
+    utility_type: linear
+    utility_min: 1100
+    utility_max: 1850
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+    proxy: El potencial solar regional no acredita disponibilidad de cubierta ni permisos de vertido.
+  - id: wind_power_density_wm2
+    label: Densidad de recurso eólico
+    description: Densidad media anual de potencia eólica a altura estándar de buje en áreas abiertas.
+    category: sustainability
+    unit: W/m²
+    direction: maximize
+    valid_min: 0
+    valid_max: 2000
+    utility_type: linear
+    utility_min: 150
+    utility_max: 650
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+    proxy: El recurso eólico regional requiere estudios microclimáticos y de servidumbres locales.
+  - id: renewable_suitable_land_pct
+    label: Suelo compatible con renovables
+    description: Fracción de superficie territorial sin figuras de protección incompatible y apta para generación renovable.
+    category: sustainability
+    unit: "%"
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 5
+    utility_max: 45
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+    proxy: La superficie potencial regional no garantiza disponibilidad urbanística o propiedad de parcelas.
+  - id: water_stress_index
+    label: Índice de estrés hídrico
+    description: Proporción de extracción hídrica respecto a los recursos renovables disponibles en la cuenca.
+    category: environment
+    unit: "%"
+    direction: minimize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 5
+    utility_max: 65
+    aggregation: regional_total
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 5
+    availability: fixture_only
+    proxy: El índice regional de cuenca no sustituye a las concesiones hídricas locales.

@@ -12,6 +12,8 @@ Nonnegative = Annotated[FiniteFloat, Field(ge=0, strict=True)]
 Fraction = Annotated[FiniteFloat, Field(ge=0, le=1, strict=True)]
 Operator = Literal["gte", "lte"]
 Scope = Literal["region", "site"]
+PolicyCategory = Literal["environmental_policy", "renewable_policy"]
+ConstraintOrigin = Literal["project", "environmental_policy", "renewable_policy"]
 ObservationStatus = Literal[
     "ok",
     "absent",
@@ -145,9 +147,31 @@ class ConstraintView(Model):
     valid_max: float
 
 
+class PolicyRule(Model):
+    id: MetricId
+    metric_id: MetricId
+    operator: Operator
+    value: Annotated[FiniteFloat, Field(strict=True)]
+    unit: NonEmpty
+    category: PolicyCategory
+    description: NonEmpty
+
+
+class PolicyRuleView(Model):
+    id: str
+    metric_id: str
+    label: str
+    operator: Operator
+    value: float
+    unit: str
+    category: PolicyCategory
+    description: str
+
+
 class ProfileView(ProfileMetadata):
     criteria: list[CriterionView]
     allowed_constraints: list[ConstraintView]
+    mandatory_policy: list[PolicyRuleView] = Field(default_factory=list)
 
 
 class ConstraintInput(Model):
@@ -186,6 +210,7 @@ class ConstraintResult(ConstraintInput):
     observed_value: float | None
     explanation: str
     evidence: ObservationEvidence | None
+    origin: ConstraintOrigin = "project"
 
 
 class RegionResult(Model):

@@ -1,5 +1,6 @@
-import { ArrowRight, RotateCcw } from 'lucide-react';
-import type { AnalysisRequest, Coverage, Profile, Territory } from '../lib/api/client';
+import { useRef, useState } from 'react';
+import { ArrowRight, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { api, type AnalysisRequest, type Coverage, type Profile, type RequirementProposal, type Territory } from '../lib/api/client';
 import { percent } from '../lib/results';
 
 type Allowed = Profile['allowed_constraints'][number];
@@ -46,21 +47,145 @@ type Props = {
   pickTerritory: (id: string) => void;
   updateWeights: (weights: Record<string, number>) => void;
   updateValues: (values: Draft) => void;
+  applyProposal: (proposal: RequirementProposal) => void;
   run: () => void;
 };
 
-const sectorNames: Record<string, string> = { industrial: 'Industrial', tourism: 'Turismo' };
+const sectorNames: Record<string, string> = {
+  industrial: 'Industrial',
+  tourism: 'Turismo',
+  energy: 'Energía',
+  technology: 'Tecnología',
+  custom: 'Modo libre',
+};
+
+const advisorExamples = [
+  'Quiero construir una fábrica de baterías de litio de 50 MW con acceso a carretera, agua y autoconsumo solar',
+  'Centro de datos para IA con fibra, baja latencia y subestación eléctrica cercana',
+  'Planta de generación solar fotovoltaica de 30 MW conectada a subestación',
+  'Hotel y resort de lujo con conexión a aeropuerto internacional y alta demanda turística',
+  'Camping y glamping en entorno natural con autoconsumo solar y bajo estrés hídrico',
+  'Centro de congresos con banda ancha de alta velocidad y aeropuerto próximo',
+  'Hub logístico con acceso a autopista y gran superficie de terreno llano',
+  'Centro de I+D biotecnológico cerca de universidad con talento cualificado',
+];
 
 export function Configurator({
   profiles, profile, territory, territories, weights, values, coverage, coverageLoading, busy, hasAnalysis,
-  pickProfile, pickTerritory, updateWeights, updateValues, run,
+  pickProfile, pickTerritory, updateWeights, updateValues, applyProposal, run,
 }: Props) {
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [parsing, setParsing] = useState(false);
+  const [parseError, setParseError] = useState('');
+  const [proposal, setProposal] = useState<RequirementProposal | null>(null);
+  const parseAbort = useRef<AbortController | null>(null);
+
   const sectors = [...new Set(profiles.map((item) => item.sector))];
   const effectiveWeights = { ...defaultWeights(profile), ...weights };
   const total = Object.values(effectiveWeights).reduce((sum, weight) => sum + weight, 0);
+  const mandatoryPolicy = profile.mandatory_policy ?? [];
+
+  async function analyzeRequirements() {
+    if (prompt.trim().length < 5) {
+      setParseError('Describe tu proyecto con al menos 5 caracteres.');
+      return;
+    }
+    parseAbort.current?.abort();
+    const controller = new AbortController();
+    parseAbort.current = controller;
+    setParsing(true);
+    setParseError('');
+    try {
+      const result = await api.parseRequirements(prompt.trim(), controller.signal);
+      if (!controller.signal.aborted) setProposal(result);
+    } catch (reason) {
+      if (!controller.signal.aborted) {
+        setParseError(reason instanceof Error ? reason.message : 'No se pudo analizar la descripción.');
+      }
+    } finally {
+      if (!controller.signal.aborted) setParsing(false);
+    }
+  }
 
   return (
     <form className="configuration" onSubmit={(event) => { event.preventDefault(); run(); }}>
+      <div className="advisor-box">
+        <button type="button" className="advisor-toggle" aria-expanded={advisorOpen} onClick={() => setAdvisorOpen((open) => !open)}>
+          <Sparkles size={15} /><span>Asesor inteligente (Modo libre)</span>
+        </button>
+        {advisorOpen && (
+          <div className="advisor-body">
+            <label>Describe tu instalación y necesidades
+              <textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)}
+                placeholder="Ej. Quiero construir una fábrica de baterías de 25 MW con acceso a carretera, agua y generación solar..." />
+            </label>
+            <div className="advisor-chips">
+              {advisorExamples.map((example) => (
+                <button key={example} type="button" className="chip-button" onClick={() => setPrompt(example)}>{example}</button>
+              ))}
+            </div>
+            <button type="button" className="secondary-button" disabled={parsing} onClick={analyzeRequirements}>
+              <Sparkles size={14} /> {parsing ? 'Interpretando…' : 'Proponer configuración'}
+            </button>
+            {parseError && <p className="error-box" role="alert">{parseError}</p>}
+            {proposal && (
+              <div className="proposal-card">
+                <div className="proposal-header">
+                  <span className="proposal-badge">{proposal.detected_sector}</span>
+                  <strong>{proposal.recommended_profile_name}</strong>
+                </div>
+                <p className="proposal-summary">{proposal.summary}</p>
+
+                {proposal.detected_needs.length > 0 && (
+                  <details open className="proposal-section">
+                    <summary>Necesidades detectadas ({proposal.detected_needs.length})</summary>
+                    <ul className="proposal-needs">
+                      {proposal.detected_needs.map((need) => <li key={need}>✓ {need}</li>)}
+                    </ul>
+                  </details>
+                )}
+
+                {Object.keys(proposal.suggested_weights).length > 0 && (
+                  <details open className="proposal-section">
+                    <summary>Pesos ajustados al proyecto</summary>
+                    <ul className="proposal-weights">
+                      {Object.entries(proposal.suggested_weights)
+                        .sort(([, a], [, b]) => b - a)
+                        .map(([metricId, w]) => (
+                          <li key={metricId}>
+                            <span className="weight-id">{metricId.replace(/_/g, ' ')}</span>
+                            <span className="weight-bar" style={{ width: `${Math.min(100, w)}%` }} />
+                            <span className="weight-val">{w}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                )}
+
+                {proposal.suggested_constraints.length > 0 && (
+                  <details open className="proposal-section">
+                    <summary>Restricciones sugeridas ({proposal.suggested_constraints.length})</summary>
+                    <ul className="proposal-constraints">
+                      {proposal.suggested_constraints.map((c) => (
+                        <li key={c.metric_id + c.operator}>
+                          <span className="constraint-metric">{c.metric_id.replace(/_/g, ' ')}</span>
+                          <span className="constraint-op">{c.operator === 'gte' ? '≥' : '≤'}</span>
+                          <span className="constraint-val">{c.value} {c.unit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
+                <button type="button" className="primary-button proposal-apply" onClick={() => { applyProposal(proposal); setAdvisorOpen(false); }}>
+                  Aplicar propuesta al configurador <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       <div className="field-group">
         <label>Sector<select value={profile.sector} onChange={(event) => {
           const choice = profiles.find((item) => item.sector === event.target.value);
@@ -88,6 +213,19 @@ export function Configurator({
         </div>
         {coverage?.warnings.length ? <ul className="muted inline-warnings">{coverage.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
       </div>
+
+      {mandatoryPolicy.length > 0 && <section className="config-section policy-box" aria-label="Política ambiental y renovable obligatoria">
+        <div className="section-head"><h3><ShieldCheck size={15} /> Política ambiental obligatoria</h3><span className="policy-lock">Activa</span></div>
+        <p className="muted">Criterios transversales no desactivables. Las regiones que los incumplan quedan excluidas.</p>
+        <ul className="policy-list">
+          {mandatoryPolicy.map((rule) => (
+            <li key={rule.id}>
+              <strong>{rule.label}</strong>
+              <span>{rule.operator === 'gte' ? 'mín.' : 'máx.'} {rule.value} {rule.unit}</span>
+            </li>
+          ))}
+        </ul>
+      </section>}
 
       {profile.allowed_constraints.length > 0 && <section className="config-section">
         <h3>Requisitos obligatorios</h3>

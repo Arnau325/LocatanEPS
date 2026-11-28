@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert } from 'lucide-react';
-import { api, type Analysis, type Coverage, type Detail, type Geography, type Profile, type Snapshot, type Territory } from '../lib/api/client';
+import { api, type Analysis, type Coverage, type Detail, type Geography, type Profile, type RequirementProposal, type Snapshot, type Territory } from '../lib/api/client';
 import { percent, toggleRegion } from '../lib/results';
 import { Configurator, configuredConstraints, defaultWeights } from './configurator';
 import { RegionMap } from './region-map';
@@ -187,6 +187,16 @@ export function Dashboard() {
             pickTerritory={(id) => { cancelAnalysis(); setTerritoryId(id); }}
             updateWeights={(next) => { cancelAnalysis(); setWeights(next); }}
             updateValues={(next) => { cancelAnalysis(); setConstraints(next); }}
+            applyProposal={(proposal: RequirementProposal) => {
+              cancelAnalysis();
+              setProfileId(proposal.recommended_profile_id);
+              setWeights(proposal.suggested_weights);
+              setConstraints(
+                Object.fromEntries(
+                  proposal.suggested_constraints.map((item) => [item.metric_id, String(item.value)]),
+                ),
+              );
+            }}
             run={runAnalysis} /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando perfiles y territorios…'}</p>
             : <Ranking results={results} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
           {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}

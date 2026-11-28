@@ -125,6 +125,43 @@ small { font-size: .75rem; }
 .comparison-table table { border-collapse: collapse; width: 100%; min-width: 350px; text-align: left; font-size: .79rem; }
 .comparison-table th, .comparison-table td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; }
 .comparison-table thead { background: #f0f6f8; }
+.advisor-box { margin-bottom: 12px; border: 1px solid #cce3da; border-radius: 8px; background: #f3faf7; }
+.advisor-toggle { width: 100%; display: flex; align-items: center; gap: 7px; padding: 8px 10px; font-size: .79rem; font-weight: 700; color: #125e53; text-align: left; }
+.advisor-body { display: grid; gap: 8px; padding: 0 10px 10px; border-top: 1px solid #d8ece4; }
+.advisor-body label { display: grid; gap: 4px; font-size: .76rem; font-weight: 650; margin-top: 8px; }
+.advisor-body textarea { width: 100%; padding: 6px 8px; border: 1px solid #cfdde3; border-radius: 6px; background: white; font: inherit; font-size: .77rem; resize: vertical; }
+.advisor-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-button { font-size: .69rem; padding: 3px 6px; border-radius: 5px; border: 1px solid #c5ddd5; background: white; color: #24574e; text-align: left; }
+.chip-button:hover { background: #e8f5ef; }
+.proposal-card { display: grid; gap: 10px; padding: 10px; border-radius: 8px; background: white; border: 1px solid #cce3da; font-size: .75rem; }
+.proposal-header { display: flex; align-items: center; gap: 7px; }
+.proposal-badge { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 4px; background: #daf0e9; color: #125e53; }
+.proposal-summary { color: var(--muted); font-size: .74rem; margin: 0; line-height: 1.4; }
+.proposal-section { border-top: 1px solid #e8f2ee; padding-top: 7px; }
+.proposal-section summary { font-weight: 700; cursor: pointer; font-size: .74rem; color: #24574e; padding: 2px 0; }
+.proposal-needs { list-style: none; padding: 0; margin: 5px 0 0; display: grid; gap: 3px; }
+.proposal-needs li { display: flex; gap: 5px; color: var(--muted); font-size: .73rem; align-items: flex-start; }
+.proposal-weights { list-style: none; padding: 0; margin: 5px 0 0; display: grid; gap: 4px; }
+.proposal-weights li { display: grid; grid-template-columns: 130px 1fr 32px; align-items: center; gap: 5px; font-size: .72rem; }
+.weight-id { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weight-bar { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #2a9d84, #106e64); min-width: 2px; }
+.weight-val { text-align: right; font-weight: 700; color: #125e53; }
+.proposal-constraints { list-style: none; padding: 0; margin: 5px 0 0; display: grid; gap: 4px; }
+.proposal-constraints li { display: flex; align-items: center; gap: 6px; padding: 4px 7px; background: #f5faf8; border-radius: 5px; border: 1px solid #d8ece4; }
+.constraint-metric { flex: 1; color: var(--muted); font-size: .72rem; }
+.constraint-op { font-weight: 800; color: #125e53; font-size: .8rem; }
+.constraint-val { font-weight: 700; color: var(--ink); font-size: .72rem; }
+.proposal-apply { margin-top: 4px; }
+.policy-box { background: #f8fbfa; border-radius: 8px; padding: 10px; border: 1px solid #d5e6df; }
+.policy-box h3 { display: flex; align-items: center; gap: 5px; color: #125e53; }
+.policy-lock { font-size: .68rem; font-weight: 700; color: #125e53; background: #dcf1e9; padding: 2px 6px; border-radius: 4px; }
+.policy-list { display: grid; gap: 5px; margin-top: 8px; font-size: .75rem; }
+.policy-list li { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.policy-list span { color: var(--muted); white-space: nowrap; }
+.constraint-tag { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 4px; font-size: .68rem; font-weight: 700; }
+.constraint-tag.pass { background: #dff3e8; color: #145c46; }
+.constraint-tag.fail { background: #fae5dc; color: #893b2c; }
+.constraint-tag.unverified { background: #ecebf3; color: #595372; }
 .mobile-nav { display: none; }
 @media (max-width: 980px) {
   .sidebar { flex-basis: 287px; }

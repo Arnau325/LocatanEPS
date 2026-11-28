@@ -64,10 +64,15 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
     {detail && <>
       <h3>Lectura del resultado</h3>
       {[...new Set([...detail.explanations, ...detail.warnings])].map((item) => <p className="detail-insight" key={item}>{item}</p>)}
-      {detail.constraints.length > 0 && <><h3>Requisitos evaluados</h3><ul className="detail-list">
-        {detail.constraints.map((item) => <li key={item.metric_id}><strong>{item.label}</strong>
-          <span>{item.explanation}</span></li>)}
-      </ul></>}
+      {detail.constraints.length > 0 && <>
+        <h3>Política ambiental y requisitos</h3>
+        <ul className="detail-list">
+          {detail.constraints.map((item) => <li key={`${item.origin}-${item.metric_id}-${item.operator}`}>
+            <strong>{item.label} <small className={`constraint-tag ${item.status}`}>{item.status === 'pass' ? 'Cumple' : item.status === 'fail' ? 'Incumple' : 'Sin verificar'}</small></strong>
+            <span>{item.explanation}</span>
+          </li>)}
+        </ul>
+      </>}
       <h3>Utilidad por criterio</h3>
       {chart.length ? <div className="detail-chart" aria-hidden="true">
         <ResponsiveContainer width="100%" height={Math.max(115, chart.length * 29 + 30)} minWidth={0}>

@@ -10,6 +10,7 @@ export type Snapshot = Schemas['SnapshotSummary'];
 export type Geography = Schemas['GeoCollection'];
 export type Region = Schemas['RegionResult'];
 export type Detail = Schemas['RegionDetail'];
+export type RequirementProposal = Schemas['RequirementProposal'];
 
 const base = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
 const fixtureOnly = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -48,4 +49,11 @@ export const api = {
     }),
   detail: (analysisId: string, regionId: string, signal: AbortSignal) =>
     request<Detail>(`/analyses/${encodeURIComponent(analysisId)}/regions/${encodeURIComponent(regionId)}`, { signal }),
+  parseRequirements: (description: string, signal: AbortSignal) =>
+    request<RequirementProposal>('/requirements/parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description }),
+      signal,
+    }),
 };

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.api.errors import ERROR_RESPONSES
+from app.application.advisor import parse_requirements
 from app.application.analysis import AnalysisService
 from app.application.contracts import (
     Analysis,
@@ -11,6 +12,8 @@ from app.application.contracts import (
     ErrorResponse,
     GeoCollection,
     Health,
+    RequirementParseRequest,
+    RequirementProposal,
     SnapshotSummary,
     TerritoryOption,
 )
@@ -31,11 +34,15 @@ def router_for(service: AnalysisService) -> APIRouter:
     @router.get("/profiles", tags=["Configuración"])
     def profiles() -> list[ProfileView]:
         registry = service.registry
-        return [profile_view(profile, registry.metrics) for profile in registry.profiles.values()]
+        return [
+            profile_view(profile, registry.metrics, registry.mandatory_policy)
+            for profile in registry.profiles.values()
+        ]
 
     @router.get("/profiles/{profile_id}", tags=["Configuración"])
     def profile(profile_id: str) -> ProfileView:
-        return profile_view(service.get_profile(profile_id), service.registry.metrics)
+        registry = service.registry
+        return profile_view(service.get_profile(profile_id), registry.metrics, registry.mandatory_policy)
 
     @router.get("/territories", tags=["Configuración"])
     def territories() -> list[TerritoryOption]:
@@ -66,6 +73,10 @@ def router_for(service: AnalysisService) -> APIRouter:
     @router.get("/analyses/{analysis_id}/regions/{region_id}", tags=["Análisis"])
     def detail(analysis_id: str, region_id: str) -> RegionDetail:
         return service.detail(analysis_id, region_id)
+
+    @router.post("/requirements/parse", tags=["Asesoramiento"])
+    def parse(request: RequirementParseRequest) -> RequirementProposal:
+        return parse_requirements(request.description, service.registry)
 
     @router.get("/snapshots/current", tags=["Sistema"])
     def snapshot() -> SnapshotSummary:
