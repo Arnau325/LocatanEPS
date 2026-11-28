@@ -1,0 +1,29 @@
+id: factory_locatan
+sector: industrial
+name: Fábrica generalista · Piloto Locatan
+description: Comparación regional con indicadores físicos de Locatan.
+version: 1.0.0
+criteria:
+- metric_id: substation_distance_km
+  weight: 15
+- metric_id: airport_distance_km
+  weight: 5
+- metric_id: flat_land_share_pct
+  weight: 10
+- metric_id: flood_exposure_pct
+  weight: 15
+allowed_constraints:
+- metric_id: flat_land_share_pct
+  operators:
+  - gte
+  scope: region
+  verification: regional_indicator
+- metric_id: flood_exposure_pct
+  operators:
+  - lte
+  scope: region
+  verification: regional_indicator
+warnings:
+- El piloto deja fuera el talento, la conectividad y el acceso por carretera.
+- Los permisos, las necesidades de suministros y la disponibilidad de personal requieren
+  un estudio sectorial y local.
