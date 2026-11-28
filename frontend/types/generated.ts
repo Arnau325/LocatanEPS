@@ -281,6 +281,11 @@ export interface components {
             /** Constraints */
             constraints?: components["schemas"]["ConstraintInput"][];
             /**
+             * Use Questionnaire Constraints
+             * @default true
+             */
+            use_questionnaire_constraints: boolean;
+            /**
              * Min Data Coverage
              * @default 0.45
              */

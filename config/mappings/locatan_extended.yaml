@@ -1,0 +1,156 @@
+metrics:
+  protected_land_share_pct:
+    field: intersects_protected_area
+    operation: fetch
+    input_unit: null
+    output_unit: '%'
+    transformation: boolean_share
+    aggregation: proportion_weighted_by_land_area
+    min_spatial_coverage: 0.7
+    status: catalogue_verified
+  road_access_distance_km:
+    field: nearest_major_road_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    quality_flag: road_proximity_proxy
+    status: catalogue_verified
+  mean_temperature_c:
+    field: temp_avg_c
+    operation: fetch
+    input_unit: degC
+    output_unit: '°C'
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.8
+    point_min: -20
+    point_max: 45
+    status: catalogue_verified
+  nearby_grid_demand_capacity_mw:
+    field: grid_capacity_available_mw
+    operation: fetch
+    input_unit: MW
+    output_unit: MW
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 10000
+    status: catalogue_verified
+  rail_line_distance_km:
+    field: nearest_rail_line_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 1000000
+    status: catalogue_verified
+  port_distance_km:
+    field: nearest_port_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 1500000
+    status: catalogue_verified
+  wind_capacity_factor_pct:
+    field: wind_capacity_factor_pct
+    operation: fetch
+    input_unit: '%'
+    output_unit: '%'
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 100
+    status: catalogue_verified
+  built_up_land_share_pct:
+    field: land_cover_class
+    operation: fetch
+    input_unit: null
+    output_unit: '%'
+    transformation: built_up_class
+    aggregation: proportion_weighted_by_land_area
+    min_spatial_coverage: 0.7
+    point_max: 1
+    status: catalogue_verified
+  flood_exposure_500y_pct:
+    field: flood_depth_500y_jrc_m
+    operation: fetch
+    input_unit: m
+    output_unit: '%'
+    transformation: positive_depth
+    aggregation: proportion_weighted_by_land_area
+    min_spatial_coverage: 0.7
+    point_max: 100
+    status: catalogue_verified
+  higher_education_15_plus_pct:
+    field: higher_ed_pct
+    operation: fetch
+    input_unit: '%'
+    output_unit: '%'
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 100
+    status: catalogue_verified
+  tourist_dwellings_typical_count:
+    field: tourist_dwellings
+    operation: fetch
+    input_unit: dwellings
+    output_unit: viviendas
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 100000
+    status: catalogue_verified
+  domestic_water_use_per_capita:
+    field: water_l_per_cap_day
+    operation: fetch
+    input_unit: L/person/day
+    output_unit: L/persona/día
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 2000
+    status: catalogue_verified
+  annual_water_use_m3:
+    field: water_total_m3_year
+    operation: fetch
+    input_unit: m3/year
+    output_unit: m³/año
+    transformation: identity
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 2000000000
+    status: catalogue_verified
+  surface_water_distance_km:
+    field: water_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.7
+    point_max: 1000000
+    status: catalogue_verified
+allow_undated_fields: [slope_deg, water_distance_m]
+# Reported coverage for fields whose documented footprint is explicitly bounded.
+field_coverage:
+  nearest_airport_distance_m: [AD, ES51]
+  nearest_major_road_distance_m: [AD, ES, FR, IT, PT]
+  nearest_substation_distance_m: [AD, ES, FR, IT, PT]
+  nearest_rail_line_distance_m: [AD, ES51]
+  nearest_port_distance_m: [AD, ES51]
+  grid_capacity_available_mw: [ES]
+  intersects_protected_area: [ES]
+  higher_ed_pct: [ES51]
+  tourist_dwellings: [ES511]
+  water_total_m3_year: [AD, ES51]
+  water_l_per_cap_day: [AD, ES51]
+  water_distance_m: [AD, ES51]

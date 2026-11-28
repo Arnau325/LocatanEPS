@@ -1048,6 +1048,11 @@
             "maxItems": 24,
             "title": "Constraints"
           },
+          "use_questionnaire_constraints": {
+            "type": "boolean",
+            "title": "Use Questionnaire Constraints",
+            "default": true
+          },
           "min_data_coverage": {
             "type": "number",
             "maximum": 1.0,

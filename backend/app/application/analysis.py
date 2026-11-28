@@ -237,11 +237,12 @@ class AnalysisService:
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        derived = resolved.derived_constraints if request.use_questionnaire_constraints else []
         explicit_keys = {(rule.metric_id, rule.operator) for rule in request.constraints}
         constraints = sorted(
             [
                 *request.constraints,
-                *(rule for rule in resolved.derived_constraints if (rule.metric_id, rule.operator) not in explicit_keys),
+                *(rule for rule in derived if (rule.metric_id, rule.operator) not in explicit_keys),
             ],
             key=lambda rule: (rule.metric_id, rule.operator),
         )

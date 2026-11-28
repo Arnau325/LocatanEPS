@@ -289,10 +289,16 @@ export function Dashboard() {
     }
 
     const nextManualConstraints: ConstraintDraft = {};
-    for (const c of selection.constraints) {
-      const qDerived = baseline.questionnaireConstraints[c.metric_id];
+    const suggestedByMetric = new Map(selection.constraints.map((c) => [c.metric_id, c]));
+    for (const [mId, c] of suggestedByMetric.entries()) {
+      const qDerived = baseline.questionnaireConstraints[mId];
       if (!qDerived || Math.abs(qDerived.value - c.value) > 0.001) {
-        nextManualConstraints[c.metric_id] = String(c.value);
+        nextManualConstraints[mId] = String(c.value);
+      }
+    }
+    for (const mId of Object.keys(baseline.questionnaireConstraints)) {
+      if (!suggestedByMetric.has(mId)) {
+        nextManualConstraints[mId] = '';
       }
     }
 
@@ -337,6 +343,7 @@ export function Dashboard() {
       territory: { countries: territory.countries, level },
       weights: effective.weights,
       constraints: effective.constraintsPayload,
+      use_questionnaire_constraints: false,
       min_data_coverage: coverage?.min_data_coverage ?? 0.45,
       snapshot_id: coverage?.snapshot_id ?? snapshotId,
     };

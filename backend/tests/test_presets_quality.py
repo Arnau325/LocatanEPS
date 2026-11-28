@@ -258,6 +258,7 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
 
     # Integración híbrida con Gemini API simulada (y fallback cuando falla)
     import httpx
+
     from app.application.advisor import parse_requirements
 
     def _mock_gemini_transport(request: httpx.Request) -> httpx.Response:
@@ -305,3 +306,38 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
             http_client=broken_http,
         )
     assert fallback.engine == "deterministic_nlu"
+
+
+def test_advisor_exclusive_focus_uses_current_catalog() -> None:
+    from app.application.advisor import parse_requirements
+
+    exclusive = parse_requirements(
+        "Centro de datos de 0.8 GW. Lo único relevante es el terreno llano y la cercanía al puerto, "
+        "ignora completamente la red eléctrica.",
+        REGISTRY,
+        api_key="",
+    )
+    assert exclusive.recommended_profile_id == "custom"
+    assert {metric for metric, weight in exclusive.suggested_weights.items() if weight > 0} == {
+        "flat_land_share_pct", "port_distance_km",
+    }
+    assert set(exclusive.suggested_weights) <= REGISTRY.metrics.keys()
+    assert all(c.metric_id != "substation_distance_km" for c in exclusive.suggested_constraints)
+    assert any("Red eléctrica excluida" in item for item in exclusive.exclusions_applied)
+
+
+def test_explicit_constraints_can_replace_questionnaire_constraints() -> None:
+    client = TestClient(create_app(data_mode="fixture"))
+    payload = {
+        "profile_id": "theme_park", "subtype_id": "amusement_park",
+        "answers": {"max_airport_transfer": "under_60_km"},
+        "territory": {"countries": ["ES"], "level": 3}, "constraints": [],
+    }
+    for use_questionnaire, expected in ((True, {"airport_distance_km"}), (False, set())):
+        response = client.post("/api/v1/analyses", json={**payload, "use_questionnaire_constraints": use_questionnaire})
+        assert response.status_code == 200, response.text
+        result = response.json()
+        detail = client.get(
+            f"/api/v1/analyses/{result['analysis_id']}/regions/{result['results'][0]['region_id']}"
+        ).json()
+        assert {constraint["metric_id"] for constraint in detail["constraints"]} == expected

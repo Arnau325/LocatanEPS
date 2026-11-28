@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -373,10 +374,57 @@ _NEGATION_PREFIXES: tuple[str, ...] = (
     "evitando ",
     "prescindir ",
     "prescindiendo ",
+    "ignora ",
+    "ignorar ",
+    "ignorando ",
+    "descarta ",
+    "descartar ",
+    "descartando ",
+    "omite ",
+    "omitir ",
+    "omitiendo ",
     "cero consumo ",
     "nulo consumo ",
     "bajo consumo de ",
     "independiente de ",
+    "da igual ",
+    "no importa ",
+    "irrelevante ",
+)
+
+_METRIC_FOCUS_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("flat_land_share_pct", ("llan", "terreno plano", "pendiente suave", "topografia suave")),
+    ("substation_distance_km", ("subestacion", "red electrica", "alta tension", "media tension", "acometida electrica")),
+    ("nearby_grid_demand_capacity_mw", ("capacidad electrica", "capacidad del nodo")),
+    ("higher_education_15_plus_pct", ("educacion superior", "titulados")),
+    ("road_access_distance_km", ("autovia", "autopista", "carretera", "red viaria", "acceso viario")),
+    ("airport_distance_km", ("aeropuerto", "vuelos", "conexion aerea", "terminal aerea", "carga aerea", "avion")),
+    ("flood_exposure_pct", ("inundacion", "inundable", "riesgo fluvial")),
+    ("protected_land_share_pct", ("espacios protegidos", "zona protegida", "natura 2000", "proteccion ambiental")),
+    ("mean_temperature_c", ("temperatura", "clima fresco", "clima frio", "free cooling")),
+    ("rail_line_distance_km", ("ferrocarril", "via ferrea", "ferroviari")),
+    ("port_distance_km", ("puerto maritimo", "puerto comercial", "cercania al puerto", "distancia a puertos")),
+    ("wind_capacity_factor_pct", ("eolic", "factor de capacidad del viento")),
+    ("built_up_land_share_pct", ("cobertura artificial", "suelo transformado")),
+    ("flood_exposure_500y_pct", ("inundacion t500", "inundacion de 500")),
+    ("tourist_dwellings_typical_count", ("viviendas turisticas", "licencias turisticas")),
+    ("domestic_water_use_per_capita", ("consumo domestico de agua",)),
+    ("annual_water_use_m3", ("consumo anual de agua",)),
+    ("surface_water_distance_km", ("cercania a rios", "proximidad a embalses", "distancia al rio")),
+)
+
+_EXCLUSIVE_FOCUS_MARKERS: tuple[str, ...] = (
+    "lo unico relevante",
+    "unico relevante",
+    "lo unico que importa",
+    "lo unico importante",
+    "exclusivamente importa",
+    "solo importa",
+    "unicamente importa",
+    "solo me interesa",
+    "unicamente relevante",
+    "criterio unico",
+    "unico criterio",
 )
 
 
@@ -400,9 +448,9 @@ def _split_clauses(normalized: str) -> tuple[list[str], list[str]]:
         chunk = raw_chunk.strip(" ,")
         if not chunk:
             continue
-        # Subdividir si dentro de una frase aparece " sin <algo>" o " no necesita/requiere <algo>"
+        # Subdividir si dentro de una frase aparece " sin <algo>", " no necesita <algo>" o " ignora/descarta/omite <algo>"
         subparts = re.split(
-            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua))|(?:no\s+(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*)))",
+            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua|subestacion|red))|(?:no\s+(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*|import\w*))|(?:ignor\w*\s+)|(?:descart\w*\s+)|(?:omit\w*\s+)|(?:prescind\w*\s+))",
             chunk,
         )
         for part in subparts:
@@ -419,6 +467,36 @@ def _split_clauses(normalized: str) -> tuple[list[str], list[str]]:
                 affirmative.append(piece)
 
     return affirmative, negated
+
+
+def _excluded_metrics(text: str) -> set[str]:
+    excluded = {key for key, terms in _METRIC_FOCUS_SIGNALS if any(term in text for term in terms)}
+    if "substation_distance_km" in excluded or "nearby_grid_demand_capacity_mw" in excluded:
+        excluded.update({"substation_distance_km", "nearby_grid_demand_capacity_mw"})
+    return excluded
+
+
+def _focused_metrics(affirmative: str, negated: str, available: Collection[str]) -> list[str]:
+    markers = [affirmative.find(marker) for marker in _EXCLUSIVE_FOCUS_MARKERS if marker in affirmative]
+    focus = affirmative[min(markers):] if markers else affirmative
+    excluded = _excluded_metrics(negated)
+    return [
+        key for key, terms in _METRIC_FOCUS_SIGNALS
+        if key in available and key not in excluded and any(term in focus for term in terms)
+    ]
+
+
+def _apply_exclusions(
+    weights: dict[str, float],
+    constraints: dict[tuple[str, str], ConstraintInput],
+    excluded: set[str],
+) -> None:
+    if any(value > 0 for key, value in weights.items() if key not in excluded):
+        for key in excluded & weights.keys():
+            weights[key] = 0.0
+    for key in list(constraints):
+        if key[0] in excluded:
+            del constraints[key]
 
 
 def _extract_power_mw(text: str) -> tuple[float | None, str | None]:
@@ -470,8 +548,13 @@ def _build_configuration_for_target(
 
     negates_airport = any(k in negated_text for k in ("aeropuerto", "vuelos", "carga aerea", "avion"))
     negates_solar = any(k in negated_text for k in ("solar", "fotovoltaic", "autoconsumo", "placas"))
+    negated_metrics = _excluded_metrics(negated_text)
     if negates_airport:
-        exclusions.append("Sin dependencia aeroportuaria: se anula el peso de aeropuertos y límites aéreos.")
+        exclusions.append("Sin dependencia aeroportuaria: se excluyen los criterios y umbrales de aeropuertos.")
+    if "substation_distance_km" in negated_metrics:
+        exclusions.append("Red eléctrica excluida.")
+    if "road_access_distance_km" in negated_metrics:
+        exclusions.append("Red viaria excluida.")
 
     road_km, road_note = _extract_distance_limit(affirmative_text, r"autovia|autopista|carretera|via principal", 1.0)
     air_km, air_note = (
@@ -523,12 +606,14 @@ def _build_configuration_for_target(
     }
     allowed_map = {c.metric_id: c for c in resolved.profile.allowed_constraints}
 
-    # Aplicar exclusiones explícitas sobre pesos siempre que no dejen todos los criterios a 0
-    if negates_airport and "airport_distance_km" in weights:
-        if any(v > 0 for k, v in weights.items() if k != "airport_distance_km"):
-            weights["airport_distance_km"] = 0.0
-        constraints_by_key.pop(("airport_distance_km", "lte"), None)
-
+    focused_metrics = _focused_metrics(affirmative_text, negated_text, weights)
+    has_exclusive_focus = any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS)
+    if focused_metrics and (has_exclusive_focus or profile_id == "custom"):
+        share = round(100.0 / len(focused_metrics), 1)
+        weights = {key: share if key in focused_metrics else 0.0 for key in weights}
+        if has_exclusive_focus:
+            labels = ", ".join(registry.metrics[key].label for key in focused_metrics)
+            needs.append(f"Prioridad exclusiva aplicada sobre {labels}.")
     # Umbrales explícitos de distancia/tiempo o seguridad mencionados en el texto
     def _try_add_constraint(metric_id: str, op: str, val: float | None, note: str | None) -> None:
         if val is None or metric_id not in allowed_map:
@@ -548,6 +633,7 @@ def _build_configuration_for_target(
     if strict_flood:
         _try_add_constraint("flood_exposure_pct", "lte", 5.0, "Exigencia estricta frente a inundabilidad (≤ 5 %)")
 
+    _apply_exclusions(weights, constraints_by_key, negated_metrics)
     return (
         answers,
         {k: round(v, 1) for k, v in weights.items()},
@@ -560,7 +646,7 @@ def _build_configuration_for_target(
 def _deterministic_parse(description: str, registry: Registry) -> RequirementProposal:
     norm = _normalize(description)
     affirmative_clauses, negated_clauses = _split_clauses(norm)
-    affirmative_text = " . ".join(affirmative_clauses) if affirmative_clauses else norm
+    affirmative_text = " . ".join(affirmative_clauses)
     negated_text = " . ".join(negated_clauses)
 
     # 1. Puntuación de todos los destinos visibles del catálogo sobre cláusulas afirmativas
@@ -592,6 +678,25 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
         subtype_id = registry.profiles[profile_id].default_subtype_id
         top_reason = "Descripción abierta o multisectorial: se habilita Modo libre con todos los indicadores disponibles."
         confidence = "low"
+
+    # Si el usuario pide prioridades exclusivas sobre métricas ajenas al perfil sectorial (ej. población en un CPD), promover Modo libre
+    has_exclusive_focus = any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS)
+    all_requested_metrics = _focused_metrics(affirmative_text, negated_text, registry.metrics)
+    if has_exclusive_focus and all_requested_metrics and profile_id != "custom" and "custom" in registry.profiles:
+        cand_profile = registry.profiles[profile_id]
+        cand_sub = next((s for s in cand_profile.subtypes if s.id == subtype_id), None)
+        cand_criteria = {c.metric_id for c in (cand_sub.criteria if cand_sub else cand_profile.criteria)}
+        missing_in_preset = [m for m in all_requested_metrics if m not in cand_criteria]
+        if missing_in_preset:
+            original = ((profile_id, subtype_id), (3.0, top_reason))
+            ranked_targets = [(("custom", None), (3.0, top_reason)), original, *ranked_targets[1:]]
+            profile_id = "custom"
+            subtype_id = None
+            missing_labels = ", ".join(registry.metrics[m].label for m in missing_in_preset if m in registry.metrics)
+            top_reason = (
+                f"Se activa Modo libre para poder ponderar conjuntamente criterios fuera del preset sectorial ({missing_labels})."
+            )
+            confidence = "high"
 
     profile = registry.profiles[profile_id]
     subtype_obj = next((s for s in profile.subtypes if s.id == subtype_id), None)
@@ -781,18 +886,22 @@ def _try_gemini_parse(
     system_instruction = (
         "Eres el arquitecto experto de localización territorial de SiteOptima. "
         "Analiza la descripción en lenguaje natural del usuario y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves:\n"
-        "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom' solo si es multisectorial/atípico).\n"
-        "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'.\n"
+        "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom'). IMPORTANTE: elige 'custom' si el usuario exige ponderar indicadores que NO existen en criteria_metrics del perfil sectorial y están disponibles en Modo libre o si pide una combinación totalmente a medida.\n"
+        "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'. Nota: cada subtipo tiene su propia lista de criteria_metrics.\n"
         "- confidence: string exacto entre 'high', 'medium' o 'low'.\n"
-        "- summary: string breve en español (1-2 frases) justificando técnicamente por qué encaja ese perfil/subtipo.\n"
-        "- answers: objeto {pregunta_id: valor} respondiendo las preguntas aplicables del cuestionario según lo descrito, convirtiendo unidades si hace falta (ej. GW/kW -> MW, m²/km² -> ha, l/s o m³/h -> m³/día).\n"
-        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario (ej. tiempos en coche traducidos a km aprox. en road_access_distance_km / airport_distance_km, o límites de flood_exposure_pct) usando solo allowed_constraints del perfil.\n"
-        "- negated_metrics: array de metric_id que el usuario excluye o niega explícitamente (ej. 'sin aeropuerto' -> 'airport_distance_km'; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
-        "- custom_weights: objeto opcional {metric_id: peso_0_a_100} SOLO si profile_id == 'custom' para repartir ~100 puntos entre los criterios mencionados.\n"
+        "- summary: string breve en español que justifique el perfil, subtipo y pesos.\n"
+        "- answers: objeto {pregunta_id: valor} con respuestas válidas del cuestionario aplicable.\n"
+        "- constraints: array de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number}. "
+        "Usa solo allowed_constraints del perfil o subtipo y respeta las exclusiones.\n"
+        "- negated_metrics: array de identificadores del catálogo que el usuario pide ignorar. "
+        "'Sin inundaciones' expresa preferencia por baja exposición.\n"
+        "- weight_overrides: objeto {metric_id: peso_0_a_100} para cualquier perfil. Con prioridad exclusiva, "
+        "distribuye 100 puntos entre los criterios solicitados y asigna 0 al resto.\n"
+        "- custom_weights: alias de weight_overrides para Modo libre.\n"
         "- detected_needs: array de strings breves en español resumiendo requisitos e interpretaciones detectadas.\n"
-        "- exclusions_applied: array de strings explicando las negaciones respetadas.\n"
-        "- unmeasurable_notices: array de strings advirtiendo de factores pedidos por el usuario que NO existen en las métricas regionales (ej. ferrocarril/puerto seco, puerto marítimo, precio de suelo €/m², costes salariales, impuestos/subvenciones, gasoductos o latencia óptica en ms).\n"
-        "Respeta estrictamente las negaciones y NUNCA inventes IDs fuera del catálogo.\n"
+        "- exclusions_applied: array de strings explicando las negaciones o exclusiones respetadas.\n"
+        "- unmeasurable_notices: array de strings advirtiendo de factores pedidos por el usuario que NO existen en las métricas regionales (ej. precio de suelo €/m², costes salariales, actitud social/aceptación vecinal cualitativa, impuestos/subvenciones, gasoductos o latencia óptica en ms).\n"
+        "Respeta estrictamente las negaciones, los focos exclusivos ('lo único relevante...') y NUNCA inventes IDs fuera del catálogo.\n"
         f"CATÁLOGO: {_catalog_prompt_context(registry)}"
     )
     payload = {
@@ -856,15 +965,37 @@ def _try_gemini_parse(
 
     weights = {k: round(v, 1) for k, v in resolved.weights.items()}
 
-    # Si es Modo libre ('custom') y Gemini propuso pesos válidos, aplicarlos respetando el catálogo
+    # Aplicar ajustes explícitos de pesos propuestos por Gemini (en cualquier perfil) respetando los criterios del catálogo
+    raw_weight_overrides = parsed.get("weight_overrides")
     raw_custom_weights = parsed.get("custom_weights")
-    if rec_pid == "custom" and isinstance(raw_custom_weights, dict):
+    merged_overrides: dict[str, Any] = {}
+    if isinstance(raw_custom_weights, dict):
+        merged_overrides.update(raw_custom_weights)
+    if isinstance(raw_weight_overrides, dict):
+        merged_overrides.update(raw_weight_overrides)
+    if merged_overrides:
         candidate_weights = dict(weights)
-        for m_id, w_val in raw_custom_weights.items():
+        for m_id, w_val in merged_overrides.items():
             if m_id in candidate_weights and not isinstance(w_val, bool) and isinstance(w_val, (int, float)) and isfinite(w_val):
                 candidate_weights[m_id] = round(min(100.0, max(0.0, float(w_val))), 1)
         if any(v > 0 for v in candidate_weights.values()):
             weights = candidate_weights
+
+    affirmative, negated = _split_clauses(_normalize(description))
+    affirmative_text = " . ".join(affirmative)
+    negated_text = " . ".join(negated)
+    negated_set = _excluded_metrics(negated_text)
+    raw_negated = parsed.get("negated_metrics")
+    if isinstance(raw_negated, list):
+        negated_set.update(metric for metric in raw_negated if isinstance(metric, str) and metric in registry.metrics)
+    if any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS):
+        focused = _focused_metrics(affirmative_text, negated_text, registry.metrics)
+        if focused and any(metric not in weights for metric in focused):
+            return None
+        focused = [metric for metric in focused if metric not in negated_set]
+        if focused:
+            share = round(100.0 / len(focused), 1)
+            weights = {key: share if key in focused else 0.0 for key in weights}
 
     # Combinar restricciones del cuestionario resuelto + umbrales propuestos por Gemini + umbrales cuantitativos locales
     allowed_ids = {c.metric_id: c for c in resolved.profile.allowed_constraints}
@@ -900,16 +1031,7 @@ def _try_gemini_parse(
         if cdef and local_c.operator in cdef.operators:
             constraints_map.setdefault((local_c.metric_id, local_c.operator), local_c)
 
-    # Respetar exclusiones/negaciones explícitas sobre pesos y restricciones sin dejar todos los pesos a 0
-    negated_set: set[str] = set()
-    raw_negated = parsed.get("negated_metrics")
-    if isinstance(raw_negated, list):
-        negated_set.update(str(m) for m in raw_negated if isinstance(m, str) and m in weights)
-    for m_id in negated_set:
-        if any(v > 0 for k, v in weights.items() if k != m_id):
-            weights[m_id] = 0.0
-        for op in ("lte", "gte"):
-            constraints_map.pop((m_id, op), None)
+    _apply_exclusions(weights, constraints_map, negated_set)
 
     subtype_obj = next((s for s in profile.subtypes if s.id == rec_sid), None)
     conf = parsed.get("confidence")

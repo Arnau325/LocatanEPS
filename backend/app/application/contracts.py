@@ -30,6 +30,7 @@ class AnalysisRequest(BaseModel):
     territory: Territory
     weights: dict[str, Weight] | None = Field(default=None, max_length=64)
     constraints: list[ConstraintInput] = Field(default_factory=list, max_length=24)
+    use_questionnaire_constraints: bool = True
     min_data_coverage: CoverageThreshold = 0.45
     snapshot_id: Identifier | None = None
 
