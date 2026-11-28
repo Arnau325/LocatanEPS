@@ -25,9 +25,9 @@ from app.domain.models import (
 )
 from app.explanation.deterministic import explain_region
 
-ALGORITHM_VERSION = "1.0.0"
+ALGORITHM_VERSION = "1.1.0"
 RANKING_METHOD = "lower_bound_within_status_group"
-DEFAULT_MIN_COVERAGE = 0.7
+DEFAULT_MIN_COVERAGE = 0.45
 COVERAGE_EPSILON = 1e-10
 CONSTRAINT_ORDER = {"compatible": 0, "unverified": 1, "incompatible": 2}
 
@@ -264,7 +264,10 @@ def evaluate(
     for row, region in enumerate(regions):
         coverage = float(coverages[row])
         publish = coverage > 0 and coverage + COVERAGE_EPSILON >= min_data_coverage
-        score = float(provisional[row]) if publish else None
+        # Missing criteria contribute no points. This is the conservative lower
+        # bound already used for ranking, so low evidence reduces the displayed
+        # score instead of presenting the observed-only mean as equally certain.
+        score = float(minima[row]) if publish else None
         status: ResultStatus = "insufficient_data"
         if publish:
             has_missing_weight = bool(np.any(~known[row] & (normalized_weights > 0)))
@@ -287,6 +290,27 @@ def evaluate(
         ]
         explanations = explain_region(details, checks, coverage, min_data_coverage)
         warnings = [check.explanation for check in checks if check.status != "pass"]
+        diagnostic_codes = {
+            "absent", "out_of_coverage", "failed", "stale", "insufficient_coverage",
+            "invalid", "invalid_response", "invalid_value", "invalid_vintage", "future_dated", "missing_source",
+            "missing_source_url", "missing_fetched_at", "missing_vintage", "fetch_error",
+            "fetch_error_network", "fetch_error_timeout", "fetch_error_not_sent", "fetch_error_missing_result",
+            "fetch_error_point", "fetch_error_invalid_response",
+            "cache_pending",
+        }
+        coverage_diagnostics = sorted({
+            f"{detail.metric_id}:{detail.status}:{flag}"
+            for detail in details if detail.utility is None
+            for flag in detail.quality_flags
+            if flag in diagnostic_codes or flag.startswith("fetch_error_http_")
+        })
+        coverage_diagnostics.extend(
+            f"{detail.metric_id}:{detail.status}:{detail.status}"
+            for detail in details if detail.utility is None and not any(
+                item.startswith(f"{detail.metric_id}:") for item in coverage_diagnostics
+            )
+        )
+        coverage_diagnostics = sorted(set(coverage_diagnostics))
         if status == "insufficient_data":
             warnings.insert(0, "Cobertura ponderada insuficiente para publicar una puntuación.")
         result = RegionDetail(
@@ -302,6 +326,7 @@ def evaluate(
             status=status,
             missing_metrics=[detail.metric_id for detail in details if detail.utility is None],
             warnings=warnings,
+            coverage_diagnostics=coverage_diagnostics,
             metrics=details,
             constraints=checks,
             explanations=explanations,

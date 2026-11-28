@@ -15,6 +15,18 @@ Abre [el dashboard en localhost](http://localhost:3000) o [la API interactiva](h
 
 `make dev` usa la configuración del `.env` de la raíz y arranca API y frontend. `docker compose up --build` es la alternativa con contenedores. Solo se publican puertos de loopback en esa configuración.
 
+## Despliegue portable
+
+El despliegue con contenedores funciona en Windows, macOS y Linux con Python 3.10 o superior, Docker Engine/Desktop y Docker Compose v2. El script crea `.env` desde `.env.example` si todavía no existe, construye las imágenes, levanta los servicios y espera a que la API y la web respondan:
+
+```bash
+python scripts/deploy.py
+```
+
+En Windows también puedes usar `py scripts/deploy.py`. Otros comandos disponibles son `status`, `logs` y `stop`, por ejemplo `python scripts/deploy.py logs`. El modo predeterminado es `fixture`; para `live`, configura `DATA_MODE=live`, `LOCATAN_API_KEY` y prepara la geografía en `DATA_DIR` antes de desplegar. La clave se entrega solo al contenedor de API.
+
+Por defecto, Docker publica la aplicación solo en el propio equipo (`localhost:3000` y `localhost:8000`). Para un servidor accesible desde Internet, configura `SITEOPTIMA_BIND=0.0.0.0`, los puertos que necesites, `NEXT_PUBLIC_API_URL` con la URL pública de la API y `CORS_ALLOWED_ORIGINS` con el origen público de la web. Termina TLS HTTPS y enruta las peticiones con un proxy inverso; el script no crea DNS ni certificados. No expongas el puerto de la API directamente sin esa configuración.
+
 ## Añadir la clave de Locatan
 
 `make bootstrap` crea el `.env` de la raíz si hace falta. Si ya instalaste las dependencias, también puedes crearlo desde la plantilla.
@@ -38,11 +50,19 @@ El proceso local lee la clave automáticamente. `discover` inspecciona el catál
 
 ## Snapshots
 
-Para consultar Locatan al ejecutar cada análisis, configura `DATA_MODE=live` y `LOCATAN_API_KEY` en el `.env` de la raíz, prepara la geografía oficial con `make geography` y arranca `make dev`. Cada solicitud selecciona los campos según los criterios con peso positivo y los requisitos introducidos. Usa una cuadrícula regional de 100 km y conserva las observaciones en memoria para ese resultado. Si la API tarda más de 75 segundos, el análisis usa los lotes completados y marca las zonas afectadas como insuficientes cuando no alcanzan los umbrales.
+Para consultar Locatan al ejecutar cada análisis, configura `DATA_MODE=live` y `LOCATAN_API_KEY` en el `.env` de la raíz, prepara la geografía oficial con `make geography ARGS=--accept-gisco-terms` y arranca `make dev`. El mapa abre con la UE-27 y Noruega. Puedes analizar el conjunto, solo la UE-27 o uno de los 28 países del catálogo.
+
+Cada solicitud consulta únicamente los puntos del territorio elegido y los campos de los criterios con peso positivo y de los requisitos introducidos. El análisis puntúa las regiones NUTS 3 y obtiene la puntuación NUTS 2 a partir de la media de sus subregiones con puntuación. Parte de una cuadrícula de 100 km. Si supera el límite de 2.000 puntos, agrupa áreas de muestreo y mantiene al menos un punto por región con geometría de muestreo. Los resultados de territorios extensos tienen entonces menor resolución.
+
+El análisis lee los datos de una caché SQLite y encola los puntos y campos pendientes con prioridad. Mientras el mapa del análisis esté visible, consulta los datos guardados cada cinco segundos y actualiza los colores con los mismos criterios y pesos. Las regiones por debajo del 45 % de cobertura quedan sin puntuación; por debajo del 70 %, la puntuación se ajusta a la baja y el panel lateral avisa de la incertidumbre. El mapa identifica las descargas pendientes y muestra la fecha de consulta del último dato utilizado.
+
+El proceso de descarga arranca en segundo plano con la API en modo `live`. Prioriza España, Francia y Alemania antes de continuar con el resto del catálogo. Consulta un solo indicador por lote, con hasta cuatro puntos, hasta ocho lotes simultáneos por defecto y un plazo de 55 segundos por intento. `LOCATAN_LIVE_MAX_CONCURRENCY` permite ajustar la concurrencia (de 1 a 20). Los errores transitorios se reintentan progresivamente y el proceso respeta el intervalo indicado por Locatan al responder HTTP 429.
+
+La caché local se guarda en `DATA_DIR/locatan-cache.sqlite3`. Puedes elegir otra ubicación con `LOCATAN_CACHE_PATH`. Docker Compose la conserva en el volumen `locatan-cache`. Los valores válidos se programan para actualización a los 30 días y siguen disponibles otros siete días mientras se renuevan, siempre sujetos a los filtros de calidad de cada indicador. Los estados de ausencia o falta de cobertura se vuelven a consultar al cabo de un día.
 
 El modo `live` usa la geografía preparada sin requerir un snapshot de observaciones. El modo `real` conserva el flujo de análisis sobre snapshots publicados y `make demo` usa datos simulados.
 
-Los pilotos Locatan comparan regiones NUTS 2 de España para fábricas, centros de datos y parques de atracciones. Con la geografía oficial ya preparada (`make geography`), puedes previsualizar la recogida nacional o consultar primero Cataluña:
+El comando `make collect` para preparar snapshots sigue centrado en los pilotos NUTS 2 de España para fábricas, centros de datos y parques de atracciones. Con la geografía oficial ya preparada, puedes previsualizar la recogida nacional o consultar primero Cataluña:
 
 ```bash
 make collect ARGS="--country ES --dry-run"

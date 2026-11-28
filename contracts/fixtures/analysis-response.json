@@ -25,7 +25,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES42",
@@ -41,7 +42,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES23",
@@ -57,7 +59,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES22",
@@ -73,7 +76,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES41",
@@ -89,7 +93,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES61",
@@ -105,7 +110,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES43",
@@ -123,6 +129,9 @@
       ],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ],
+      "coverage_diagnostics": [
+        "tertiary_education_pct:absent:absent"
       ]
     },
     {
@@ -139,7 +148,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES64",
@@ -155,7 +165,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES52",
@@ -171,7 +182,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES30",
@@ -187,13 +199,35 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ],
+      "coverage_diagnostics": []
+    },
+    {
+      "region_id": "ES70",
+      "name": "Canarias",
+      "country_code": "ES",
+      "rank": 12,
+      "score": 62.49244041137328,
+      "score_min": 46.869330308529946,
+      "score_max": 71.86933030852997,
+      "data_coverage": 0.7499999999999998,
+      "constraint_status": "unverified",
+      "status": "provisional",
+      "missing_metrics": [
+        "broadband_coverage_pct"
+      ],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ],
+      "coverage_diagnostics": [
+        "broadband_coverage_pct:absent:absent"
       ]
     },
     {
       "region_id": "ES24",
       "name": "Aragón",
       "country_code": "ES",
-      "rank": 12,
+      "rank": 13,
       "score": 46.00427118525757,
       "score_min": 46.004271185257565,
       "score_max": 46.004271185257586,
@@ -203,13 +237,14 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES12",
       "name": "Principado de Asturias",
       "country_code": "ES",
-      "rank": 13,
+      "rank": 14,
       "score": 44.95865911629205,
       "score_min": 44.95865911629204,
       "score_max": 44.95865911629206,
@@ -219,13 +254,14 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES53",
       "name": "Illes Balears",
       "country_code": "ES",
-      "rank": 14,
+      "rank": 15,
       "score": 43.0536826748569,
       "score_min": 43.053682674856894,
       "score_max": 43.053682674856915,
@@ -235,13 +271,14 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES13",
       "name": "Cantabria",
       "country_code": "ES",
-      "rank": 15,
+      "rank": 16,
       "score": 38.1047492321653,
       "score_min": 38.10474923216529,
       "score_max": 38.10474923216531,
@@ -251,13 +288,14 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES11",
       "name": "Galicia",
       "country_code": "ES",
-      "rank": 16,
+      "rank": 17,
       "score": 37.42124696356276,
       "score_min": 37.42124696356275,
       "score_max": 37.42124696356277,
@@ -267,13 +305,14 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      ],
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES62",
       "name": "Región de Murcia",
       "country_code": "ES",
-      "rank": 17,
+      "rank": 18,
       "score": 35.068877984084885,
       "score_min": 35.06887798408488,
       "score_max": 35.0688779840849,
@@ -283,26 +322,8 @@
       "missing_metrics": [],
       "warnings": [
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
-    },
-    {
-      "region_id": "ES70",
-      "name": "Canarias",
-      "country_code": "ES",
-      "rank": 18,
-      "score": null,
-      "score_min": 46.869330308529946,
-      "score_max": 71.86933030852997,
-      "data_coverage": 0.7499999999999998,
-      "constraint_status": "unverified",
-      "status": "insufficient_data",
-      "missing_metrics": [
-        "broadband_coverage_pct"
       ],
-      "warnings": [
-        "Cobertura ponderada insuficiente para publicar una puntuación.",
-        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
-      ]
+      "coverage_diagnostics": []
     },
     {
       "region_id": "ES63",
@@ -322,6 +343,10 @@
       "warnings": [
         "Cobertura ponderada insuficiente para publicar una puntuación.",
         "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ],
+      "coverage_diagnostics": [
+        "flood_exposure_pct:absent:absent",
+        "substation_distance_km:absent:absent"
       ]
     }
   ]

@@ -11,7 +11,7 @@ from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_SETTINGS = ("NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_USE_MOCKS")
-API_SETTINGS = ("DATA_MODE", "DATA_DIR", "CORS_ALLOWED_ORIGINS")
+API_SETTINGS = ("DATA_MODE", "DATA_DIR", "CORS_ALLOWED_ORIGINS", "LOCATAN_CACHE_PATH")
 
 
 def main() -> int:

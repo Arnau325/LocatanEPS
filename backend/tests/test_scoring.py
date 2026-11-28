@@ -81,7 +81,7 @@ def test_coverage_exactly_at_threshold_and_interval_from_missing_criterion():
         [observation("broadband_coverage_pct", 90), observation("tertiary_education_pct", 51)],
         weights=weights,
     )[0]
-    assert result.score == pytest.approx(83.75)
+    assert result.score == pytest.approx(67)
     assert result.data_coverage == pytest.approx(0.8)
     assert result.status == "provisional"
     assert result.score_min == pytest.approx(67)

@@ -12,6 +12,7 @@ type BaseCatalog = { profiles: Profile[]; snapshot: Snapshot };
 type LevelCatalog = { territories: Territory[]; geography: Geography };
 type Selection = 'configuration' | 'ranking';
 const emptyResults: Analysis['results'] = [];
+const LIVE_REFRESH_MS = 5_000;
 const message = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
 
 export function Dashboard() {
@@ -22,10 +23,12 @@ export function Dashboard() {
   const [profileId, setProfileId] = useState('');
   const [territoryId, setTerritoryId] = useState('');
   const [level, setLevel] = useState<NutsLevel>(2);
+  const [mapLevel, setMapLevel] = useState<NutsLevel>();
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [constraints, setConstraints] = useState<Record<string, string>>({});
   const [coverageState, setCoverageState] = useState<{ key: string; value?: Coverage; error?: string }>();
   const [analysis, setAnalysis] = useState<Analysis>();
+  const [liveRefreshError, setLiveRefreshError] = useState('');
   const [analyzedTerritoryId, setAnalyzedTerritoryId] = useState('');
   const [analyzedCriteria, setAnalyzedCriteria] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -38,6 +41,7 @@ export function Dashboard() {
   const [tab, setTab] = useState<Selection>('configuration');
   const [mobilePanel, setMobilePanel] = useState<'side' | 'map' | 'detail'>('side');
   const request = useRef<AbortController | null>(null);
+  const latestAnalysis = useRef<Analysis | undefined>(undefined);
   const comparisonDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -59,7 +63,11 @@ export function Dashboard() {
         });
         const defaultProfile = snapshot.data_mode === 'real' ? 'data_center_locatan' : 'data_center';
         setProfileId(profiles.find((item) => item.id === defaultProfile)?.id ?? profiles[0]?.id ?? '');
-        setTerritoryId(territories2.find((item) => item.id === 'ES' && item.enabled)?.id
+        const europeanTerritory = snapshot.live
+          ? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)
+          : undefined;
+        setTerritoryId(europeanTerritory?.id
+          ?? territories2.find((item) => item.id === 'ES' && item.enabled)?.id
           ?? territories2.find((item) => item.id === 'ES')?.id
           ?? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)?.id
           ?? territories2.find((item) => item.enabled)?.id ?? '');
@@ -103,7 +111,7 @@ export function Dashboard() {
   const real = catalog?.snapshot.data_mode === 'real';
   const activeWeights = profile ? { ...defaultWeights(profile), ...weights } : {};
   const totalWeight = Object.values(activeWeights).reduce((total, weight) => total + weight, 0);
-  const canAnalyze = live ? Boolean(territory && totalWeight > 0) : Boolean(coverage && (real
+  const canAnalyze = live ? Boolean(territory?.enabled && totalWeight > 0) : Boolean(coverage && (real
     ? totalWeight > 0 && coverage.regions.some((region) =>
       (totalWeight - region.missing_metrics.reduce((sum, item) => sum + (activeWeights[item.metric_id] ?? 0), 0))
         / totalWeight + 1e-10 >= coverage.min_data_coverage)
@@ -123,17 +131,27 @@ export function Dashboard() {
   const showPreview = tab === 'configuration' && scopeChanged;
   const results = analysis && !showPreview ? analysis.results : emptyResults;
   const displayedLevel = analysis && !showPreview ? analyzedLevel : level;
+  const visibleMapLevel = mapLevel ?? displayedLevel;
   const displayedTerritories = levels[displayedLevel]?.territories ?? territories;
   const displayedTerritory = analysis && !showPreview
     ? displayedTerritories.find((item) => item.id === analyzedTerritoryId)
     : territory;
-  const geometry = levels[displayedLevel]?.geography;
+  const geometry = levels[visibleMapLevel]?.geography;
   const geography = useMemo(() => geometry && displayedTerritory ? {
     ...geometry,
     features: geometry.features.filter((feature) => displayedTerritory.countries.includes(feature.properties.country_code)),
   } : geometry, [geometry, displayedTerritory]);
+  const provinceGeometry = levels[3]?.geography;
+  const provincesGeography = useMemo(() => provinceGeometry && displayedTerritory ? {
+    ...provinceGeometry,
+    features: provinceGeometry.features.filter((feature) => displayedTerritory.countries.includes(feature.properties.country_code)),
+  } : provinceGeometry, [provinceGeometry, displayedTerritory]);
 
-  const subregionResults = analysis?.subregion_results ?? [];
+  const subregionResults = showPreview ? emptyResults : analysis?.subregion_results ?? emptyResults;
+  const awaitingData = !showPreview && analysis?.live && [...results, ...subregionResults].some((item) =>
+    item.coverage_diagnostics?.some((reason) => reason.endsWith(':cache_pending')));
+  const provinceResults = analyzedLevel === 3 ? results : subregionResults;
+  const mapResults = visibleMapLevel === 3 ? provinceResults : analyzedLevel === 2 ? results : emptyResults;
   const selectedResult = results.find((item) => item.region_id === selected)
     ?? subregionResults.find((item) => item.region_id === selected);
   const selectedLevel: NutsLevel = subregionResults.some((item) => item.region_id === selected) ? 3 : displayedLevel;
@@ -149,6 +167,43 @@ export function Dashboard() {
   const missingDetailKey = [...new Set([...(selectedResult ? [selectedResult.region_id] : []), ...(comparisonOpen ? compared : [])])]
     .filter((id) => !details[id]).join(',');
   const analysisId = analysis?.analysis_id;
+  const refreshLive = Boolean(analysis?.live && !showPreview);
+
+  useEffect(() => {
+    if (!analysisId || !refreshLive) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number;
+
+    async function refresh(id: string) {
+      try {
+        if (document.visibilityState === 'visible') {
+          const next = await api.analysis(id, signal);
+          const previous = latestAnalysis.current;
+          if (signal.aborted || previous?.analysis_id !== id) return;
+          setLiveRefreshError('');
+          if (JSON.stringify(previous) !== JSON.stringify(next)) {
+            latestAnalysis.current = next;
+            setAnalysis(next);
+            setDetails({});
+            setDetailError('');
+          }
+        }
+      } catch {
+        if (!signal.aborted) setLiveRefreshError('No se pudo actualizar el mapa. Se volverá a intentar.');
+      } finally {
+        if (!signal.aborted && latestAnalysis.current?.analysis_id === id) {
+          timer = window.setTimeout(() => { void refresh(id); }, LIVE_REFRESH_MS);
+        }
+      }
+    }
+
+    timer = window.setTimeout(() => { void refresh(analysisId); }, LIVE_REFRESH_MS);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [analysisId, refreshLive]);
 
   useEffect(() => {
     if (!analysisId || !missingDetailKey) return;
@@ -163,7 +218,7 @@ export function Dashboard() {
       })
       .catch((reason: unknown) => { if (!signal.aborted) setDetailError(message(reason)); });
     return () => controller.abort();
-  }, [analysisId, missingDetailKey]);
+  }, [analysisId, missingDetailKey, analysis]);
 
   function cancelAnalysis() {
     request.current?.abort();
@@ -182,9 +237,10 @@ export function Dashboard() {
   }
 
   function changeLevel(nextLevel: NutsLevel) {
-    if (nextLevel === level && (!analysis || !scopeChanged)) return;
+    if (nextLevel === level && mapLevel === undefined && (!analysis || !scopeChanged)) return;
     cancelAnalysis();
     setSelected(null);
+    setMapLevel(undefined);
     setLevel(nextLevel);
     if (analysis && nextLevel !== analyzedLevel) {
       setTab('configuration');
@@ -202,7 +258,7 @@ export function Dashboard() {
       territory: { countries: territory.countries, level },
       weights: activeWeights,
       constraints: configuredConstraints(profile, constraints),
-      min_data_coverage: coverage?.min_data_coverage ?? 0.7,
+      min_data_coverage: coverage?.min_data_coverage ?? 0.45,
       snapshot_id: coverage?.snapshot_id ?? snapshotId,
     };
 
@@ -212,7 +268,10 @@ export function Dashboard() {
       const sameScope = territory.id === analyzedTerritoryId && level === analyzedLevel;
       setAnalyzedTerritoryId(territory.id);
       setAnalyzedCriteria(profile.criteria.filter(({ metric_id }) => payload.weights[metric_id] > 0).map(({ label }) => label));
+      latestAnalysis.current = next;
       setAnalysis(next);
+      setLiveRefreshError('');
+      setMapLevel(undefined);
       setDetails({});
       setDetailError('');
       const availableIds = new Set([
@@ -289,21 +348,34 @@ export function Dashboard() {
       </aside>
       <section className="map-section" aria-label="Resultados en el mapa">
         <div className="map-heading">
-          <div><span className="map-kicker"><MapPinned size={15} /> MAPA TERRITORIAL · NUTS {displayedLevel}</span>
+          <div><span className="map-kicker"><MapPinned size={15} /> MAPA TERRITORIAL · NUTS {visibleMapLevel}</span>
             <h2>{displayedTerritory?.name ?? 'UE-27 + Noruega'}</h2>
             <p>{analysis && !showPreview ? `${activeProfile?.name ?? analysis.profile_id} · ${sufficient} de ${results.length} regiones con puntuación`
               : 'Configura el análisis para ver la idoneidad regional.'}</p></div>
           {analysis && !showPreview && <div className="map-stat"><strong>{percent(results.length ? sufficient / results.length : 0)}</strong><small>regiones puntuadas</small></div>}
         </div>
-        {analysis?.fetched_at && activeProfile && analyzedCriteria.length < activeProfile.criteria.length &&
+        {analysis?.live && activeProfile && analyzedCriteria.length < activeProfile.criteria.length &&
           <p className="map-footer">Puntuación parcial · Solo se ha evaluado {analyzedCriteria.join(', ')}.</p>}
-        <RegionMap geography={geography} subregionsGeography={levels[3]?.geography} level={displayedLevel}
-          results={results} subregionResults={subregionResults}
-          coverage={!analysis && coverage?.regions.length ? coverage.regions : undefined}
-          selected={selected} onSelect={selectRegion} onLevelChange={changeLevel} />
+        {refreshLive && (liveRefreshError || awaitingData) && <p className="map-footer" role="status">
+          {liveRefreshError || 'Descargando datos. El mapa se actualiza a medida que llegan.'}
+        </p>}
+        <RegionMap geography={geography} subregionsGeography={provincesGeography} level={visibleMapLevel}
+          results={mapResults} subregionResults={provinceResults}
+          coverage={!analysis && visibleMapLevel === level ? coverage?.regions : undefined}
+          selected={selected} onSelect={selectRegion} onLevelChange={(nextLevel) => {
+            if (nextLevel === visibleMapLevel) return;
+            if (!analysis || showPreview) {
+              changeLevel(nextLevel);
+              return;
+            }
+            setSelected(null);
+            setMapLevel(nextLevel);
+          }} />
         <footer className="map-footer">
           <span>Evaluación preliminar para orientar el estudio de ubicaciones.</span>
-          {analysis?.fetched_at ? <span>Consulta Locatan · {new Date(analysis.fetched_at).toLocaleString('es-ES')}</span>
+          {analysis?.live ? <span>{analysis.fetched_at
+            ? `Último dato usado de Locatan · ${new Date(analysis.fetched_at).toLocaleString('es-ES')}`
+            : 'Sin datos utilizables de Locatan para este análisis'}</span>
             : analysis && <span title={`Perfil v${analysis.profile_version} · Algoritmo v${analysis.algorithm_version}`}>{analysis.snapshot_id}</span>}
         </footer>
       </section>

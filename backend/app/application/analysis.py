@@ -107,16 +107,18 @@ class AnalysisService:
             for feature in geometry["features"]
             if feature["properties"].get("level", 2) == level
         )
-        if self.live:
-            return [TerritoryOption(id="ES", name="España", countries=["ES"], enabled=True, region_count=counts["ES"])]
-        enabled: set[str] = set()
+        enabled: set[str] = set(counts) if self.live else set()
         group_enabled = {group_id: False for group_id, _, _ in TERRITORY_GROUPS}
-        for profile in self.registry.profiles.values():
-            _, covered, locatan = self._availability(snapshot, profile, level)
-            profile_countries = covered & locatan
-            enabled.update(profile_countries)
+        if self.live:
             for group_id, _, group_countries in TERRITORY_GROUPS:
-                group_enabled[group_id] |= set(group_countries).issubset(profile_countries)
+                group_enabled[group_id] = enabled.issuperset(group_countries)
+        else:
+            for profile in self.registry.profiles.values():
+                _, covered, locatan = self._availability(snapshot, profile, level)
+                profile_countries = covered & locatan
+                enabled.update(profile_countries)
+                for group_id, _, group_countries in TERRITORY_GROUPS:
+                    group_enabled[group_id] |= set(group_countries).issubset(profile_countries)
         groups = [
             TerritoryOption(
                 id=group_id,
@@ -209,13 +211,13 @@ class AnalysisService:
             ],
         )
 
-    async def analyze_request(self, request: AnalysisRequest) -> Analysis:
+    async def analyze_request(self, request: AnalysisRequest, *, analysis_id: str | None = None) -> Analysis:
         if self.live is None:
             return self.analyze(request)
         profile = self.get_profile(request.profile_id)
         countries = validate_countries(request.territory.countries)
-        if countries != ["ES"] or not profile.id.endswith("_locatan"):
-            raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El análisis en directo admite España y los perfiles Locatan.")
+        if not profile.id.endswith("_locatan"):
+            raise UseCaseError(422, "INVALID_ANALYSIS", "Selecciona un perfil Locatan para el análisis en directo.")
         snapshot = self.snapshot(request.snapshot_id)
         weights = request.weights
         if weights is None:
@@ -226,7 +228,7 @@ class AnalysisService:
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
         if request.min_data_coverage < DEFAULT_MIN_COVERAGE:
-            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
         requested = {metric for metric, weight in weights.items() if weight > 0}
         requested.update(rule.metric_id for rule in request.constraints)
         # NUTS 3 is the source resolution for live data. NUTS 2 responses are
@@ -235,12 +237,26 @@ class AnalysisService:
             region for region in snapshot.regions
             if region.country_code in countries and region.level == 3
         ]
-        if not nuts3_regions:
-            raise UseCaseError(422, "INSUFFICIENT_GEOGRAPHY", "No hay geometría NUTS 3 disponible para España.")
+        missing_countries = set(countries) - {region.country_code for region in nuts3_regions}
+        if missing_countries:
+            names = ", ".join(SUPPORTED_COUNTRIES[code] for code in sorted(missing_countries))
+            raise UseCaseError(422, "INSUFFICIENT_GEOGRAPHY", f"No hay geometría NUTS 3 para: {names}.")
         observations = await self.live.collect(requested, nuts3_regions)
-        return self.analyze(request, live_observations=observations)
+        return self.analyze(request, live_observations=observations, analysis_id=analysis_id)
 
-    def analyze(self, request: AnalysisRequest, *, live_observations: list[Observation] | None = None) -> Analysis:
+    async def refresh_analysis(self, analysis_id: str) -> Analysis:
+        scenario = self.scenario(analysis_id)
+        if not scenario.analysis.live:
+            return scenario.analysis
+        return await self.analyze_request(scenario.request, analysis_id=analysis_id)
+
+    def analyze(
+        self,
+        request: AnalysisRequest,
+        *,
+        live_observations: list[Observation] | None = None,
+        analysis_id: str | None = None,
+    ) -> Analysis:
         profile = self.get_profile(request.profile_id)
         countries = validate_countries(request.territory.countries)
         level = request.territory.level
@@ -248,14 +264,35 @@ class AnalysisService:
         pilot = profile.id.endswith("_locatan")
         real_pilot = pilot and snapshot.manifest.data_mode == "real"
         if pilot and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
-            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
         if live_observations is None:
             _, covered, locatan = self._availability(snapshot, profile, level)
             if not set(countries).issubset(covered & locatan) and not (
                 real_pilot and countries == ["ES"] and any(region.country_code == "ES" for region in snapshot.regions)
             ):
                 raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El territorio no tiene cobertura suficiente para este perfil.")
+        constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
+        weights = request.weights
+        if weights is None:
+            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+        weights = dict(sorted(weights.items()))
         score_level: NutsLevel = 3 if live_observations is not None else level
+        if live_observations is None and level == 2:
+            weighted_metrics = {metric_id for metric_id, weight in weights.items() if weight > 0}
+            requested_metrics = weighted_metrics | {rule.metric_id for rule in constraints}
+            nuts3_ids = {
+                region.id for region in snapshot.regions
+                if region.country_code in countries and region.level == 3
+            }
+            has_nuts3_observations = any(
+                item.region_id in nuts3_ids
+                and item.metric_id in requested_metrics
+                and item.status == "ok"
+                and item.value is not None
+                for item in snapshot.observations
+            )
+            if has_nuts3_observations:
+                score_level = 3
         regions = [
             region for region in snapshot.regions
             if region.country_code in countries and region.level == score_level
@@ -265,11 +302,6 @@ class AnalysisService:
             item for item in snapshot.observations if item.region_id in region_ids
         ]
         now = datetime.now(UTC)
-        constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
-        weights = request.weights
-        if weights is None:
-            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
-        weights = dict(sorted(weights.items()))
         try:
             details = evaluate(
                 regions,
@@ -283,7 +315,7 @@ class AnalysisService:
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
-        child_details = details if live_observations is not None and level == 2 else []
+        child_details = details if score_level == 3 and level == 2 else []
         subregion_results = []
         if child_details:
             subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
@@ -301,8 +333,12 @@ class AnalysisService:
             details = _rank_details(details)
             child_details = _rank_details(child_details)
             subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
+        fetched_at = max(
+            (item.fetched_at for item in observations if item.status == "ok" and item.fetched_at is not None),
+            default=None,
+        ) if live_observations is not None else None
         analysis = Analysis(
-            analysis_id=uuid4().hex,
+            analysis_id=analysis_id or uuid4().hex,
             snapshot_id=snapshot.manifest.snapshot_id,
             profile_id=profile.id,
             profile_version=profile.version,
@@ -310,7 +346,7 @@ class AnalysisService:
             data_mode=snapshot.manifest.data_mode,
             level=level,
             live=live_observations is not None,
-            fetched_at=now.isoformat() if live_observations is not None else None,
+            fetched_at=fetched_at.isoformat() if fetched_at else None,
             subregion_results=subregion_results,
             results=[RegionResult.model_validate(item, from_attributes=True) for item in details],
         )
@@ -425,6 +461,9 @@ def _aggregate_nuts3_to_nuts2(
             if scored_count else "No hay subregiones NUTS 3 con cobertura suficiente para puntuar esta región."
         )
         warnings = [] if scored_count == child_count and child_count else [message]
+        diagnostics = sorted({diagnostic for child in children for diagnostic in child.coverage_diagnostics})
+        if diagnostics:
+            warnings.extend(_diagnostic_messages(diagnostics))
         aggregated.append(RegionDetail(
             region_id=parent.id,
             name=parent.name,
@@ -438,11 +477,41 @@ def _aggregate_nuts3_to_nuts2(
             status=status,
             missing_metrics=sorted({metric for child in children for metric in child.missing_metrics}),
             warnings=warnings,
+            coverage_diagnostics=diagnostics,
             metrics=metrics,
             constraints=[],
             explanations=[message],
         ))
     return aggregated
+
+
+def _diagnostic_messages(diagnostics: list[str]) -> list[str]:
+    reasons = {item.rsplit(":", 1)[-1] for item in diagnostics}
+    messages = []
+    groups = (
+        ({"absent", "out_of_coverage"}, "La API no encontró datos para parte de las subregiones."),
+        ({"failed", "fetch_error", "fetch_error_network", "fetch_error_missing_result"},
+         "Fallaron algunas consultas a la API; vuelve a intentarlo."),
+        ({"fetch_error_timeout"}, "Algunos lotes se iniciaron y agotaron el tiempo de espera."),
+        ({"fetch_error_not_sent"}, "Algunos lotes quedaron sin enviar al alcanzar el plazo del análisis."),
+        ({"cache_pending"}, "Hay puntos pendientes de descarga en segundo plano."),
+        ({"stale"}, "Algunos datos son demasiado antiguos para el análisis."),
+        ({"missing_source", "missing_source_url", "missing_fetched_at", "missing_vintage"},
+         "Algunas respuestas no incluyen fuente, enlace o fecha de origen."),
+        ({"invalid", "invalid_response", "invalid_value", "invalid_vintage", "future_dated"},
+         "Algunas respuestas se descartaron por tener valores incompletos o incompatibles."),
+        ({"insufficient_coverage"}, "Algunas subregiones no alcanzan el 70 % de cobertura espacial."),
+    )
+    for codes, message in groups:
+        if reasons & codes:
+            messages.append(message)
+    http_errors = sorted(
+        reason.removeprefix("fetch_error_")
+        for reason in reasons if reason.startswith("fetch_error_http_")
+    )
+    if http_errors:
+        messages.append("La API devolvió errores HTTP: " + ", ".join(http_errors) + ".")
+    return messages
 
 
 def validate_countries(countries: list[str]) -> list[str]:

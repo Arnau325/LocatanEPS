@@ -206,6 +206,7 @@ class RegionResult(Model):
     status: ResultStatus
     missing_metrics: list[str]
     warnings: list[str]
+    coverage_diagnostics: list[str] = Field(default_factory=list)
 
 
 class RegionDetail(RegionResult):

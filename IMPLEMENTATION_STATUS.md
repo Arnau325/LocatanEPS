@@ -5,7 +5,7 @@
 | Área | Entrega |
 | --- | --- |
 | Configuración | Tres perfiles YAML con los pesos del roadmap y registro de 13 indicadores. Los selectores, criterios y umbrales de la UI salen de la API. |
-| Scoring | MCDA determinista con límites versionados, cobertura mínima del 70 %, rango por faltantes, requisitos en tres estados, ranking por límite inferior y explicaciones basadas en evidencia. |
+| Scoring | MCDA determinista con límites versionados, cobertura mínima del 45 %, descuento conservador por criterios faltantes, rango por faltantes, requisitos en tres estados, ranking por límite inferior y explicaciones basadas en evidencia. |
 | API | Diez endpoints FastAPI bajo `/api/v1`, errores uniformes, límites de petición, CORS restringido y contratos OpenAPI/JSON Schema con TypeScript generado. Los análisis recientes se mantienen en memoria hasta 128 entradas. |
 | Dashboard | Configuración, mapa MapLibre, ranking, detalle con trazabilidad, gráficos y comparación de hasta tres regiones. La vista móvil alterna entre configuración/ranking, mapa y detalle. |
 | Geografía | Fixture de 251 regiones (UE-27 + Noruega) y 3.012 observaciones sintéticas. Preparación local verificada de GISCO NUTS 2024 para los 28 países soportados (UE-27 + NO) con atribución y archivos separados para mapa y muestreo. |
@@ -23,7 +23,7 @@ Aún no hay indicadores reales publicados ni un perfil habilitado para puntuar d
 ## Pendientes dentro del P0
 
 1. Ejecutar el piloto autenticado con la clave del equipo, revisar la licencia de cada insumo y contrastar unidades, nulabilidad y distribución.
-2. Conseguir indicadores autorizados adicionales para superar el 70 % de cobertura con los pesos iniciales. La ingestión automática de Eurostat queda pendiente hasta confirmar las bases de la hackathon y validar series, años y correspondencias NUTS. El importador Parquet acepta observaciones normalizadas autorizadas.
+2. Conseguir indicadores autorizados adicionales para mejorar la cobertura con los pesos iniciales. La ingestión automática de Eurostat queda pendiente hasta confirmar las bases de la hackathon y validar series, años y correspondencias NUTS. El importador Parquet acepta observaciones normalizadas autorizadas.
 3. Publicar un primer snapshot real en España y calibrar límites de utilidad, cobertura espacial y representatividad. Documentar el efecto de refinar la rejilla y medir latencia HTTP con el snapshot real. El benchmark sintético con 500 regiones dio 74 ms p95 en el motor y 322 ms p95 en el caso de uso con serialización, medidos por separado y sin HTTP.
 4. Verificar el flujo sobre un entorno contenedorizado o desplegado cuando se disponga del entorno autorizado.
 

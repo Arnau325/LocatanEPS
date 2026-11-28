@@ -3,7 +3,7 @@
 import { BarChart3, ChevronRight, Layers3, MapPin, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, NutsLevel, Region } from '../lib/api/client';
-import { constraintLabels, format, percent, scoreBand } from '../lib/results';
+import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   results: Region[];
@@ -13,10 +13,15 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   onCompare: (id: string) => void;
 }) {
   if (!results.length) return <div className="empty-state"><Layers3 size={24} /><p>El ranking aparecerá al ejecutar un análisis.</p></div>;
+  const ordered = [...results].sort((a, b) =>
+    (b.score ?? Number.NEGATIVE_INFINITY) - (a.score ?? Number.NEGATIVE_INFINITY)
+      || b.score_min - a.score_min
+      || a.name.localeCompare(b.name, 'es'),
+  );
   return <ol className="ranking" aria-label="Ranking de regiones">
-    {results.map((region) => <li key={region.region_id} className={selected === region.region_id ? 'active' : ''}>
+    {ordered.map((region, index) => <li key={region.region_id} className={selected === region.region_id ? 'active' : ''}>
       <button className="ranking-row" onClick={() => onSelect(region.region_id)} aria-pressed={selected === region.region_id}>
-        <span className="rank-number">{String(region.rank).padStart(2, '0')}</span>
+        <span className="rank-number">{String(index + 1).padStart(2, '0')}</span>
         <span className="rank-name"><strong>{region.name}</strong><small>{region.region_id} · {percent(region.data_coverage)}</small>
           <small className={region.constraint_status}>{constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Provisional' : ''}</small>
         </span>
@@ -55,6 +60,11 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
       <div><dt>Cobertura</dt><dd>{percent(selected.data_coverage)}</dd></div>
     </dl>
+    {selected.data_coverage < 0.7 && <p className="data-confidence-notice" role="note">
+      {selected.data_coverage < 0.45
+        ? 'Hay pocos datos para puntuar esta región con suficiente confianza; se muestra sin puntuación.'
+        : 'Hay pocos datos disponibles. La puntuación se ha ajustado a la baja y puede cambiar cuando llegue más información.'}
+    </p>}
     <p className="interval">Rango posible <strong>{format(selected.score_min)}–{format(selected.score_max)}</strong></p>
     <p className="muted">El rango recoge el efecto de los datos faltantes.</p>
     <button className="secondary-button" disabled={compared.length === 3 && !compared.includes(selected.region_id)}
@@ -90,9 +100,12 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       <ul className="detail-list">
         {detail.metrics.map((metric) => <li key={metric.metric_id}>
           <strong>{metric.label}</strong>
-          <span>{metric.raw_value == null ? `Sin dato utilizable · ${metric.status}` : `${format(metric.raw_value)} ${metric.unit}`}
+          <span>{metric.raw_value == null
+            ? `Sin dato utilizable · ${coverageReason(metric.status, metric.quality_flags)}`
+            : `${format(metric.raw_value)} ${metric.unit}`}
             {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
           <span>Peso {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
+          {metric.quality_flags.includes('reduced_sampling') && <small>El tamaño del territorio reduce la resolución del muestreo.</small>}
           {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
             {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
           {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}

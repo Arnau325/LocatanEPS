@@ -53,6 +53,10 @@ export const api = {
       body: JSON.stringify(payload),
       signal,
     }),
+  analysis: (analysisId: string, signal: AbortSignal) =>
+    request<Analysis>(`/analyses/${encodeURIComponent(analysisId)}`, { signal, cache: 'no-store' }),
   detail: (analysisId: string, regionId: string, signal: AbortSignal) =>
-    request<Detail>(`/analyses/${encodeURIComponent(analysisId)}/regions/${encodeURIComponent(regionId)}`, { signal }),
+    request<Detail>(`/analyses/${encodeURIComponent(analysisId)}/regions/${encodeURIComponent(regionId)}`, {
+      signal, cache: 'no-store',
+    }),
 };

@@ -15,11 +15,11 @@ from app.application.contracts import (
     SnapshotSummary,
     TerritoryOption,
 )
-from app.domain.models import NutsLevel, RegionDetail
+from app.domain.models import RegionDetail
 from app.domain.profiles import ProfileView, profile_view
 
 QueryCountries = Annotated[str, Query(max_length=80, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
-QueryLevel = Annotated[NutsLevel, Query()]
+QueryLevel = Annotated[int, Query(ge=2, le=3)]
 
 
 def router_for(service: AnalysisService) -> APIRouter:
@@ -68,8 +68,8 @@ def router_for(service: AnalysisService) -> APIRouter:
         return await service.analyze_request(request)
 
     @router.get("/analyses/{analysis_id}", tags=["Análisis"])
-    def analysis(analysis_id: str) -> Analysis:
-        return service.scenario(analysis_id).analysis
+    async def analysis(analysis_id: str) -> Analysis:
+        return await service.refresh_analysis(analysis_id)
 
     @router.get("/analyses/{analysis_id}/regions/{region_id}", tags=["Análisis"])
     def detail(analysis_id: str, region_id: str) -> RegionDetail:

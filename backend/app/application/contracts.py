@@ -26,7 +26,7 @@ class AnalysisRequest(BaseModel):
     territory: Territory
     weights: dict[str, Weight] | None = Field(default=None, max_length=64)
     constraints: list[ConstraintInput] = Field(default_factory=list, max_length=24)
-    min_data_coverage: CoverageThreshold = 0.7
+    min_data_coverage: CoverageThreshold = 0.45
     snapshot_id: Identifier | None = None
 
 
@@ -74,7 +74,7 @@ class Coverage(BaseModel):
     region_count: int
     eligible_regions: int
     mean_coverage: float
-    min_data_coverage: float = 0.7
+    min_data_coverage: float = 0.45
     enabled: bool
     data_mode: DataMode
     warnings: list[str]

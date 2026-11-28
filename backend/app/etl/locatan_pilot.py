@@ -1,9 +1,12 @@
 """Acquire and assess the Locatan observations used by the Spanish pilots."""
 
 import asyncio
+import logging
+import re
 from collections import Counter
 from dataclasses import replace
 from datetime import date, datetime
+from time import monotonic
 from typing import Any
 
 from app.domain.models import MetricDefinition, Observation, Region
@@ -11,32 +14,59 @@ from app.domain.profiles import Registry
 from app.domain.scoring import evaluate, observation_is_valid
 from app.etl.collect import FetchReading, PointMapping, aggregate_points, read_fetch
 from app.geo.nuts import Sample
-from app.providers.locatan import LocatanClient, LocatanError
+from app.providers.locatan import LIVE_ATTEMPT_SECONDS, LocatanClient, LocatanError
 
 PILOT_PROFILES = ("factory_locatan", "data_center_locatan", "theme_park_locatan")
 BATCH_SIZE = 25
 MAX_POINTS = 2_000
+log = logging.getLogger(__name__)
+COPERNICUS_VINTAGE = re.compile(r"Copernicus_DSM_\w+ v\d+ \(([^()]+)\)")
 
 
 async def fetch_points(
-    client: LocatanClient, samples: list[Sample], fields: list[str], *, deadline: float | None = None,
+    client: LocatanClient,
+    samples: list[Sample],
+    fields: list[str],
+    *,
+    deadline: float | None = None,
+    batch_size: int = BATCH_SIZE,
+    attempt_seconds: float = LIVE_ATTEMPT_SECONDS,
 ) -> list[dict[str, Any] | None]:
     if not client.key:
         raise LocatanError("Añade LOCATAN_API_KEY al archivo .env de la raíz.")
 
-    async def batch(points: list[Sample]) -> list[dict[str, Any] | None]:
+    pending_reason: dict[int, str] = {}
+    start = monotonic()
+    deadline_at = start + deadline if deadline is not None else None
+
+    def error_reason(exc: LocatanError) -> str:
+        if exc.status_code is not None:
+            return f"fetch_error_http_{exc.status_code}"
+        return exc.reason or "fetch_error_network"
+
+    async def batch(index: int, points: list[Sample]) -> list[dict[str, Any] | None]:
+        def on_attempt() -> None:
+            pending_reason[index] = "fetch_error_timeout"
+
+        def on_retry(exc: LocatanError) -> None:
+            pending_reason[index] = error_reason(exc)
+
         try:
             response = await client.fetch_batch(
                 [{"lat": point.latitude, "lng": point.longitude} for point in points],
                 fields,
+                deadline_at=deadline_at,
+                attempt_seconds=attempt_seconds,
+                on_attempt=on_attempt,
+                on_retry=on_retry,
             )
         except LocatanError as exc:
             if exc.status_code in (401, 403):
                 raise
-            return [None] * len(points)
+            return [{"__locatan_error__": error_reason(exc)} for _ in points]
         entries = response.get("results")
         if not isinstance(entries, list):
-            return [None] * len(points)
+            return [{"__locatan_error__": "fetch_error_invalid_response"} for _ in points]
         indexed: dict[int, dict[str, Any] | None] = {}
         for entry in entries:
             if not isinstance(entry, dict):
@@ -47,20 +77,33 @@ async def fetch_points(
             indexed[index] = (
                 result
                 if index not in indexed and entry.get("ok") is True and isinstance(result, dict)
-                else None
+                else {"__locatan_error__": "fetch_error_point"}
             )
-        return [indexed.get(index) for index in range(len(points))]
+        return [indexed.get(index, {"__locatan_error__": "fetch_error_missing_result"}) for index in range(len(points))]
 
-    groups = [samples[start : start + BATCH_SIZE] for start in range(0, len(samples), BATCH_SIZE)]
+    groups = [samples[start : start + batch_size] for start in range(0, len(samples), batch_size)]
     if not groups:
         return []
-    tasks = [asyncio.create_task(batch(group)) for group in groups]
+    tasks = [asyncio.create_task(batch(index, group)) for index, group in enumerate(groups)]
     try:
         done, _ = await asyncio.wait(tasks, timeout=deadline, return_when=asyncio.FIRST_EXCEPTION)
-        return [
-            response for task, group in zip(tasks, groups, strict=True)
-            for response in (task.result() if task in done else [None] * len(group))
-        ]
+        responses = []
+        for index, (task, group) in enumerate(zip(tasks, groups, strict=True)):
+            if task not in done:
+                reason = pending_reason.get(index, "fetch_error_not_sent")
+                responses.extend({"__locatan_error__": reason} for _ in group)
+            else:
+                responses.extend(task.result())
+        failures = Counter(
+            response["__locatan_error__"] for response in responses
+            if response is not None and "__locatan_error__" in response
+        )
+        if failures:
+            log.warning(
+                "Locatan fetch_batch lotes=%d puntos=%d duración=%.1fs fallos_por_punto=%s",
+                len(groups), len(samples), monotonic() - start, dict(failures),
+            )
+        return responses
     finally:
         for task in tasks:
             if not task.done():
@@ -76,14 +119,21 @@ def point_reading(
 ) -> tuple[FetchReading, str]:
     failure = FetchReading("failed", None, None, None, None, None, None, None)
     if response is None:
-        return failure, "failed"
+        return failure, "fetch_error"
+    fetch_error = response.get("__locatan_error__")
+    if isinstance(fetch_error, str):
+        return failure, fetch_error
     try:
         reading = read_fetch(response, mapping.field, mapping.input_unit)
     except LocatanError:
-        return failure, "invalid"
+        return failure, "invalid_response"
     if reading.status != "ok":
         return reading, reading.status
     vintage = reading.dataset_vintage
+    if not vintage:
+        return failure, "missing_vintage"
+    if tile := COPERNICUS_VINTAGE.fullmatch(vintage):
+        vintage = tile[1]
     try:
         if vintage and len(vintage) > 10:
             vintage = datetime.fromisoformat(vintage).date().isoformat()
@@ -91,17 +141,17 @@ def point_reading(
             vintage = date.fromisoformat(vintage + "-01").isoformat()
         dated = date.fromisoformat(vintage + "-01-01" if vintage and len(vintage) == 4 else vintage or "")
     except ValueError:
-        return failure, "invalid"
-    if (
-        dated > as_of
-        or not reading.source
-        or not reading.source_url
-        or not reading.fetched_at
-        or reading.value is None
-        or reading.value < 0
-        or (mapping.point_max is not None and reading.value > mapping.point_max)
-    ):
-        return failure, "invalid"
+        return failure, "invalid_vintage"
+    if dated > as_of:
+        return failure, "future_dated"
+    if not reading.source:
+        return failure, "missing_source"
+    if not reading.source_url:
+        return failure, "missing_source_url"
+    if not reading.fetched_at:
+        return failure, "missing_fetched_at"
+    if reading.value is None or reading.value < 0 or (mapping.point_max is not None and reading.value > mapping.point_max):
+        return failure, "invalid_value"
     if as_of.year - dated.year > metric.max_age_years:
         return failure, "stale"
     return replace(reading, dataset_vintage=vintage), "ok"
@@ -131,6 +181,23 @@ def aggregate_metric(
             quality_flags=["no_samples"],
             method_version="1.0.0",
         ), dict(reasons)
+    # Copernicus dates each tile separately. Use the oldest valid tile date
+    # for an aggregate built entirely from one Copernicus source.
+    accepted = [(reading, response) for reading, response in zip(readings, responses, strict=True)
+                if reading.status == "ok"]
+    if mapping.field == "slope_deg" and accepted and len({reading.source for reading, _ in accepted}) == 1:
+        tile_vintages = [
+            response["fields"][mapping.field].get("dataset_vintage", "")
+            for _, response in accepted if response is not None
+        ]
+        if len(tile_vintages) == len(accepted) and all(
+            isinstance(vintage, str) and COPERNICUS_VINTAGE.fullmatch(vintage) for vintage in tile_vintages
+        ):
+            oldest = min(reading.dataset_vintage for reading, _ in accepted if reading.dataset_vintage)
+            readings = [
+                replace(reading, dataset_vintage=oldest) if reading.status == "ok" else reading
+                for reading in readings
+            ]
     evidence = {
         (reading.source, reading.dataset_vintage)
         for reading in readings

@@ -39,7 +39,10 @@ def explain_region(
             f"del umbral de publicación ({threshold:.1%})."
         )
     elif coverage < 1 - 1e-10:
-        explanations.append(f"La puntuación es provisional con una cobertura ponderada del {coverage:.1%}.")
+        explanations.append(
+            f"La puntuación se ha ajustado a la baja por la cobertura ponderada del {coverage:.1%}; "
+            "los criterios sin datos aportan cero puntos."
+        )
 
     observed = [
         metric for metric in metrics

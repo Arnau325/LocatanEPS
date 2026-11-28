@@ -575,6 +575,8 @@ export interface components {
             missing_metrics: string[];
             /** Warnings */
             warnings: string[];
+            /** Coverage Diagnostics */
+            coverage_diagnostics?: string[];
             /** Metrics */
             metrics: components["schemas"]["MetricResult"][];
             /** Constraints */
@@ -614,6 +616,8 @@ export interface components {
             missing_metrics: string[];
             /** Warnings */
             warnings: string[];
+            /** Coverage Diagnostics */
+            coverage_diagnostics?: string[];
         };
         /** SnapshotSummary */
         SnapshotSummary: {
@@ -819,7 +823,7 @@ export interface operations {
     territories_api_v1_territories_get: {
         parameters: {
             query?: {
-                level?: 2 | 3;
+                level?: number;
                 snapshot_id?: string | null;
             };
             header?: never;
@@ -870,7 +874,7 @@ export interface operations {
         parameters: {
             query?: {
                 country?: string | null;
-                level?: 2 | 3;
+                level?: number;
                 snapshot_id?: string | null;
             };
             header?: never;
@@ -922,7 +926,7 @@ export interface operations {
             query: {
                 profile_id: string;
                 country: string;
-                level?: 2 | 3;
+                level?: number;
                 snapshot_id?: string | null;
             };
             header?: never;

@@ -186,11 +186,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                2,
-                3
-              ],
               "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
               "default": 2,
               "title": "Level"
             }
@@ -292,11 +290,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                2,
-                3
-              ],
               "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
               "default": 2,
               "title": "Level"
             }
@@ -396,11 +392,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                2,
-                3
-              ],
               "type": "integer",
+              "maximum": 3,
+              "minimum": 2,
               "default": 2,
               "title": "Level"
             }
@@ -852,7 +846,7 @@
             "maximum": 1.0,
             "exclusiveMinimum": 0.0,
             "title": "Min Data Coverage",
-            "default": 0.7
+            "default": 0.45
           },
           "snapshot_id": {
             "anyOf": [
@@ -1085,7 +1079,7 @@
           "min_data_coverage": {
             "type": "number",
             "title": "Min Data Coverage",
-            "default": 0.7
+            "default": 0.45
           },
           "enabled": {
             "type": "boolean",
@@ -1935,6 +1929,13 @@
             "type": "array",
             "title": "Warnings"
           },
+          "coverage_diagnostics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coverage Diagnostics"
+          },
           "metrics": {
             "items": {
               "$ref": "#/components/schemas/MetricResult"
@@ -2050,6 +2051,13 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "coverage_diagnostics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coverage Diagnostics"
           }
         },
         "additionalProperties": false,

@@ -87,7 +87,7 @@ export function Configurator({
         <label>Territorio<select value={territory?.id ?? ''} onChange={(event) => pickTerritory(event.target.value)}>
           {!territory && <option value="">Sin territorio disponible</option>}
           {territories.map((option) => <option key={option.id} value={option.id} disabled={!option.enabled}>
-            {option.name} ({option.region_count}){option.enabled ? '' : ' · sin cobertura'}
+            {option.name} ({option.region_count}){option.enabled ? '' : live ? ' · cartografía incompleta' : ' · sin cobertura'}
           </option>)}
         </select></label>
         <label>Nivel NUTS<select value={level} onChange={(event) => pickLevel(Number(event.target.value) as NutsLevel)}>
@@ -95,7 +95,7 @@ export function Configurator({
           <option value={3}>NUTS 3 · Subregiones / provincias</option>
         </select></label>
         <div className="coverage-status" aria-live="polite">
-          <i />{live ? 'La cobertura se calculará con Locatan al ejecutar el análisis.' : coverageLoading ? 'Consultando cobertura…' : coverage
+          <i />{live ? 'El análisis usa los datos guardados de Locatan y encola los puntos que falten.' : coverageLoading ? 'Consultando cobertura…' : coverage
             ? `${coverage.eligible_regions} de ${coverage.region_count} regiones evaluables · ${percent(coverage.mean_coverage)} de cobertura media`
             : 'Cobertura sin confirmar'}
         </div>

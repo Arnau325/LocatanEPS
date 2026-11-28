@@ -1,4 +1,6 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
@@ -57,12 +59,27 @@ def create_app(
     elif mode == "real":
         repository = ParquetRepository(data_dir, geography_path, registry.version)
     elif mode == "live":
-        live = LiveAnalysis(geography_path.parent, registry, config_dir, PROJECT_DIR / ".env")
+        cache_path = Path(os.getenv("LOCATAN_CACHE_PATH", str(data_dir / "locatan-cache.sqlite3")))
+        live = LiveAnalysis(geography_path.parent, registry, config_dir, PROJECT_DIR / ".env", cache_path)
         repository = live
     else:
         raise ValueError("DATA_MODE debe ser fixture, real o live.")
 
-    app = FastAPI(title="SiteOptima", version="1.0.0")
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if live is None:
+            yield
+            return
+        await asyncio.to_thread(lambda: live.cache)
+        worker = asyncio.create_task(live.download_forever())
+        try:
+            yield
+        finally:
+            worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker
+
+    app = FastAPI(title="SiteOptima", version="1.0.0", lifespan=lifespan)
     app.add_exception_handler(UseCaseError, errors.use_case_error)
     app.add_exception_handler(SnapshotUnavailable, errors.snapshot_error)
     app.add_exception_handler(RequestValidationError, errors.validation_error)
