@@ -1,37 +1,533 @@
 id: data_center
 sector: industrial
 name: Centro de datos
-description: Evaluación regional de energía, conectividad, accesos, talento y terreno.
-version: 1.0.0
+description: Evaluación regional de infraestructura eléctrica, conectividad digital, eficiencia térmica, talento técnico y seguridad hidrológica para centros de procesamiento de datos.
+version: 2.0.0
+default_subtype_id: regional_cloud
+business_objective: >-
+  Identificar regiones europeas con acceso favorable a infraestructura de transporte/distribución eléctrica,
+  conectividad de telecomunicaciones, baja exposición a riesgos hidrometeorológicos y condiciones operativas
+  adecuadas según la tipología del CPD (entrenamiento de IA hyperscale, colocation de baja latencia o nube regional).
+operational_needs:
+  - Suministro eléctrico firme en media o alta tensión con capacidad de redundancia (N+1 / 2N).
+  - Conectividad de fibra óptica con diversidad física de trazados y latencia acorde a la carga de trabajo.
+  - Disipación térmica continua 24/7 con eficiencia energética (bajo PUE) y compatibilidad hídrica.
+  - Seguridad física estructural frente a avenidas fluviales y acceso viario para equipos electromecánicos pesados.
+  - Disponibilidad de ingenieros electromecánicos, operadores de planta crítica y especialistas de red.
+essential_requirements:
+  - Potencia eléctrica contratada garantizada en punto de conexión (MW, verificación obligatoria en parcela).
+  - Emplazamiento fuera de zonas inundables de periodo de retorno de 100 años y con cota segura.
+  - Superficie neta continua suficiente para salas IT, subestación eléctrica, grupos electrógenos y ampliación modular.
+key_preferences:
+  - Proximidad a subestaciones existentes para minimizar el coste y plazo de líneas de evacuación/acometida.
+  - Temperaturas medias moderadas o frescas que maximicen las horas anuales de free cooling directo/indirecto.
+  - Alta densidad de conectividad fija regional y cercanía a polos urbanos/IXP cuando la carga es sensible a latencia.
+  - Bajo estrés hídrico regional únicamente cuando la arquitectura térmica emplee torres evaporativas o sistemas adiabáticos.
 criteria:
   - metric_id: substation_distance_km
     weight: 30
+    tier: primary
+    rationale: Aproxima el coste, pérdidas y plazo administrativo de tender acometidas de alta/media tensión hasta el emplazamiento.
+    weight_justification: Hipótesis inicial prioritaria (30 %) porque el acceso a potencia eléctrica es el principal cuello de botella actual para implantar CPDs en Europa.
+    is_hypothesis: true
   - metric_id: broadband_coverage_pct
     weight: 25
+    tier: primary
+    rationale: Actúa como proxy regional de madurez de red fija y capilaridad de operadores de telecomunicaciones.
+    weight_justification: Peso alto (25 %) al representar la segunda infraestructura troncal indispensable junto con la energía.
+    is_hypothesis: true
   - metric_id: tertiary_education_pct
     weight: 10
+    tier: secondary
+    rationale: Refleja la base formativa regional para captar técnicos de operación crítica, redes y mantenimiento especializado.
+    weight_justification: Peso moderado (10 %) dado que la plantilla permanente por MW instalado en un CPD es reducida frente a otras industrias.
+    is_hypothesis: true
   - metric_id: road_access_distance_km
     weight: 10
+    tier: secondary
+    rationale: Facilita el transporte especial de transformadores, chillers y generadores durante obra y reposiciones urgentes.
+    weight_justification: Peso secundario (10 %); una vez construido, el CPD no genera tráfico pesado diario de mercancías.
+    is_hypothesis: true
   - metric_id: flat_land_share_pct
     weight: 10
+    tier: secondary
+    rationale: Reduce costes de movimiento de tierras para naves horizontales de salas blancas y parques eléctricos exteriores.
+    weight_justification: Peso moderado (10 %) como indicador de facilidad constructiva regional.
+    is_hypothesis: true
   - metric_id: flood_exposure_pct
     weight: 15
+    tier: primary
+    rationale: Penaliza regiones con elevada fracción territorial inundable para proteger activos de misión crítica Tier III/IV.
+    weight_justification: Peso relevante (15 %) por el impacto financiero e interrupción inaceptable de servicio ante eventos hidrológicos.
+    is_hypothesis: true
 allowed_constraints:
   - metric_id: grid_demand_capacity_mw
     operators: [gte]
     scope: site
     verification: local_required
+    rationale: La potencia real disponible depende del nudo concreto del operador de red (TSO/DSO) y no puede inferirse de medias regionales.
+    recommended_threshold: 20
+  - metric_id: parcel_area_ha
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Asegura superficie continua para edificios IT, subestación de abonado, patio de generadores y fases futuras.
+    recommended_threshold: 4
+  - metric_id: water_demand_m3_day
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Aplicable cuando se proyecta refrigeración evaporativa o adiabática con consumo hídrico significativo en puntas térmicas.
   - metric_id: flat_land_share_pct
     operators: [gte]
     scope: region
     verification: regional_indicator
+    rationale: Descarta regiones predominantemente escarpadas cuando se buscan grandes campus modulares.
+    recommended_threshold: 20
   - metric_id: flood_exposure_pct
     operators: [lte]
     scope: region
     verification: regional_indicator
+    rationale: Limita la preselección a regiones con baja exposición fluvial agregada.
+    recommended_threshold: 12
   - metric_id: broadband_coverage_pct
     operators: [gte]
     scope: region
     verification: regional_indicator
+    rationale: Exige un umbral mínimo de implantación de redes fijas de alta velocidad en el territorio.
+    recommended_threshold: 80
+  - metric_id: water_stress_index
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Evita cuencas con sobreexplotación severa cuando el diseño térmico consume agua.
+    recommended_threshold: 45
+subtypes:
+  - id: hyperscale_ai
+    name: Campus Hyperscale / Entrenamiento IA
+    description: Grandes instalaciones (50–300+ MW) orientadas a entrenamiento de modelos de IA y cómputo masivo, muy sensibles a potencia eléctrica, disipación térmica y suelo extenso, y tolerantes a latencias medias.
+    business_objective: Maximizar escalabilidad eléctrica en alta tensión, eficiencia de refrigeración (free cooling) y disponibilidad de grandes parcelas llanas a coste competitivo.
+    operational_needs:
+      - Conexión directa a red de transporte o subestación de alta capacidad (≥ 50 MW escalables).
+      - Clima favorable para disipar altas densidades por rack (40–100+ kW/rack) minimizando el consumo de enfriadoras.
+      - Parcelas extensas (15–100 ha) para múltiples fases constructivas y subestación dedicada.
+    essential_requirements:
+      - Capacidad eléctrica firme de gran escala verificada con el operador de red de transporte.
+      - Parcela continua de gran formato fuera de riesgo de inundación.
+    key_preferences:
+      - Mínima distancia a subestaciones eléctricas existentes.
+      - Baja temperatura media anual para reducir OPEX térmico (PUE).
+      - Potencial solar regional solo si el proyecto vincula autoconsumo o PPA físico colindante.
+    criteria:
+      - metric_id: substation_distance_km
+        weight: 35
+        tier: primary
+        rationale: A escalas de decenas o cientos de MW, el tendido de líneas de alta tensión domina la viabilidad y el calendario del proyecto.
+        weight_justification: Hipótesis inicial máxima (35 %) por ser la restricción dominante en campus de IA.
+        is_hypothesis: true
+      - metric_id: mean_temperature_c
+        weight: 20
+        tier: primary
+        rationale: Temperaturas exteriores más bajas incrementan las horas anuales de free cooling y reducen millones de euros en factura eléctrica de climatización.
+        weight_justification: Peso elevado (20 %) específico para cargas de alta densidad térmica sin exigencia de ubicación urbana.
+        is_hypothesis: true
+      - metric_id: flat_land_share_pct
+        weight: 15
+        tier: primary
+        rationale: Campus multi-nave, subestaciones GIS/AIS y baterías de respaldo requieren amplias plataformas horizontales.
+        weight_justification: Peso superior al CPD urbano (15 %) por la huella superficial de proyectos hyperscale.
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 15
+        tier: primary
+        rationale: Protege inversiones intensivas en hardware GPU frente a interrupciones catastróficas por inundación.
+        weight_justification: Peso relevante (15 %) acorde a estándares de resiliencia de infraestructura crítica.
+        is_hypothesis: true
+      - metric_id: broadband_coverage_pct
+        weight: 10
+        tier: secondary
+        rationale: Requiere enlaces troncales de alta capacidad para ingesta de datos, aunque no exige latencia sub-milisegundo a usuarios finales.
+        weight_justification: Peso moderado (10 %) frente a colocation porque el entrenamiento masivo es menos sensible a cercanía metropolitana.
+        is_hypothesis: true
+      - metric_id: road_access_distance_km
+        weight: 5
+        tier: secondary
+        rationale: Permite el acceso de transportes especiales durante la construcción modular continua.
+        weight_justification: Peso auxiliar (5 %) para logística de obra y mantenimiento pesado.
+        is_hypothesis: true
+      - metric_id: water_stress_index
+        weight: 0
+        tier: secondary
+        rationale: Evalúa la presión sobre recursos hídricos si la refrigeración utiliza evaporación de agua.
+        weight_justification: Peso inicial 0 %; se activa automáticamente desde el cuestionario solo si el diseño térmico consume agua.
+        is_hypothesis: true
+      - metric_id: solar_pv_potential_kwh_kwp
+        weight: 0
+        tier: secondary
+        rationale: Mide el recurso solar para generación renovable dedicada o PPA físico cercano.
+        weight_justification: Peso inicial 0 %; se activa únicamente cuando el promotor prioriza autogeneración solar local.
+        is_hypothesis: true
+    allowed_constraints:
+      - metric_id: grid_demand_capacity_mw
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Potencia eléctrica firme requerida para el campus completo o primera fase operativa.
+        recommended_threshold: 50
+      - metric_id: parcel_area_ha
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Superficie mínima continua para naves IT, subestación y expansión.
+        recommended_threshold: 15
+      - metric_id: water_demand_m3_day
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Caudal hídrico diario si se emplea refrigeración evaporativa/adiabática.
+      - metric_id: flat_land_share_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Asegura disponibilidad regional razonable de topografía llana.
+        recommended_threshold: 25
+      - metric_id: flood_exposure_pct
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Excluye regiones con alta susceptibilidad fluvial.
+        recommended_threshold: 10
+      - metric_id: road_access_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Garantiza cercanía a vías principales para transporte especial de transformadores y equipos de climatización.
+        recommended_threshold: 25
+      - metric_id: water_stress_index
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Restringe cuencas con escasez crónica cuando se requiere agua de refrigeración.
+        recommended_threshold: 40
+    warnings:
+      - Para demandas ≥ 50 MW resulta imprescindible consultar capacidad de nudos de la red de transporte (220/400 kV) antes de adquirir suelo.
+  - id: colocation_edge
+    name: Edge / Colocation de baja latencia
+    description: Centros multi-cliente o nodos Edge (2–15 MW) próximos a grandes áreas metropolitanas e interconexiones empresariales donde la latencia y la densidad de red son determinantes.
+    business_objective: Minimizar la distancia a clientes corporativos, operadores de telecomunicaciones y usuarios finales asegurando alta disponibilidad eléctrica y acceso técnico inmediato.
+    operational_needs:
+      - Ubicación metropolitana o periurbana con latencia mínima hacia centros financieros, industriales y residenciales.
+      - Presencia múltiple de operadores de fibra (carrier-neutral) y facilidad de interconexión cruzada.
+      - Acceso rápido para técnicos residentes y personal de clientes que mantienen equipamiento propio.
+    essential_requirements:
+      - Cercanía a núcleos urbanos principales y alta cobertura digital regional.
+      - Doble acometida en media/alta tensión verificada localmente (2–15 MW).
+    key_preferences:
+      - Mínima distancia a ciudades de referencia y aeropuertos comerciales.
+      - Alto porcentaje regional de titulados superiores (ecosistema IT y clientes tecnológicos).
+    criteria:
+      - metric_id: broadband_coverage_pct
+        weight: 30
+        tier: primary
+        rationale: Refleja la densidad de red fija y mercado digital donde convergen múltiples operadores de telecomunicaciones.
+        weight_justification: Hipótesis inicial principal (30 %) porque el valor comercial del colocation depende de la riqueza de interconexión.
+        is_hypothesis: true
+      - metric_id: city_distance_km
+        weight: 25
+        tier: primary
+        rationale: La cercanía a grandes aglomeraciones urbanas reduce la latencia física y acerca la instalación a los clientes B2B.
+        weight_justification: Peso muy alto (25 %) diferencial respecto a un campus hyperscale remoto.
+        is_hypothesis: true
+      - metric_id: substation_distance_km
+        weight: 20
+        tier: primary
+        rationale: Garantiza viabilidad de acometidas redundantes en polígonos periurbanos bien electrificados.
+        weight_justification: Peso relevante (20 %), menor que en hyperscale al requerir bloques de potencia más contenidos.
+        is_hypothesis: true
+      - metric_id: tertiary_education_pct
+        weight: 10
+        tier: secondary
+        rationale: Aproxima tanto la oferta de ingenieros de red/sistemas como la concentración de empresas tecnológicas clientes.
+        weight_justification: Peso moderado (10 %) por la necesidad continua de asistencia técnica in situ (smart hands).
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 10
+        tier: primary
+        rationale: Preserva acuerdos de nivel de servicio (SLA 99,999 %) frente a contingencias climáticas.
+        weight_justification: Peso preventivo (10 %) complementado con umbrales de exclusión opcionales.
+        is_hypothesis: true
+      - metric_id: airport_distance_km
+        weight: 5
+        tier: secondary
+        rationale: Facilita visitas de clientes internacionales, auditorías y logística urgente de repuestos críticos en horas.
+        weight_justification: Peso complementario (5 %) propio de nodos de interconexión empresarial.
+        is_hypothesis: true
+      - metric_id: water_stress_index
+        weight: 0
+        tier: secondary
+        rationale: En entornos urbanos suele emplearse refrigeración seca; solo pondera si se eligen sistemas evaporativos.
+        weight_justification: Peso inicial 0 % activable por cuestionario.
+        is_hypothesis: true
+      - metric_id: solar_pv_potential_kwh_kwp
+        weight: 0
+        tier: secondary
+        rationale: Opcional para autoconsumo en cubierta o aparcamientos del centro.
+        weight_justification: Peso inicial 0 % activable por cuestionario.
+        is_hypothesis: true
+    allowed_constraints:
+      - metric_id: grid_demand_capacity_mw
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Potencia firme requerida en polígono metropolitano.
+        recommended_threshold: 5
+      - metric_id: parcel_area_ha
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Huella necesaria para edificio técnico compacto y patio de equipos.
+        recommended_threshold: 1.5
+      - metric_id: water_demand_m3_day
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Caudal requerido si la climatización consume agua.
+      - metric_id: city_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Acota la búsqueda a regiones con malla urbana próxima.
+        recommended_threshold: 35
+      - metric_id: broadband_coverage_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Exige alta penetración de redes de banda ancha rápida.
+        recommended_threshold: 85
+      - metric_id: flood_exposure_pct
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Evita regiones con elevada exposición fluvial.
+        recommended_threshold: 10
+      - metric_id: water_stress_index
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Límite opcional de estrés hídrico regional.
+        recommended_threshold: 50
+    warnings:
+      - Contrastar en fase local la distancia real por conducto de fibra a puntos neutros (IXP) y estaciones de amarre de cable submarino si aplica.
+  - id: regional_cloud
+    name: Cloud Regional / CPD Corporativo
+    description: Centros de datos de escala media (10–40 MW) para nube soberana, banca, administración pública o recuperación ante desastres (DR), equilibrando potencia, conectividad y seguridad física.
+    business_objective: Lograr un equilibrio robusto entre factibilidad eléctrica, conectividad redundante, resiliencia física, clima moderado y acceso a personal cualificado.
+    operational_needs:
+      - Potencia media-alta (10–40 MW) con margen de crecimiento modular.
+      - Separación geográfica segura respecto a sedes primarias (en arquitecturas síncronas/asíncronas de respaldo) manteniendo buena fibra.
+      - Entorno geológicamente e hidrológicamente estable con buenos accesos viarios.
+    essential_requirements:
+      - Capacidad eléctrica verificada en subestación próxima y baja exposición a inundaciones.
+    key_preferences:
+      - Balance entre cercanía a subestaciones, cobertura digital, clima templado y talento técnico regional.
+    criteria:
+      - metric_id: substation_distance_km
+        weight: 25
+        tier: primary
+        rationale: Reduce inversión inicial en infraestructura de conexión eléctrica de media/alta tensión.
+        weight_justification: Hipótesis inicial (25 %) compartida al primer nivel con conectividad digital.
+        is_hypothesis: true
+      - metric_id: broadband_coverage_pct
+        weight: 25
+        tier: primary
+        rationale: Asegura entorno regional con redes fijas maduras para replicación continua de datos corporativos.
+        weight_justification: Hipótesis inicial (25 %) por exigencias de ancho de banda y redundancia en nube empresarial.
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 15
+        tier: primary
+        rationale: Requisito clave de continuidad de negocio y certificaciones ENS / ISO 22301 / Tier III+.
+        weight_justification: Peso significativo (15 %) al tratarse a menudo de centros de respaldo y custodia crítica.
+        is_hypothesis: true
+      - metric_id: tertiary_education_pct
+        weight: 10
+        tier: secondary
+        rationale: Disponibilidad de perfiles técnicos para operación propia, ciberseguridad física y mantenimiento.
+        weight_justification: Peso moderado (10 %).
+        is_hypothesis: true
+      - metric_id: mean_temperature_c
+        weight: 10
+        tier: secondary
+        rationale: Mejora el rendimiento energético estacional del sistema de climatización.
+        weight_justification: Peso moderado (10 %) al tener densidades por rack intermedias frente a IA pura.
+        is_hypothesis: true
+      - metric_id: road_access_distance_km
+        weight: 10
+        tier: secondary
+        rationale: Garantiza acceso ágil de equipos técnicos, combustible de contingencia y reposición de hardware.
+        weight_justification: Peso moderado (10 %).
+        is_hypothesis: true
+      - metric_id: flat_land_share_pct
+        weight: 5
+        tier: secondary
+        rationale: Facilita implantación en parcelas industriales de tamaño medio (3–10 ha).
+        weight_justification: Peso menor (5 %) al requerir menor extensión que un campus hyperscale.
+        is_hypothesis: true
+      - metric_id: water_stress_index
+        weight: 0
+        tier: secondary
+        rationale: Indicador condicional según tecnología de rechazo de calor seleccionada.
+        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
+        is_hypothesis: true
+      - metric_id: solar_pv_potential_kwh_kwp
+        weight: 0
+        tier: secondary
+        rationale: Indicador condicional para proyectos con planta fotovoltaica asociada.
+        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
+        is_hypothesis: true
+    allowed_constraints:
+      - metric_id: grid_demand_capacity_mw
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Potencia firme requerida en punto de conexión.
+        recommended_threshold: 15
+      - metric_id: parcel_area_ha
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Superficie neta continua para nave técnica y servicios auxiliares.
+        recommended_threshold: 4
+      - metric_id: water_demand_m3_day
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Caudal diario requerido si se utiliza refrigeración con consumo de agua.
+      - metric_id: flat_land_share_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Proporción mínima regional de suelo llano.
+        recommended_threshold: 20
+      - metric_id: flood_exposure_pct
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Tope regional de superficie inundable.
+        recommended_threshold: 12
+      - metric_id: broadband_coverage_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Umbral mínimo de cobertura de banda ancha rápida.
+        recommended_threshold: 80
+      - metric_id: water_stress_index
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Límite de presión hídrica en cuenca cuando aplica consumo de agua.
+        recommended_threshold: 45
+questionnaire:
+  - id: power_capacity_mw
+    prompt: ¿Qué potencia eléctrica firme total necesita garantizar el proyecto (incluyendo fases previstas)?
+    help_text: Registra el requisito local en MW y refuerza la prioridad de cercanía a subestaciones en grandes demandas.
+    impact_explanation: Fija un requisito verificable de emplazamiento (MW) y, a partir de 50 MW, eleva el peso de proximidad a subestaciones (+15 pt).
+    question_type: number
+    target_constraint_metric: grid_demand_capacity_mw
+    target_operator: gte
+    unit: MW
+    min_value: 0.5
+    max_value: 2000
+    placeholder: "Ej. 30"
+    threshold_rules:
+      - min_value: 50
+        weight_deltas:
+          substation_distance_km: 15
+        warnings:
+          - Con ≥ 50 MW la viabilidad queda condicionada a posición en nudo de red de transporte (TSO) y subestación dedicada.
+  - id: parcel_size_ha
+    prompt: ¿Qué superficie continua mínima requiere la parcela (incluyendo reserva para ampliación)?
+    help_text: Déjalo en blanco si aún no está dimensionada la huella en hectáreas.
+    impact_explanation: Registra el requisito de parcela en ha y, en campus de ≥ 15 ha, incrementa el peso de disponibilidad regional de suelo llano (+10 pt).
+    question_type: number
+    target_constraint_metric: parcel_area_ha
+    target_operator: gte
+    unit: ha
+    min_value: 0.5
+    max_value: 1000
+    placeholder: "Ej. 8"
+    threshold_rules:
+      - min_value: 15
+        weight_deltas:
+          flat_land_share_pct: 10
+  - id: cooling_technology
+    prompt: ¿Qué arquitectura de refrigeración prevé utilizar la instalación?
+    help_text: Determina si la disponibilidad hídrica regional es irrelevante o un factor crítico de diseño y permisos.
+    impact_explanation: Los circuitos secos mantienen peso 0 en agua; los sistemas adiabáticos o evaporativos activan peso y límite máximo de estrés hídrico.
+    question_type: select
+    default_option_id: closed_loop_dry
+    options:
+      - id: closed_loop_dry
+        label: Circuito cerrado seco / refrigeración líquida sin evaporación
+        description: Consumo operativo de agua mínimo (WUE ≈ 0); prioriza temperatura del aire exterior.
+      - id: adiabatic_hybrid
+        label: Adiabática híbrida (asistencia de agua solo en picos estivales)
+        description: Incorpora el estrés hídrico regional como criterio secundario y evita cuencas críticas.
+        weight_deltas:
+          water_stress_index: 10
+        constraints:
+          - metric_id: water_stress_index
+            operator: lte
+            value: 50
+            unit: "%"
+      - id: evaporative_towers
+        label: Torres de refrigeración evaporativas abiertas
+        description: Exige cuenca con holgura hídrica (≤ 35 % de estrés) y da peso relevante al recurso agua.
+        weight_deltas:
+          water_stress_index: 20
+        constraints:
+          - metric_id: water_stress_index
+            operator: lte
+            value: 35
+            unit: "%"
+        warnings:
+          - Las torres evaporativas requieren verificar caudal municipal/industrial firme y autorización de vertido de purgas salinas.
+  - id: energy_sourcing
+    prompt: ¿Requiere el proyecto integrar generación solar fotovoltaica colindante o PPA físico local?
+    help_text: El potencial solar solo se pondera cuando forma parte real de la estrategia de suministro in situ.
+    impact_explanation: Si se selecciona autogeneración local, activa el criterio de potencial solar (+15 pt) y refuerza suelo llano (+5 pt).
+    question_type: select
+    default_option_id: grid_standard
+    options:
+      - id: grid_standard
+        label: Suministro por red eléctrica / PPA financiero virtual
+        description: No condiciona la localización del CPD a la irradiación solar de la propia región.
+      - id: onsite_solar_ppa
+        label: Planta solar colindante (autoconsumo directo / PPA físico cercano)
+        description: Pondera positivamente el recurso fotovoltaico regional y la disponibilidad de terreno llano.
+        weight_deltas:
+          solar_pv_potential_kwh_kwp: 15
+          flat_land_share_pct: 5
+unmeasurable_indicators:
+  - name: Capacidad eléctrica disponible por nudo (MW de demanda)
+    why_relevant: Un nudo cercano físicamente puede estar totalmente agotado por solicitudes previas o limitaciones térmicas de red.
+    why_unmeasurable: Los mapas regulatorios de capacidad nodal de DSO/TSO no están armonizados a escala europea en fuentes abiertas regionales.
+    recommended_verification: Solicitar informe previo de viabilidad de acceso y conexión al operador de red (REE / DSO correspondiente) en las subestaciones preseleccionadas.
+  - name: Trazado de fibra oscura troncal y latencia real (ms) a puntos neutros (IXP)
+    why_relevant: Determina la viabilidad de replicación síncrona (< 2–5 ms) y la diversidad real de rutas sin puntos únicos de fallo.
+    why_unmeasurable: La cobertura residencial/general de ≥ 100 Mbps no distingue canalizaciones troncales interurbanas ni presencia de carriers Tier-1.
+    recommended_verification: Cruzar las parcelas finalistas con cartografía de red de operadores mayoristas de fibra oscura y medir RTT óptico hacia los IXP objetivo.
+  - name: Precio nodal/zonal de electricidad industrial y plazos de licencias municipales
+    why_relevant: Impacta directamente en el coste total de propiedad (TCO) a 10–15 años y en el time-to-market del campus.
+    why_unmeasurable: Depende de tarifas reguladas nacionales, fiscalidad local, incentivos autonómicos y carga administrativa de cada ayuntamiento.
+    recommended_verification: Realizar comparativa tarifaria/fiscal y consulta urbanística vinculante en los municipios candidatos.
+  - name: Temperatura extrema de bulbo seco y húmedo (percentil 99,6 % ASHRAE)
+    why_relevant: Fija el dimensionamiento máximo de las plantas enfriadoras y el consumo eléctrico punta en olas de calor.
+    why_unmeasurable: El catálogo actual recoge temperatura media anual agregada, no series horarias psicrométricas extremas.
+    recommended_verification: Analizar series meteorológicas horarias ASHRAE de la estación más cercana al polígono concreto.
+methodological_limitations:
+  - Los indicadores regionales agregan territorios NUTS 2 o NUTS 3 completos; existen fuertes contrastes internos entre áreas metropolitanas e interior rural de una misma región.
+  - Los pesos iniciales constituyen hipótesis técnicas de partida basadas en factores operativos del sector; deben ajustarse según la arquitectura específica del promotor.
+  - Los requisitos de emplazamiento (MW eléctricos, hectáreas continuas y m³/día de agua) permanecen en estado 'sin verificar' a escala regional por rigor metodológico.
 warnings:
-  - La potencia disponible, la fibra troncal y la redundancia requieren verificación local.
+  - La potencia disponible en nudo, la fibra oscura redundante y la geotécnia de parcela requieren verificación local obligatoria.

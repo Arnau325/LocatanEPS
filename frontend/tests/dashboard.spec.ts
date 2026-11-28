@@ -1,13 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('calcula, explica, compara y recalcula UE-27 + Noruega y países individuales', async ({ page }) => {
+test('calcula con subtipos, cuestionario guiado, ficha en acordeón, ajuste experto y comparador', async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   await page.goto('/');
   await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Territorio' })).toHaveValue('EU27_NO');
-  await expect(page.getByRole('spinbutton', { name: 'Superficie de suelo llano' })).toBeVisible();
-  await expect(page.getByText(/mide suelo llano disponible, no altitud/).first()).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Subtipo de actividad' })).toHaveValue('regional_cloud');
+
+  // Ficha metodológica en acordeón dentro de la barra lateral
+  await page.getByText('Datos no medibles y limitaciones', { exact: false }).click();
+  await expect(page.getByText(/Capacidad eléctrica disponible por nudo/)).toBeVisible();
+
   const map = page.getByTestId('region-map');
   const canvas = map.locator('canvas');
   await expect(canvas).toBeVisible();
@@ -28,6 +32,7 @@ test('calcula, explica, compara y recalcula UE-27 + Noruega y países individual
   await expect(page.getByTestId('nuts3-drilldown')).toBeVisible();
   const detail = page.getByRole('region', { name: 'Detalle regional' });
   await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Verificaciones pendientes en parcela' })).toBeVisible();
   await expect(detail.getByText('Indicador simulado').first()).toBeVisible();
   await detail.getByRole('button', { name: 'Añadir al comparador' }).click();
   await ranking.getByRole('checkbox').nth(1).check();
@@ -39,8 +44,12 @@ test('calcula, explica, compara y recalcula UE-27 + Noruega y países individual
   await expect(comparison.getByText(/Diferencia frente a/)).toBeVisible();
   await comparison.getByRole('button', { name: 'Cerrar comparador' }).click();
 
+  // Desplegar Ajuste experto y aplicar override manual
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByText('Ajuste experto de requisitos y pesos').click();
+  await expect(page.getByRole('spinbutton', { name: 'Superficie de suelo llano' })).toBeVisible();
   await page.getByRole('slider', { name: 'Distancia a subestaciones' }).press('Home');
+  await expect(page.getByText('Ajustado manualmente').first()).toBeVisible();
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
   await expect(ranking.getByRole('button').first()).not.toHaveText(previousTop);
 
@@ -57,20 +66,22 @@ test('calcula, explica, compara y recalcula UE-27 + Noruega y países individual
   await expect(runtimeErrors).toEqual([]);
 });
 
-test('evalúa los otros dos perfiles en Noruega y permite alternar vistas en móvil', async ({ page }) => {
+test('diferencia subtipos en Planta industrial y Ocio/Turismo y soporta vista móvil', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Territorio' }).selectOption('NO');
   await page.getByRole('combobox', { name: 'Instalación' }).selectOption('factory');
+  await page.getByRole('combobox', { name: 'Subtipo de actividad' }).selectOption('food_beverage');
   await page.getByRole('button', { name: 'Ejecutar análisis' }).click();
   await expect(page.getByRole('list', { name: 'Ranking de regiones' })).toBeVisible();
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
   await page.getByRole('combobox', { name: 'Sector' }).selectOption('tourism');
   await expect(page.getByRole('combobox', { name: 'Instalación' })).toHaveValue('theme_park');
+  await page.getByRole('combobox', { name: 'Subtipo de actividad' }).selectOption('water_park');
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
   await expect(page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('listitem')).toHaveCount(7);
   await page.getByRole('button', { name: 'Mapa', exact: true }).click();
-  await expect(page.getByText(/Parque de atracciones · .*regiones con puntuación/)).toBeVisible();
+  await expect(page.getByText(/Ocio y turismo de gran formato \(Parque acuático\) · .*regiones con puntuación/)).toBeVisible();
   await expect(page.getByTestId('region-map').locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Configuración y ranking' }).click();
   await page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('button').first().click();

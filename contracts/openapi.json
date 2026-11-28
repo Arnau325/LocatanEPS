@@ -415,6 +415,24 @@
               ],
               "title": "Snapshot Id"
             }
+          },
+          {
+            "name": "subtype_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subtype Id"
+            }
           }
         ],
         "responses": {
@@ -665,6 +683,67 @@
         }
       }
     },
+    "/api/v1/requirements/parse": {
+      "post": {
+        "tags": [
+          "Asesoramiento"
+        ],
+        "summary": "Parse",
+        "operationId": "parse_api_v1_requirements_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Snapshot indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/snapshots/current": {
       "get": {
         "tags": [
@@ -719,6 +798,84 @@
   },
   "components": {
     "schemas": {
+      "AlternativePreset": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "subtype_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype Id"
+          },
+          "subtype_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype Name"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "fit_reason": {
+            "type": "string",
+            "title": "Fit Reason"
+          },
+          "suggested_answers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Suggested Answers"
+          },
+          "suggested_weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Suggested Weights"
+          },
+          "suggested_constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintInput"
+            },
+            "type": "array",
+            "title": "Suggested Constraints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile_id",
+          "profile_name",
+          "sector",
+          "fit_reason"
+        ],
+        "title": "AlternativePreset"
+      },
       "Analysis": {
         "properties": {
           "analysis_id": {
@@ -732,6 +889,17 @@
           "profile_id": {
             "type": "string",
             "title": "Profile Id"
+          },
+          "subtype_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype Id"
           },
           "profile_version": {
             "type": "string",
@@ -813,6 +981,45 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
             "title": "Profile Id"
+          },
+          "subtype_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype Id"
+          },
+          "answers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "minLength": 1
+                    }
+                  ]
+                },
+                "type": "object",
+                "maxProperties": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers"
           },
           "territory": {
             "$ref": "#/components/schemas/Territory"
@@ -1026,6 +1233,28 @@
           "valid_max": {
             "type": "number",
             "title": "Valid Max"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "recommended_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Threshold"
           }
         },
         "additionalProperties": false,
@@ -1047,6 +1276,17 @@
           "profile_id": {
             "type": "string",
             "title": "Profile Id"
+          },
+          "subtype_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype Id"
           },
           "countries": {
             "items": {
@@ -1139,6 +1379,42 @@
             "minimum": 0.0,
             "title": "Weight"
           },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary"
+            ],
+            "title": "Tier",
+            "default": "primary"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "weight_justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Justification"
+          },
+          "is_hypothesis": {
+            "type": "boolean",
+            "title": "Is Hypothesis",
+            "default": false
+          },
           "label": {
             "type": "string",
             "title": "Label"
@@ -1146,6 +1422,10 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
           },
           "unit": {
             "type": "string",
@@ -1158,6 +1438,40 @@
               "minimize"
             ],
             "title": "Direction"
+          },
+          "valid_min": {
+            "type": "number",
+            "title": "Valid Min"
+          },
+          "valid_max": {
+            "type": "number",
+            "title": "Valid Max"
+          },
+          "utility_type": {
+            "type": "string",
+            "const": "linear",
+            "title": "Utility Type"
+          },
+          "utility_min": {
+            "type": "number",
+            "title": "Utility Min"
+          },
+          "utility_max": {
+            "type": "number",
+            "title": "Utility Max"
+          },
+          "aggregation": {
+            "type": "string",
+            "title": "Aggregation"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "fixture_only",
+              "unmapped",
+              "validated"
+            ],
+            "title": "Availability"
           },
           "proxy": {
             "anyOf": [
@@ -1178,8 +1492,16 @@
           "weight",
           "label",
           "description",
+          "category",
           "unit",
           "direction",
+          "valid_min",
+          "valid_max",
+          "utility_type",
+          "utility_min",
+          "utility_max",
+          "aggregation",
+          "availability",
           "proxy"
         ],
         "title": "CriterionView"
@@ -1588,6 +1910,36 @@
         ],
         "title": "MissingIndicator"
       },
+      "NumberThresholdRule": {
+        "properties": {
+          "min_value": {
+            "type": "number",
+            "title": "Min Value"
+          },
+          "weight_deltas": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]*$": {
+                "type": "number"
+              }
+            },
+            "type": "object",
+            "title": "Weight Deltas"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_value"
+        ],
+        "title": "NumberThresholdRule"
+      },
       "ObservationEvidence": {
         "properties": {
           "metric_id": {
@@ -1763,6 +2115,158 @@
         ],
         "title": "ObservationEvidence"
       },
+      "ProfileQuestion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Id"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt"
+          },
+          "help_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help Text"
+          },
+          "impact_explanation": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Impact Explanation"
+          },
+          "question_type": {
+            "type": "string",
+            "enum": [
+              "select",
+              "number"
+            ],
+            "title": "Question Type"
+          },
+          "applies_to_subtypes": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "type": "array",
+            "title": "Applies To Subtypes"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOptionEffect"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "default_option_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Option Id"
+          },
+          "target_constraint_metric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Constraint Metric"
+          },
+          "target_operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gte",
+                  "lte"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Operator"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Value"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placeholder"
+          },
+          "threshold_rules": {
+            "items": {
+              "$ref": "#/components/schemas/NumberThresholdRule"
+            },
+            "type": "array",
+            "title": "Threshold Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "prompt",
+          "impact_explanation",
+          "question_type"
+        ],
+        "title": "ProfileQuestion"
+      },
       "ProfileView": {
         "properties": {
           "id": {
@@ -1790,6 +2294,64 @@
             "minLength": 1,
             "title": "Version"
           },
+          "business_objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Objective"
+          },
+          "default_subtype_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Subtype Id"
+          },
+          "operational_needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operational Needs"
+          },
+          "essential_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Essential Requirements"
+          },
+          "key_preferences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Preferences"
+          },
+          "unmeasurable_indicators": {
+            "items": {
+              "$ref": "#/components/schemas/UnmeasurableIndicator"
+            },
+            "type": "array",
+            "title": "Unmeasurable Indicators"
+          },
+          "methodological_limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Methodological Limitations"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -1810,6 +2372,20 @@
             },
             "type": "array",
             "title": "Allowed Constraints"
+          },
+          "subtypes": {
+            "items": {
+              "$ref": "#/components/schemas/SubtypeView"
+            },
+            "type": "array",
+            "title": "Subtypes"
+          },
+          "questionnaire": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileQuestion"
+            },
+            "type": "array",
+            "title": "Questionnaire"
           }
         },
         "additionalProperties": false,
@@ -1824,6 +2400,61 @@
           "allowed_constraints"
         ],
         "title": "ProfileView"
+      },
+      "QuestionOptionEffect": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "weight_deltas": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]*$": {
+                "type": "number"
+              }
+            },
+            "type": "object",
+            "title": "Weight Deltas"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintInput"
+            },
+            "type": "array",
+            "title": "Constraints"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "QuestionOptionEffect"
       },
       "RegionCoverage": {
         "properties": {
@@ -2078,6 +2709,159 @@
         ],
         "title": "RegionResult"
       },
+      "RequirementParseRequest": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "RequirementParseRequest"
+      },
+      "RequirementProposal": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "deterministic_nlu",
+              "gemini_hybrid"
+            ],
+            "title": "Engine",
+            "default": "deterministic_nlu"
+          },
+          "recommended_profile_id": {
+            "type": "string",
+            "title": "Recommended Profile Id"
+          },
+          "recommended_profile_name": {
+            "type": "string",
+            "title": "Recommended Profile Name"
+          },
+          "recommended_subtype_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Subtype Id"
+          },
+          "recommended_subtype_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Subtype Name"
+          },
+          "detected_sector": {
+            "type": "string",
+            "title": "Detected Sector"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "detected_needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Needs"
+          },
+          "exclusions_applied": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclusions Applied"
+          },
+          "unmeasurable_notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmeasurable Notices"
+          },
+          "suggested_answers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Suggested Answers"
+          },
+          "suggested_weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Suggested Weights"
+          },
+          "suggested_constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintInput"
+            },
+            "type": "array",
+            "title": "Suggested Constraints"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativePreset"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommended_profile_id",
+          "recommended_profile_name",
+          "detected_sector",
+          "confidence",
+          "summary",
+          "detected_needs",
+          "suggested_answers",
+          "suggested_weights",
+          "suggested_constraints",
+          "warnings"
+        ],
+        "title": "RequirementProposal"
+      },
       "SnapshotSummary": {
         "properties": {
           "snapshot_id": {
@@ -2132,6 +2916,83 @@
           "region_count"
         ],
         "title": "SnapshotSummary"
+      },
+      "SubtypeView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "business_objective": {
+            "type": "string",
+            "title": "Business Objective"
+          },
+          "operational_needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operational Needs"
+          },
+          "essential_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Essential Requirements"
+          },
+          "key_preferences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Preferences"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionView"
+            },
+            "type": "array",
+            "title": "Criteria"
+          },
+          "allowed_constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintView"
+            },
+            "type": "array",
+            "title": "Allowed Constraints"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "business_objective",
+          "operational_needs",
+          "essential_requirements",
+          "key_preferences",
+          "criteria",
+          "allowed_constraints",
+          "warnings"
+        ],
+        "title": "SubtypeView"
       },
       "Territory": {
         "properties": {
@@ -2197,6 +3058,39 @@
           "region_count"
         ],
         "title": "TerritoryOption"
+      },
+      "UnmeasurableIndicator": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "why_relevant": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Why Relevant"
+          },
+          "why_unmeasurable": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Why Unmeasurable"
+          },
+          "recommended_verification": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Recommended Verification"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "why_relevant",
+          "why_unmeasurable",
+          "recommended_verification"
+        ],
+        "title": "UnmeasurableIndicator"
       }
     }
   }

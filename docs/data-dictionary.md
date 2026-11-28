@@ -8,7 +8,7 @@ El identificador territorial es el código oficial NUTS 2024 y el nivel de anál
 
 [Observation JSON Schema](../contracts/observation.schema.json) define el intercambio entre adquisición y snapshot. Una fila corresponde a `(region_id, metric_id)`. `value` contiene el valor en la unidad del registro y es nulo cuando el estado indica que la observación no está disponible. `spatial_coverage` es la fracción de superficie representada cuando aplica. `dataset_vintage` conserva el periodo de origen y `fetched_at` la fecha de adquisición. Cada fila identifica fuente, proveedor, licencia, método y marcas de calidad.
 
-[Registro de indicadores](../config/metrics.yaml) define rangos, unidades, método de agregación, límites fijos de utilidad, vigencia y proxies. [Mapping de Locatan](../config/mappings/locatan.yaml) registra qué claves están identificadas y la evidencia disponible. La cercanía a una subestación es un proxy para el acceso regional a infraestructura eléctrica. Verificar potencia disponible requiere evidencia del emplazamiento.
+[Registro de indicadores](../config/metrics.yaml) define rangos, unidades, método de agregación, límites fijos de utilidad, vigencia y proxies (incluyendo indicadores regionales de agua, temperatura e insolación marcados como `fixture_only` mientras no cuenten con serie real validada). [Mapping de Locatan](../config/mappings/locatan.yaml) registra qué claves están identificadas y la evidencia disponible. La cercanía a una subestación es un proxy para el acceso regional a infraestructura eléctrica. Verificar potencia eléctrica (`grid_demand_capacity_mw`), superficie continua (`parcel_area_ha`) o caudal diario (`water_demand_m3_day`) requiere evidencia directa del emplazamiento (`scope: site`).
 
 ## Snapshot
 

@@ -18,6 +18,7 @@ from app.application.live_analysis import LiveAnalysis
 from app.application.scenarios import Scenario, ScenarioStore
 from app.application.territories import SUPPORTED_COUNTRIES, TERRITORY_GROUPS
 from app.domain.models import (
+    ConstraintInput,
     MetricResult,
     NutsLevel,
     Observation,
@@ -26,7 +27,7 @@ from app.domain.models import (
     RegionDetail,
     RegionResult,
 )
-from app.domain.profiles import Registry
+from app.domain.profiles import Registry, ResolvedProfileConfig, resolve_profile
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
 from app.ports.snapshots import Snapshot, SnapshotRepository
 
@@ -170,9 +171,19 @@ class AnalysisService:
         return GeoCollection.model_validate(geometry)
 
     def coverage(
-        self, profile_id: str, countries: list[str], level: NutsLevel = 2, snapshot_id: str | None = None
+        self,
+        profile_id: str,
+        countries: list[str],
+        level: NutsLevel = 2,
+        snapshot_id: str | None = None,
+        subtype_id: str | None = None,
     ) -> Coverage:
-        profile = self.get_profile(profile_id)
+        base_profile = self.get_profile(profile_id)
+        try:
+            resolved = resolve_profile(base_profile, self.registry.metrics, subtype_id=subtype_id)
+        except ValueError as exc:
+            raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        profile = resolved.profile
         countries = validate_countries(countries)
         snapshot = self.snapshot(snapshot_id)
         defaults, covered, locatan = self._availability(snapshot, profile, level)
@@ -185,6 +196,7 @@ class AnalysisService:
             warnings.append(LOCATAN_WARNING)
         return Coverage(
             profile_id=profile_id,
+            subtype_id=subtype_id,
             countries=countries,
             level=level,
             region_count=len(items),
@@ -211,26 +223,46 @@ class AnalysisService:
             ],
         )
 
+    def _resolve_request(self, request: AnalysisRequest) -> tuple[ResolvedProfileConfig, list[ConstraintInput]]:
+        base_profile = self.get_profile(request.profile_id)
+        try:
+            resolved = resolve_profile(
+                base_profile,
+                self.registry.metrics,
+                subtype_id=request.subtype_id,
+                answers=request.answers,
+            )
+        except ValueError as exc:
+            raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        explicit_keys = {(rule.metric_id, rule.operator) for rule in request.constraints}
+        constraints = sorted(
+            [
+                *request.constraints,
+                *(rule for rule in resolved.derived_constraints if (rule.metric_id, rule.operator) not in explicit_keys),
+            ],
+            key=lambda rule: (rule.metric_id, rule.operator),
+        )
+        return resolved, constraints
+
     async def analyze_request(self, request: AnalysisRequest, *, analysis_id: str | None = None) -> Analysis:
         if self.live is None:
             return self.analyze(request)
-        profile = self.get_profile(request.profile_id)
+        resolved, constraints = self._resolve_request(request)
+        profile = resolved.profile
         countries = validate_countries(request.territory.countries)
-        if not profile.id.endswith("_locatan"):
-            raise UseCaseError(422, "INVALID_ANALYSIS", "Selecciona un perfil Locatan para el análisis en directo.")
         snapshot = self.snapshot(request.snapshot_id)
         weights = request.weights
         if weights is None:
-            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+            weights = resolved.weights
         try:
             # Validate all user inputs before sending requests upstream.
-            evaluate([], [], profile, self.registry.metrics, weights=weights, constraints=request.constraints)
+            evaluate([], [], profile, self.registry.metrics, weights=weights, constraints=constraints)
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
         if request.min_data_coverage < DEFAULT_MIN_COVERAGE:
             raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
         requested = {metric for metric, weight in weights.items() if weight > 0}
-        requested.update(rule.metric_id for rule in request.constraints)
+        requested.update(rule.metric_id for rule in constraints)
         # NUTS 3 is the source resolution for live data. NUTS 2 responses are
         # rolled up from their NUTS 3 children after scoring.
         nuts3_regions = [
@@ -257,13 +289,14 @@ class AnalysisService:
         live_observations: list[Observation] | None = None,
         analysis_id: str | None = None,
     ) -> Analysis:
-        profile = self.get_profile(request.profile_id)
+        resolved, constraints = self._resolve_request(request)
+        profile = resolved.profile
         countries = validate_countries(request.territory.countries)
         level = request.territory.level
         snapshot = self.snapshot(request.snapshot_id)
         pilot = profile.id.endswith("_locatan")
         real_pilot = pilot and snapshot.manifest.data_mode == "real"
-        if pilot and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
+        if (pilot or live_observations is not None) and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
             raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 45 %.")
         if live_observations is None:
             _, covered, locatan = self._availability(snapshot, profile, level)
@@ -271,10 +304,9 @@ class AnalysisService:
                 real_pilot and countries == ["ES"] and any(region.country_code == "ES" for region in snapshot.regions)
             ):
                 raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El territorio no tiene cobertura suficiente para este perfil.")
-        constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
         weights = request.weights
         if weights is None:
-            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+            weights = resolved.weights
         weights = dict(sorted(weights.items()))
         score_level: NutsLevel = 3 if live_observations is not None else level
         if live_observations is None and level == 2:
@@ -329,7 +361,7 @@ class AnalysisService:
             for item in details for metric in item.metrics
         ):
             raise UseCaseError(422, "INSUFFICIENT_DATA", "Los criterios elegidos carecen de datos válidos de Locatan.")
-        if pilot:
+        if pilot or live_observations is not None:
             details = _rank_details(details)
             child_details = _rank_details(child_details)
             subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
@@ -341,6 +373,7 @@ class AnalysisService:
             analysis_id=analysis_id or uuid4().hex,
             snapshot_id=snapshot.manifest.snapshot_id,
             profile_id=profile.id,
+            subtype_id=request.subtype_id,
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,

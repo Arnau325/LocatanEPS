@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.api.errors import ERROR_RESPONSES
+from app.application.advisor import parse_requirements
 from app.application.analysis import AnalysisService
 from app.application.contracts import (
     Analysis,
@@ -12,6 +13,8 @@ from app.application.contracts import (
     GeoCollection,
     Health,
     Identifier,
+    RequirementParseRequest,
+    RequirementProposal,
     SnapshotSummary,
     TerritoryOption,
 )
@@ -20,6 +23,7 @@ from app.domain.profiles import ProfileView, profile_view
 
 QueryCountries = Annotated[str, Query(max_length=80, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
 QueryLevel = Annotated[int, Query(ge=2, le=3)]
+QuerySubtype = Annotated[str | None, Query(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
 
 
 def router_for(service: AnalysisService) -> APIRouter:
@@ -56,8 +60,9 @@ def router_for(service: AnalysisService) -> APIRouter:
         country: QueryCountries,
         level: QueryLevel = 2,
         snapshot_id: Identifier | None = None,
+        subtype_id: QuerySubtype = None,
     ) -> Coverage:
-        return service.coverage(profile_id, country.split(","), level, snapshot_id)
+        return service.coverage(profile_id, country.split(","), level=level, snapshot_id=snapshot_id, subtype_id=subtype_id)
 
     @router.post(
         "/analyses",
@@ -74,6 +79,10 @@ def router_for(service: AnalysisService) -> APIRouter:
     @router.get("/analyses/{analysis_id}/regions/{region_id}", tags=["Análisis"])
     def detail(analysis_id: str, region_id: str) -> RegionDetail:
         return service.detail(analysis_id, region_id)
+
+    @router.post("/requirements/parse", tags=["Asesoramiento"])
+    def parse(request: RequirementParseRequest) -> RequirementProposal:
+        return parse_requirements(request.description, service.registry)
 
     @router.get("/snapshots/current", tags=["Sistema"])
     def snapshot() -> SnapshotSummary:

@@ -13,6 +13,8 @@ Nonnegative = Annotated[FiniteFloat, Field(ge=0, strict=True)]
 Fraction = Annotated[FiniteFloat, Field(ge=0, le=1, strict=True)]
 Operator = Literal["gte", "lte"]
 Scope = Literal["region", "site"]
+CriterionTier = Literal["primary", "secondary"]
+QuestionType = Literal["select", "number"]
 ObservationStatus = Literal[
     "ok",
     "absent",
@@ -91,6 +93,10 @@ class MetricDefinition(Model):
 class Criterion(Model):
     metric_id: MetricId
     weight: Nonnegative
+    tier: CriterionTier = "primary"
+    rationale: str | None = None
+    weight_justification: str | None = None
+    is_hypothesis: bool = False
 
 
 class ConstraintDefinition(Model):
@@ -98,6 +104,8 @@ class ConstraintDefinition(Model):
     operators: Annotated[list[Operator], Field(min_length=1, max_length=2)]
     scope: Scope
     verification: Literal["regional_indicator", "local_required"]
+    rationale: str | None = None
+    recommended_threshold: FiniteFloat | None = None
 
     @model_validator(mode="after")
     def validate_verification(self) -> "ConstraintDefinition":
@@ -107,18 +115,115 @@ class ConstraintDefinition(Model):
         return self
 
 
+class ConstraintInput(Model):
+    metric_id: MetricId
+    operator: Operator
+    value: Annotated[FiniteFloat, Field(strict=True)]
+    unit: NonEmpty
+
+
+class UnmeasurableIndicator(Model):
+    name: NonEmpty
+    why_relevant: NonEmpty
+    why_unmeasurable: NonEmpty
+    recommended_verification: NonEmpty
+
+
+class QuestionOptionEffect(Model):
+    id: MetricId
+    label: NonEmpty
+    description: str | None = None
+    weight_deltas: dict[MetricId, FiniteFloat] = Field(default_factory=dict)
+    constraints: list[ConstraintInput] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class NumberThresholdRule(Model):
+    min_value: FiniteFloat
+    weight_deltas: dict[MetricId, FiniteFloat] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ProfileQuestion(Model):
+    id: MetricId
+    prompt: NonEmpty
+    help_text: str | None = None
+    impact_explanation: NonEmpty
+    question_type: QuestionType
+    applies_to_subtypes: list[MetricId] = Field(default_factory=list)
+    # Para question_type == "select"
+    options: list[QuestionOptionEffect] = Field(default_factory=list)
+    default_option_id: MetricId | None = None
+    # Para question_type == "number"
+    target_constraint_metric: MetricId | None = None
+    target_operator: Operator | None = None
+    unit: str | None = None
+    min_value: FiniteFloat | None = None
+    max_value: FiniteFloat | None = None
+    placeholder: str | None = None
+    threshold_rules: list[NumberThresholdRule] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_question_shape(self) -> "ProfileQuestion":
+        if self.question_type == "select":
+            if len(self.options) < 2:
+                raise ValueError(f"La pregunta '{self.id}' de tipo select requiere al menos dos opciones.")
+            option_ids = [opt.id for opt in self.options]
+            if len(set(option_ids)) != len(option_ids):
+                raise ValueError(f"Opciones duplicadas en pregunta '{self.id}'.")
+            if self.default_option_id is not None and self.default_option_id not in option_ids:
+                raise ValueError(f"default_option_id inválido en pregunta '{self.id}'.")
+        else:
+            if self.target_constraint_metric is None or self.target_operator is None:
+                raise ValueError(
+                    f"La pregunta numérica '{self.id}' requiere target_constraint_metric y target_operator."
+                )
+        return self
+
+
+class ProfileSubtype(Model):
+    id: MetricId
+    name: NonEmpty
+    description: NonEmpty
+    business_objective: NonEmpty
+    operational_needs: list[str] = Field(default_factory=list)
+    essential_requirements: list[str] = Field(default_factory=list)
+    key_preferences: list[str] = Field(default_factory=list)
+    criteria: Annotated[list[Criterion], Field(min_length=1)]
+    allowed_constraints: list[ConstraintDefinition] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_subtype_criteria(self) -> "ProfileSubtype":
+        if not any(criterion.weight > 0 for criterion in self.criteria):
+            raise ValueError(f"El subtipo '{self.id}' debe tener algún criterio con peso positivo.")
+        for definitions in (self.criteria, self.allowed_constraints):
+            if len({definition.metric_id for definition in definitions}) != len(definitions):
+                raise ValueError(f"El subtipo '{self.id}' contiene criterios o requisitos duplicados.")
+        return self
+
+
 class ProfileMetadata(Model):
     id: MetricId
     sector: MetricId
     name: NonEmpty
     description: NonEmpty
     version: NonEmpty
+    business_objective: str | None = None
+    default_subtype_id: MetricId | None = None
+    operational_needs: list[str] = Field(default_factory=list)
+    essential_requirements: list[str] = Field(default_factory=list)
+    key_preferences: list[str] = Field(default_factory=list)
+    unmeasurable_indicators: list[UnmeasurableIndicator] = Field(default_factory=list)
+    methodological_limitations: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
 
 class Profile(ProfileMetadata):
     criteria: Annotated[list[Criterion], Field(min_length=1)]
     allowed_constraints: list[ConstraintDefinition] = Field(default_factory=list)
+    subtypes: list[ProfileSubtype] = Field(default_factory=list)
+    questionnaire: list[ProfileQuestion] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_criteria(self) -> "Profile":
@@ -127,14 +232,36 @@ class Profile(ProfileMetadata):
         for definitions in (self.criteria, self.allowed_constraints):
             if len({definition.metric_id for definition in definitions}) != len(definitions):
                 raise ValueError("El perfil contiene criterios o requisitos duplicados.")
+        subtype_ids = [item.id for item in self.subtypes]
+        if len(set(subtype_ids)) != len(subtype_ids):
+            raise ValueError("El perfil contiene subtipos duplicados.")
+        if self.default_subtype_id is not None and self.default_subtype_id not in subtype_ids:
+            raise ValueError("default_subtype_id no corresponde a ningún subtipo del perfil.")
+        question_ids = [item.id for item in self.questionnaire]
+        if len(set(question_ids)) != len(question_ids):
+            raise ValueError("El cuestionario contiene preguntas duplicadas.")
+        for question in self.questionnaire:
+            unknown_subtypes = set(question.applies_to_subtypes) - set(subtype_ids)
+            if unknown_subtypes:
+                raise ValueError(
+                    f"La pregunta '{question.id}' referencia subtipos inexistentes: {sorted(unknown_subtypes)}"
+                )
         return self
 
 
 class CriterionView(Criterion):
     label: str
     description: str
+    category: str
     unit: str
     direction: Literal["maximize", "minimize"]
+    valid_min: float
+    valid_max: float
+    utility_type: Literal["linear"]
+    utility_min: float
+    utility_max: float
+    aggregation: str
+    availability: Literal["fixture_only", "unmapped", "validated"]
     proxy: str | None
 
 
@@ -147,18 +274,28 @@ class ConstraintView(Model):
     scope: Scope
     valid_min: float
     valid_max: float
+    rationale: str | None = None
+    recommended_threshold: float | None = None
+
+
+class SubtypeView(Model):
+    id: str
+    name: str
+    description: str
+    business_objective: str
+    operational_needs: list[str]
+    essential_requirements: list[str]
+    key_preferences: list[str]
+    criteria: list[CriterionView]
+    allowed_constraints: list[ConstraintView]
+    warnings: list[str]
 
 
 class ProfileView(ProfileMetadata):
     criteria: list[CriterionView]
     allowed_constraints: list[ConstraintView]
-
-
-class ConstraintInput(Model):
-    metric_id: MetricId
-    operator: Operator
-    value: Annotated[FiniteFloat, Field(strict=True)]
-    unit: NonEmpty
+    subtypes: list[SubtypeView] = Field(default_factory=list)
+    questionnaire: list[ProfileQuestion] = Field(default_factory=list)
 
 
 class ObservationEvidence(Model):
