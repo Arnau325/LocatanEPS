@@ -137,15 +137,19 @@ async def discover(
     public_keys = catalog_keys(public)
     fields: dict[str, Any] = {"fetch_public": public["fields"]}
     sets = None
+    collections = public.get("collections")
     if client.key:
         for operation in ("fetch", "search", "enrich"):
             fields[operation] = await client.catalog_fields(operation)
         sets = await client.proximity_sets()
+        collections = await client.catalog_collections()
     directory.mkdir(parents=True, exist_ok=True)
     write_json(directory / "public-fields.json", public)
     write_json(directory / "coverage.json", coverage)
     if sets is not None:
         write_json(directory / "proximity-sets.json", sets)
+    if collections is not None:
+        write_json(directory / "collections.json", collections)
     with (directory / "field_inventory.csv").open(
         "w", encoding="utf-8", newline=""
     ) as file:

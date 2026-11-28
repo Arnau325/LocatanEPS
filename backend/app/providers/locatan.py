@@ -169,7 +169,29 @@ class LocatanClient:
         return await self._request("GET", "/docs/openapi.json")
 
     async def public_fields(self) -> dict[str, Any]:
-        return await self._request("GET", "/v1/catalog", params={"kind": "fields"})
+        params: dict[str, Any] = {"kind": "fields", "limit": 200}
+        result: dict[str, Any] | None = None
+        fields: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for _ in range(25):
+            page = await self._request("GET", "/v1/catalog", params=params)
+            if self.dry_run:
+                return page
+            if not isinstance(page.get("fields"), list):
+                raise LocatanError("El catálogo público no devolvió campos compatibles.")
+            if result is None:
+                result = dict(page)
+            fields.extend(item for item in page["fields"] if isinstance(item, dict))
+            cursor = page.get("next_cursor")
+            if cursor is None:
+                result["fields"] = fields
+                result["next_cursor"] = None
+                return result
+            if not isinstance(cursor, str) or cursor in seen:
+                raise LocatanError("Locatan devolvió un cursor de catálogo público inválido o repetido.")
+            seen.add(cursor)
+            params["cursor"] = cursor
+        raise LocatanError("Se alcanzó el límite local de páginas del catálogo público.")
 
     async def coverage(self, country: str) -> dict[str, Any]:
         return await self._request("GET", "/v1/coverage/country", params={"country": country})
@@ -201,6 +223,11 @@ class LocatanClient:
     async def proximity_sets(self) -> dict[str, Any]:
         return await self._request(
             "GET", "/v1/catalog", authenticated=True, params={"kind": "sets"}
+        )
+
+    async def catalog_collections(self) -> dict[str, Any]:
+        return await self._request(
+            "GET", "/v1/catalog", authenticated=True, params={"kind": "collections"}
         )
 
     async def fetch(self, lat: float, lng: float, fields: list[str]) -> dict[str, Any]:
