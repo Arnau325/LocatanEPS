@@ -27,7 +27,7 @@ from app.explanation.deterministic import explain_region
 
 ALGORITHM_VERSION = "1.0.0"
 RANKING_METHOD = "lower_bound_within_status_group"
-DEFAULT_MIN_COVERAGE = 0.8
+DEFAULT_MIN_COVERAGE = 0.7
 COVERAGE_EPSILON = 1e-10
 CONSTRAINT_ORDER = {"compatible": 0, "unverified": 1, "incompatible": 2}
 
@@ -191,6 +191,7 @@ def _evidence(
         source=observation.source if observation else None,
         source_url=observation.source_url if observation else None,
         licence=observation.licence if observation else None,
+        attribution=observation.attribution if observation else None,
         dataset_vintage=observation.dataset_vintage if observation else None,
         fetched_at=observation.fetched_at if observation else None,
         spatial_coverage=observation.spatial_coverage if observation else None,

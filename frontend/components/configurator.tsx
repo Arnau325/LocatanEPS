@@ -40,6 +40,8 @@ type Props = {
   values: Draft;
   coverage?: Coverage;
   coverageLoading: boolean;
+  canAnalyze: boolean;
+  live: boolean;
   busy: boolean;
   hasAnalysis: boolean;
   pickProfile: (profile: Profile) => void;
@@ -52,7 +54,7 @@ type Props = {
 const sectorNames: Record<string, string> = { industrial: 'Industrial', tourism: 'Turismo' };
 
 export function Configurator({
-  profiles, profile, territory, territories, weights, values, coverage, coverageLoading, busy, hasAnalysis,
+  profiles, profile, territory, territories, weights, values, coverage, coverageLoading, canAnalyze, live, busy, hasAnalysis,
   pickProfile, pickTerritory, updateWeights, updateValues, run,
 }: Props) {
   const sectors = [...new Set(profiles.map((item) => item.sector))];
@@ -77,13 +79,13 @@ export function Configurator({
         <p className="muted profile-description">{profile.description}</p>
         <label>Territorio<select value={territory?.id ?? ''} onChange={(event) => pickTerritory(event.target.value)}>
           {!territory && <option value="">Sin territorio disponible</option>}
-          {territories.map((option) => <option key={option.id} value={option.id} disabled={!option.enabled}>
+          {territories.map((option) => <option key={option.id} value={option.id} disabled={!option.enabled && option.id !== 'ES'}>
             {option.name}{option.enabled ? '' : ' · sin cobertura'}
           </option>)}
         </select></label>
         <div className="coverage-status" aria-live="polite">
-          <i />{coverageLoading ? 'Consultando cobertura…' : coverage
-            ? `${coverage.eligible_regions} de ${coverage.region_count} regiones evaluables · ${percent(coverage.mean_coverage)} de cobertura media`
+          <i />{live ? 'La cobertura se comprobará con Locatan al ejecutar el análisis.' : coverageLoading ? 'Consultando cobertura…' : coverage
+            ? `${coverage.eligible_regions} de ${coverage.region_count} regiones evaluables · ${percent(coverage.mean_coverage)} de cobertura media con los pesos del perfil`
             : 'Cobertura sin confirmar'}
         </div>
         {coverage?.warnings.length ? <ul className="muted inline-warnings">{coverage.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
@@ -115,8 +117,8 @@ export function Configurator({
         <ul>{profile.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
       </details> : null}
 
-      <button className="primary-button" type="submit" disabled={busy || coverageLoading || !coverage?.enabled || total === 0}>
-        {busy ? 'Calculando…' : hasAnalysis ? 'Recalcular análisis' : 'Ejecutar análisis'} <ArrowRight size={17} />
+      <button className="primary-button" type="submit" disabled={busy || coverageLoading || !canAnalyze || total === 0}>
+        {busy ? (live ? 'Consultando Locatan…' : 'Calculando…') : hasAnalysis ? 'Recalcular análisis' : 'Ejecutar análisis'} <ArrowRight size={17} />
       </button>
     </form>
   );

@@ -7,6 +7,8 @@ import hashlib
 import json
 import logging
 import os
+from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -22,8 +24,17 @@ from app.etl.collect import (
     pilot,
     read_fetch,
 )
+from app.etl.locatan_pilot import (
+    BATCH_SIZE,
+    MAX_POINTS,
+    PILOT_PROFILES,
+    aggregate_metric,
+    fetch_points,
+    pilot_coverage,
+)
 from app.etl.snapshot import build_snapshot
 from app.geo.nuts import (
+    GEOGRAPHY_SOURCE,
     GISCO_TERMS,
     GISCO_URL,
     download_gisco,
@@ -68,6 +79,8 @@ def options() -> argparse.ArgumentParser:
         help="Consultar elevación y distancias a aeropuertos/subestaciones en Barcelona.",
     )
     collect.add_argument("--dry-run", action="store_true")
+    collect.add_argument("--country", choices=["ES"], help="Recopilar datos de los pilotos NUTS 2.")
+    collect.add_argument("--profile", choices=PILOT_PROFILES, help="Limitar la recogida a un piloto.")
     collect.add_argument(
         "--proximity",
         action="store_true",
@@ -79,7 +92,7 @@ def options() -> argparse.ArgumentParser:
         default=[],
         help="Código NUTS 2 español del piloto regional.",
     )
-    collect.add_argument("--step-km", type=float, default=100)
+    collect.add_argument("--step-km", type=float)
     collect.add_argument(
         "--metric",
         action="append",
@@ -88,12 +101,6 @@ def options() -> argparse.ArgumentParser:
     )
     collect.add_argument(
         "--output", type=Path, help="Destino de observaciones regionales derivadas."
-    )
-    collect.add_argument(
-        "--allow-licence",
-        action="append",
-        default=[],
-        help="Identificador exacto autorizado, repetible. Usar tras comprobar sus condiciones.",
     )
     snapshot = commands.add_parser(
         "snapshot", help="Construir un snapshot Parquet y validar su cobertura."
@@ -114,6 +121,7 @@ def options() -> argparse.ArgumentParser:
         action="store_true",
         help="Actualizar el puntero activo tras validación.",
     )
+    snapshot.add_argument("--diagnostic", action="store_true", help="Activar la primera cobertura real sin ranking.")
     return parser
 
 
@@ -229,7 +237,7 @@ async def collect_regions(
             "El piloto regional requiere que todos los códigos pertenezcan a España."
         )
     plan = {
-        region: sample_region(polygon, args.step_km)
+        region: sample_region(polygon, args.step_km if args.step_km is not None else 100)
         for region, polygon in selected.items()
     }
     count = sum(map(len, plan.values()))
@@ -251,10 +259,8 @@ async def collect_regions(
     }
     if client.dry_run:
         return {"dry_run": True, **summary}
-    if not args.output or not args.allow_licence:
-        raise ValueError(
-            "Confirma una licencia autorizada con --allow-licence e indica --output."
-        )
+    if not args.output:
+        raise ValueError("Indica --output para guardar las observaciones recopiladas.")
     if args.output.exists():
         raise ValueError(
             "El archivo de salida ya existe. Indica otro destino para el piloto."
@@ -291,7 +297,6 @@ async def collect_regions(
                     metric_id,
                     entry,
                     tuple(zip(samples, readings, strict=True)),
-                    set(args.allow_licence),
                 )
             )
 
@@ -310,6 +315,105 @@ async def collect_regions(
             for row in observations
         ],
     }
+
+
+async def collect_country(
+    client: LocatanClient, data_dir: Path, args: argparse.Namespace, mapping: dict[str, PointMapping]
+) -> dict[str, Any]:
+    if args.proximity:
+        raise ValueError("La recogida por país selecciona los indicadores de proximidad mediante --metric.")
+    registry = load_registry(CONFIG)
+    profiles = (args.profile,) if args.profile else PILOT_PROFILES
+    metric_ids = sorted({
+        criterion.metric_id for profile in profiles for criterion in registry.profiles[profile].criteria
+    })
+    if args.metric:
+        if not set(args.metric).issubset(metric_ids):
+            raise ValueError("Selecciona indicadores que formen parte de los perfiles elegidos.")
+        metric_ids = sorted(set(args.metric))
+    fields = list(dict.fromkeys(mapping[metric].field for metric in metric_ids))
+    geography = data_dir / "geography"
+    regions = tuple(
+        Region.model_validate(item) for item in read_json(geography / "regions.json")
+        if item["country_code"] == args.country and (not args.region or item["id"] in args.region)
+    )
+    if not regions or (args.region and {r.id for r in regions} != set(args.region)):
+        raise ValueError("Indica regiones NUTS 2 españolas disponibles en la geografía preparada.")
+    sampling = read_json(geography / "sampling.geojson")
+    if sampling.get("geography_source") != GEOGRAPHY_SOURCE:
+        raise ValueError("Prepara primero la geografía oficial NUTS 2 con make geography.")
+    polygons = {
+        item["properties"]["region_id"]: item["geometry"]
+        for item in sampling["features"]
+    }
+    step = args.step_km if args.step_km is not None else 25
+    by_region = {
+        region.id: sample_region(polygons[region.id], step) if region.id in polygons else []
+        for region in regions
+    }
+    samples = [sample for points in by_region.values() for sample in points]
+    points_by_location = {(sample.latitude, sample.longitude): sample for sample in samples}
+    count = len(points_by_location)
+    if count > MAX_POINTS:
+        raise ValueError(f"El plan supera {MAX_POINTS} puntos ({count}). Aumenta --step-km.")
+    summary = {
+        "country": args.country, "profiles": profiles, "metric_ids": metric_ids, "fields": fields,
+        "step_km": step, "point_requests": count, "batches": (count + BATCH_SIZE - 1) // BATCH_SIZE,
+        "regions": {region: len(points) for region, points in by_region.items()}, "cost_cap_eur_cents": 0,
+    }
+    if client.dry_run:
+        return {"dry_run": True, **summary}
+    if not args.output:
+        raise ValueError("Indica --output para guardar las observaciones y su informe de cobertura.")
+    report_path = args.output.with_name(args.output.name + ".coverage.json")
+    if args.output.exists() or report_path.exists():
+        raise ValueError("El destino de la recogida ya existe. Indica otro --output.")
+    responses = dict(zip(
+        points_by_location, await fetch_points(client, list(points_by_location.values()), fields), strict=True,
+    ))
+    as_of = datetime.now(UTC).date()
+    observations = []
+    quality = {}
+    for region, points in by_region.items():
+        local_responses = [responses[point.latitude, point.longitude] for point in points]
+        quality[region] = {}
+        for metric_id in metric_ids:
+            entry = mapping[metric_id]
+            row, reasons = aggregate_metric(
+                region, points, local_responses, entry, registry.metrics[metric_id],
+                as_of,
+            )
+            observations.append(row)
+            sources: Counter[tuple[str, str, str, str]] = Counter()
+            for response in local_responses:
+                fields_at_point = response.get("fields") if response else None
+                field = fields_at_point.get(entry.field) if isinstance(fields_at_point, dict) else None
+                if isinstance(field, dict) and field.get("status") == "ok":
+                    metadata = tuple(
+                        field[key] if isinstance(field.get(key), str) else ""
+                        for key in ("source", "source_url", "licence", "dataset_vintage")
+                    )
+                    sources[metadata] += 1
+            quality[region][metric_id] = {
+                "status": row.status, "spatial_coverage": row.spatial_coverage, "points": reasons,
+                "sources": [
+                    {"source": source, "source_url": url, "licence": licence, "dataset_vintage": vintage, "points": count}
+                    for (source, url, licence, vintage), count in sorted(sources.items())
+                ],
+            }
+    report = {**summary, "quality": quality, "coverage": pilot_coverage(registry, regions, observations, profiles, as_of)}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.output.parent) as staging:
+        temporary = Path(staging)
+        write_json(temporary / "observations", [row.model_dump(mode="json") for row in observations])
+        write_json(temporary / "report", report)
+        os.link(temporary / "report", report_path)
+        try:
+            os.link(temporary / "observations", args.output)
+        except OSError:
+            report_path.unlink()
+            raise
+    return {**summary, "output": str(args.output), "coverage_report": str(report_path)}
 
 
 def snapshot(data_dir: Path, args: argparse.Namespace) -> dict[str, Any]:
@@ -359,6 +463,8 @@ def snapshot(data_dir: Path, args: argparse.Namespace) -> dict[str, Any]:
             for item in geometry["features"]
             if item["properties"]["country_code"] in countries
         ]
+    if args.diagnostic and (args.mode != "real" or not args.publish):
+        raise ValueError("--diagnostic requiere --mode real y --publish.")
     manifest = build_snapshot(
         data_dir=data_dir,
         geometry=geometry,
@@ -367,8 +473,11 @@ def snapshot(data_dir: Path, args: argparse.Namespace) -> dict[str, Any]:
         registry=registry,
         mode=args.mode,
         publish=args.publish,
+        diagnostic=args.diagnostic,
     )
-    return {**manifest.model_dump(mode="json"), "published": args.publish}
+    pointer = data_dir / ("current.json" if args.mode == "real" else "fixture-current.json")
+    active = pointer.is_file() and read_json(pointer).get("snapshot_id") == manifest.snapshot_id
+    return {**manifest.model_dump(mode="json"), "published": args.publish and active}
 
 
 async def run_command(args: argparse.Namespace, data_dir: Path) -> dict[str, Any]:
@@ -403,9 +512,13 @@ async def run_command(args: argparse.Namespace, data_dir: Path) -> dict[str, Any
                 client, data_dir.parent / "raw" / "locatan-catalogue", countries
             )
         mapping = load_point_mapping(CONFIG / "mappings" / "locatan.yaml")
+        if args.country:
+            return await collect_country(client, data_dir, args, mapping)
+        if args.profile:
+            raise ValueError("--profile requiere --country ES.")
         if args.region:
             return await collect_regions(client, data_dir, args, mapping)
-        if args.metric or args.output or args.allow_licence:
+        if args.metric or args.output:
             raise ValueError(
                 "Usa --region para seleccionar indicadores o guardar agregaciones autorizadas."
             )

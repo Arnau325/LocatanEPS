@@ -5,6 +5,7 @@ export type Profile = Schemas["ProfileView"];
 export type Analysis = Schemas['Analysis'];
 export type AnalysisRequest = Schemas['AnalysisRequest'];
 export type Coverage = Schemas['Coverage'];
+export type RegionCoverage = Schemas['RegionCoverage'];
 export type Territory = Schemas['TerritoryOption'];
 export type Snapshot = Schemas['SnapshotSummary'];
 export type Geography = Schemas['GeoCollection'];
@@ -26,8 +27,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   profiles: (signal: AbortSignal) => request<Profile[]>('/profiles', { signal }),
-  territories: (signal: AbortSignal) => request<Territory[]>('/territories', { signal }),
-  geography: (signal: AbortSignal) => request<Geography>('/regions?level=2', { signal }),
+  territories: (signal: AbortSignal, snapshotId: string) =>
+    request<Territory[]>(`/territories?snapshot_id=${encodeURIComponent(snapshotId)}`, { signal }),
+  geography: (signal: AbortSignal, snapshotId: string) =>
+    request<Geography>(`/regions?level=2&snapshot_id=${encodeURIComponent(snapshotId)}`, { signal }),
   snapshot: async (signal: AbortSignal) => {
     const snapshot = await request<Snapshot>('/snapshots/current', { signal });
     if (fixtureOnly && snapshot.data_mode !== 'fixture') {
@@ -35,9 +38,12 @@ export const api = {
     }
     return snapshot;
   },
-  coverage: (profile: string, countries: string[], signal: AbortSignal) => {
-    const params = new URLSearchParams({ profile_id: profile, country: countries.join(',') });
-    return request<Coverage>(`/coverage?${params}`, { signal });
+  coverage: async (profile: string, countries: string[], snapshotId: string, signal: AbortSignal): Promise<Coverage> => {
+    const params = new URLSearchParams({ profile_id: profile, country: countries.join(','), snapshot_id: snapshotId });
+    const coverage = await request<Omit<Coverage, 'regions' | 'snapshot_id'> & Partial<Pick<Coverage, 'regions' | 'snapshot_id'>>>(
+      `/coverage?${params}`, { signal },
+    );
+    return { ...coverage, regions: coverage.regions ?? [], snapshot_id: coverage.snapshot_id ?? snapshotId };
   },
   analyze: (payload: AnalysisRequest, signal: AbortSignal) =>
     request<Analysis>('/analyses', {

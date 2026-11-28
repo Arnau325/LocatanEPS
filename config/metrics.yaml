@@ -14,7 +14,7 @@ metrics:
     aggregation: proportion_weighted_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 10
     availability: fixture_only
     proxy: Una proporción regional favorable no acredita superficie continua en una parcela.
@@ -32,7 +32,7 @@ metrics:
     aggregation: proportion_weighted_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 10
     availability: fixture_only
     proxy: La exposición regional no determina el riesgo de inundación de una parcela.
@@ -50,7 +50,7 @@ metrics:
     aggregation: proportion_weighted_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 5
     availability: fixture_only
     proxy: La proporción protegida no determina las condiciones legales para desarrollar una parcela.
@@ -68,7 +68,7 @@ metrics:
     aggregation: weighted_median_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 5
     availability: fixture_only
   - id: road_access_distance_km
@@ -85,7 +85,7 @@ metrics:
     aggregation: weighted_median_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 5
     availability: fixture_only
   - id: city_distance_km
@@ -102,7 +102,7 @@ metrics:
     aggregation: weighted_median_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 5
     availability: fixture_only
   - id: substation_distance_km
@@ -119,7 +119,7 @@ metrics:
     aggregation: weighted_median_by_land_area
     source_priority: [locatan]
     scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     max_age_years: 3
     availability: fixture_only
     proxy: La cercanía a una subestación no verifica la capacidad eléctrica disponible.

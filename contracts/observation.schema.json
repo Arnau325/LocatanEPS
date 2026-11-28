@@ -75,6 +75,18 @@
       "default": null,
       "title": "Licence"
     },
+    "attribution": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Attribution"
+    },
     "dataset_vintage": {
       "anyOf": [
         {

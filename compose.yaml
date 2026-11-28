@@ -6,6 +6,9 @@ services:
     environment:
       DATA_MODE: ${DATA_MODE:-fixture}
       DATA_DIR: /snapshots
+      LOCATAN_API_KEY: ${LOCATAN_API_KEY:-}
+      LOCATAN_API_BASE: ${LOCATAN_API_BASE:-https://www.locatan.com}
+      LOCATAN_MAX_CONCURRENCY: ${LOCATAN_MAX_CONCURRENCY:-3}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
     volumes:
       - ${DATA_DIR:-./data/snapshots}:/snapshots:ro

@@ -38,6 +38,19 @@ El proceso local lee la clave automáticamente. `discover` inspecciona el catál
 
 ## Snapshots
 
+Para consultar Locatan al ejecutar cada análisis, configura `DATA_MODE=live` y `LOCATAN_API_KEY` en el `.env` de la raíz, prepara la geografía oficial con `make geography` y arranca `make dev`. Cada solicitud selecciona los campos según los criterios con peso positivo y los requisitos introducidos. Usa una cuadrícula regional de 100 km y conserva las observaciones en memoria para ese resultado. Si la API tarda más de 75 segundos, el análisis usa los lotes completados y marca las zonas afectadas como insuficientes cuando no alcanzan los umbrales.
+
+El modo `live` usa la geografía preparada sin requerir un snapshot de observaciones. El modo `real` conserva el flujo de análisis sobre snapshots publicados y `make demo` usa datos simulados.
+
+Los pilotos Locatan comparan regiones NUTS 2 de España para fábricas, centros de datos y parques de atracciones. Con la geografía oficial ya preparada (`make geography`), puedes previsualizar la recogida nacional o consultar primero Cataluña:
+
+```bash
+make collect ARGS="--country ES --dry-run"
+make collect ARGS="--country ES --region ES51 --step-km 100 --output data/staging/cataluna.json"
+```
+
+Cada ejecución genera un archivo de observaciones y otro con el sufijo `.coverage.json`. El informe indica qué fuentes y licencias devolvió Locatan y por qué faltan datos. El inventario conserva las licencias y atribuciones proporcionadas por Locatan. `--profile` permite acotar la recogida a `factory_locatan`, `data_center_locatan` o `theme_park_locatan`. Para la actualización nacional, usa `--country ES --output data/staging/observations.json`.
+
 `make snapshot` verifica y genera un artefacto Parquet de demostración. Para modo real se necesitan observaciones con permiso de persistencia, una geometría oficial y un snapshot que supere los controles de calidad y cobertura del contrato de datos.
 
 ```bash
@@ -45,6 +58,8 @@ make snapshot ARGS="--mode real --observations data/staging/observations.json --
 ```
 
 Una vez publicado el snapshot real, ajusta `DATA_MODE=real` en `.env`, deja `NEXT_PUBLIC_USE_MOCKS=false` y ejecuta `make dev` de nuevo. El comando de piloto no crea por sí solo un snapshot apto para puntuar.
+
+Si ningún perfil reúne datos suficientes, el comando guarda el informe del intento y conserva el snapshot activo. Para una primera carga puedes añadir `--diagnostic` a la publicación real y abrir el mapa con las carencias de cada región.
 
 ## Pruebas y contratos
 

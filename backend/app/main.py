@@ -13,6 +13,7 @@ from app.api.middleware import RequestLimits
 from app.api.routes import router_for
 from app.application.analysis import AnalysisService
 from app.application.errors import UseCaseError
+from app.application.live_analysis import LiveAnalysis
 from app.domain.profiles import load_registry
 from app.infrastructure.repositories import FixtureRepository, ParquetRepository
 from app.ports.snapshots import SnapshotRepository, SnapshotUnavailable
@@ -40,7 +41,7 @@ def allowed_origins() -> list[str]:
 
 def create_app(
     *,
-    data_mode: Literal["fixture", "real"] | None = None,
+    data_mode: Literal["fixture", "real", "live"] | None = None,
     data_dir: Path | None = None,
     config_dir: Path | None = None,
 ) -> FastAPI:
@@ -50,12 +51,16 @@ def create_app(
     geography_path = data_dir / "geography" / "geometry.geojson"
     registry = load_registry(config_dir)
     repository: SnapshotRepository
+    live = None
     if mode == "fixture":
         repository = FixtureRepository(PROJECT_DIR / "contracts/fixtures", geography_path, registry.version)
     elif mode == "real":
         repository = ParquetRepository(data_dir, geography_path, registry.version)
+    elif mode == "live":
+        live = LiveAnalysis(geography_path.parent, registry, config_dir, PROJECT_DIR / ".env")
+        repository = live
     else:
-        raise ValueError("DATA_MODE debe ser fixture o real.")
+        raise ValueError("DATA_MODE debe ser fixture, real o live.")
 
     app = FastAPI(title="SiteOptima", version="1.0.0")
     app.add_exception_handler(UseCaseError, errors.use_case_error)
@@ -70,7 +75,7 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
-    app.include_router(router_for(AnalysisService(registry, repository)))
+    app.include_router(router_for(AnalysisService(registry, repository, live=live)))
     return app
 
 

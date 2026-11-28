@@ -24,6 +24,10 @@ MAX_RETRY_DELAY = 15.0
 class LocatanError(RuntimeError):
     """An API error whose text is safe to show in the local CLI."""
 
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 def retry_delay(response: httpx.Response, attempt: int) -> float:
     retry_after = response.headers.get("Retry-After")
@@ -95,6 +99,7 @@ class LocatanClient:
         params: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
         cost: int = 0,
+        timeout: httpx.Timeout | None = None,
     ) -> dict[str, Any]:
         if self.dry_run:
             return {"dry_run": True, "method": method, "path": path, "cost_cap_eur_cents": cost}
@@ -118,6 +123,7 @@ class LocatanClient:
                         params=params,
                         json=body,
                         headers=headers,
+                        timeout=timeout if timeout is not None else self.http.timeout,
                     )
             except httpx.TransportError:
                 log.warning("Locatan %s %s fallo de red intento=%d", method, path, attempt + 1)
@@ -162,7 +168,7 @@ class LocatanClient:
                     " Un 404 indica que Locatan no encuentra esta ruta. La clave no suele "
                     "resolverlo. Comprueba el estado del endpoint con Locatan."
                 )
-            raise LocatanError(message)
+            raise LocatanError(message, status_code=response.status_code)
         raise RuntimeError("Se agotaron los reintentos de Locatan.")
 
     async def openapi(self) -> dict[str, Any]:
@@ -236,6 +242,15 @@ class LocatanClient:
             "/v1/fetch",
             authenticated=True,
             body={"lat": lat, "lng": lng, "fields": fields},
+        )
+
+    async def fetch_batch(
+        self, locations: list[dict[str, float]], fields: list[str]
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST", "/v1/fetch/batch", authenticated=True,
+            body={"locations": locations, "fields": fields},
+            timeout=httpx.Timeout(60, connect=5),
         )
 
     async def lookup_areas(self, country: str, query: str) -> dict[str, Any]:

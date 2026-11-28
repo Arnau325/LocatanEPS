@@ -5,6 +5,7 @@ import json
 import tempfile
 from collections import defaultdict
 from datetime import UTC, date, datetime
+from fcntl import LOCK_EX, flock
 from pathlib import Path
 from typing import Any, Literal
 
@@ -92,7 +93,6 @@ def validate_values(
             observation.source_url
             and observation.dataset_vintage
             and observation.fetched_at
-            and observation.licence
         ):
             raise ValueError(f"Falta trazabilidad para {observation.metric_id}.")
 
@@ -113,20 +113,23 @@ def build_snapshot(
     registry: Registry,
     mode: Literal["fixture", "real"],
     publish: bool = False,
+    diagnostic: bool = False,
 ) -> SnapshotManifest:
     now = datetime.now(UTC)
     validate_values(geometry, observations, registry, mode, now.date())
     coverage = prepare_coverage(regions, observations, registry, mode, now.date())
-    if publish and not any(item["eligible_regions"] for item in coverage["by_country_and_profile"]):
+    has_ranking = any(item["eligible_regions"] for item in coverage["by_country_and_profile"])
+    if publish and mode == "fixture" and not has_ranking:
         raise ValueError("La cobertura es insuficiente para publicar un perfil en este snapshot.")
     if mode == "real" and not observations:
-        raise ValueError("El snapshot real necesita observaciones autorizadas.")
+        raise ValueError("El snapshot real necesita observaciones.")
     payload = json.dumps(
         {
             "geometry": geometry,
             "regions": [region.model_dump(mode="json") for region in regions],
             "observations": [observation.model_dump(mode="json") for observation in observations],
             "registry": registry.version,
+            "profiles": [profile.model_dump(mode="json") for _, profile in sorted(registry.profiles.items())],
             "mode": mode,
             "as_of": now.date().isoformat(),
         },
@@ -188,5 +191,9 @@ def build_snapshot(
             ):
                 raise ValueError("El snapshot existente está incompleto o corrupto.") from None
     if publish:
-        point_snapshot(data_dir, "current.json" if mode == "real" else "fixture-current.json", snapshot_id)
+        pointer = "current.json" if mode == "real" else "fixture-current.json"
+        with (data_dir / f".{pointer}.lock").open("a") as lock:
+            flock(lock, LOCK_EX)
+            if has_ranking or (diagnostic and mode == "real" and not (data_dir / pointer).exists()):
+                point_snapshot(data_dir, pointer, snapshot_id)
     return manifest

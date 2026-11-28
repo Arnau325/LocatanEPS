@@ -48,6 +48,7 @@ class FetchReading:
     licence: str | None
     dataset_vintage: str | None
     fetched_at: datetime | None
+    attribution: str | None = None
 
 
 def optional_string(value: Any) -> str | None:
@@ -92,6 +93,7 @@ def read_measurement(data: Any, fetched: Any, unit: str) -> FetchReading:
         licence=optional_string(data.get("licence")),
         dataset_vintage=optional_string(data.get("dataset_vintage")),
         fetched_at=timestamp,
+        attribution=optional_string(data.get("attribution")),
     )
 
 
@@ -163,32 +165,10 @@ async def pilot(
             raise LocatanError("Proximity devolvió una respuesta incompatible.")
         match = matches[0] if matches and isinstance(matches[0], dict) else None
         if match is not None:
-            reading = read_measurement(
-                {
-                    "status": match.get("status", "ok"),
-                    "value": (
-                        match.get("distance_m", {}).get("value")
-                        if isinstance(match.get("distance_m"), dict)
-                        else match.get("distance_m")
-                    ),
-                    "status": (
-                        match.get("distance_m", {}).get("status", match.get("status", "ok"))
-                        if isinstance(match.get("distance_m"), dict)
-                        else match.get("status", "ok")
-                    ),
-                    "unit": (
-                        match.get("distance_m", {}).get("unit", "m")
-                        if isinstance(match.get("distance_m"), dict)
-                        else match.get("unit", "m")
-                    ),
-                    "source": match.get("source"),
-                    "source_url": match.get("source_url"),
-                    "licence": match.get("licence"),
-                    "dataset_vintage": match.get("dataset_vintage"),
-                },
-                nearby.get("fetched_at"),
-                "m",
-            )
+            distance = match.get("distance_m")
+            if not isinstance(distance, dict):
+                distance = {**match, "value": distance, "status": match.get("status", "ok"), "unit": match.get("unit", "m")}
+            reading = read_measurement(distance, nearby.get("fetched_at"), "m")
             measurement = reading_summary(reading)
             measurement["value"] = reading.value / 1000 if reading.value is not None else None
             measurement["unit"] = "km"
@@ -217,20 +197,17 @@ def aggregate_points(
     metric_id: str,
     mapping: PointMapping,
     samples: Sequence[tuple[Sample, FetchReading]],
-    permitted_licences: set[str],
 ) -> Observation:
     total = fsum(sample.area_km2 for sample, _ in samples)
     if total <= 0:
         raise ValueError("No hay muestras de superficie terrestre.")
     for _, reading in samples:
         if reading.status == "ok" and (
-            not reading.licence
-            or reading.licence not in permitted_licences
-            or not reading.source
+            not reading.source
             or not reading.source_url
             or not reading.dataset_vintage
         ):
-            raise LocatanError("Un dato del piloto carece de una fuente trazable o una licencia autorizada.")
+            raise LocatanError("Un dato del piloto carece de fuente, enlace o fecha de origen.")
     for _, reading in samples:
         if reading.value is not None and reading.value < 0:
             raise LocatanError("Fetch devolvió una magnitud física negativa.")
@@ -244,12 +221,15 @@ def aggregate_points(
     covered_area = fsum(sample.area_km2 for sample, _ in usable)
     coverage = min(1.0, covered_area / total)
     evidence = {
-        (reading.source, reading.source_url, reading.licence, reading.dataset_vintage)
+        (reading.source, reading.dataset_vintage)
         for _, reading in usable
     }
     if len(evidence) > 1:
-        raise LocatanError("El piloto mezcla fuentes, licencias o periodos en una misma región.")
-    source, source_url, licence, vintage = next(iter(evidence), (mapping.field, None, None, None))
+        raise LocatanError("El piloto mezcla fuentes o periodos en una misma región.")
+    source, vintage = next(iter(evidence), (mapping.field, None))
+    source_urls = sorted({reading.source_url for _, reading in usable if reading.source_url})
+    licences = sorted({reading.licence for _, reading in usable if reading.licence})
+    attributions = sorted({reading.attribution for _, reading in usable if reading.attribution})
     status = "ok" if coverage >= mapping.min_spatial_coverage else "insufficient_coverage"
     if not usable and len({reading.status for _, reading in samples}) == 1 and samples[0][1].status != "ok":
         status = samples[0][1].status
@@ -276,8 +256,9 @@ def aggregate_points(
         status=status,
         provider="locatan",
         source=source,
-        source_url=source_url,
-        licence=licence,
+        source_url=source_urls[0] if source_urls else None,
+        licence="; ".join(licences) or None,
+        attribution=" · ".join(attributions) or None,
         dataset_vintage=vintage,
         fetched_at=max(fetched_times) if fetched_times else datetime.now(UTC),
         spatial_coverage=coverage,

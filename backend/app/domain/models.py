@@ -52,6 +52,7 @@ class Observation(Model):
     source: NonEmpty
     source_url: str | None = None
     licence: str | None = None
+    attribution: str | None = None
     dataset_vintage: str | None = None
     fetched_at: datetime | None = None
     spatial_coverage: Fraction | None = None
@@ -167,6 +168,7 @@ class ObservationEvidence(Model):
     source: str | None
     source_url: str | None
     licence: str | None
+    attribution: str | None = None
     dataset_vintage: str | None
     fetched_at: datetime | None
     spatial_coverage: float | None

@@ -5,6 +5,8 @@
   "profile_version": "1.0.0",
   "algorithm_version": "1.0.0",
   "data_mode": "fixture",
+  "live": false,
+  "fetched_at": null,
   "ranking_method": "lower_bound_within_status_group",
   "results": [
     {

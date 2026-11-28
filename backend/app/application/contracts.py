@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from app.domain.models import ConstraintInput, RegionResult
+from app.domain.models import ConstraintInput, MetricStatus, RegionResult
 
 DataMode = Literal["fixture", "real"]
 CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
@@ -25,7 +25,7 @@ class AnalysisRequest(BaseModel):
     territory: Territory
     weights: dict[str, Weight] | None = Field(default=None, max_length=64)
     constraints: list[ConstraintInput] = Field(default_factory=list, max_length=24)
-    min_data_coverage: CoverageThreshold = 0.8
+    min_data_coverage: CoverageThreshold = 0.7
     snapshot_id: Identifier | None = None
 
 
@@ -36,6 +36,8 @@ class Analysis(BaseModel):
     profile_version: str
     algorithm_version: str
     data_mode: DataMode
+    live: bool = False
+    fetched_at: str | None = None
     ranking_method: Literal["lower_bound_within_status_group"] = "lower_bound_within_status_group"
     results: list[RegionResult]
 
@@ -48,16 +50,32 @@ class TerritoryOption(BaseModel):
     region_count: int
 
 
+class MissingIndicator(BaseModel):
+    metric_id: str
+    label: str
+    status: MetricStatus
+    quality_flags: list[str]
+
+
+class RegionCoverage(BaseModel):
+    region_id: str
+    data_coverage: float
+    eligible: bool
+    missing_metrics: list[MissingIndicator]
+
+
 class Coverage(BaseModel):
     profile_id: str
     countries: list[str]
     region_count: int
     eligible_regions: int
     mean_coverage: float
-    min_data_coverage: float = 0.8
+    min_data_coverage: float = 0.7
     enabled: bool
     data_mode: DataMode
     warnings: list[str]
+    snapshot_id: str
+    regions: list[RegionCoverage]
 
 
 class SnapshotSummary(BaseModel):
@@ -68,6 +86,7 @@ class SnapshotSummary(BaseModel):
     data_mode: DataMode
     providers: list[str]
     region_count: int
+    live: bool = False
 
 
 class Health(BaseModel):

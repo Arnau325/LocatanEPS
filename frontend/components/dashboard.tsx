@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { api, type Analysis, type Coverage, type Detail, type Geography, type Profile, type Snapshot, type Territory } from '../lib/api/client';
-import { percent, toggleRegion } from '../lib/results';
+import { coverageReason, percent, toggleRegion } from '../lib/results';
 import { Configurator, configuredConstraints, defaultWeights } from './configurator';
 import { RegionMap } from './region-map';
 import { Comparator, Ranking, RegionPanel } from './result-panels';
@@ -24,6 +24,7 @@ export function Dashboard() {
   const [coverageState, setCoverageState] = useState<{ key: string; value?: Coverage; error?: string }>();
   const [analysis, setAnalysis] = useState<Analysis>();
   const [analyzedTerritoryId, setAnalyzedTerritoryId] = useState('');
+  const [analyzedCriteria, setAnalyzedCriteria] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -39,13 +40,17 @@ export function Dashboard() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([api.profiles(signal), api.territories(signal), api.geography(signal), api.snapshot(signal)])
-      .then(([profiles, territories, geography, snapshot]) => {
+    api.snapshot(signal).then(async (snapshot) => {
+        const [allProfiles, territories, geography] = await Promise.all([
+          api.profiles(signal), api.territories(signal, snapshot.snapshot_id), api.geography(signal, snapshot.snapshot_id),
+        ]);
         if (signal.aborted) return;
+        const profiles = allProfiles.filter((item) => item.id.endsWith('_locatan') === (snapshot.data_mode === 'real'));
         setCatalog({ profiles, territories, geography, snapshot });
-        setProfileId(profiles.find((item) => item.id === 'data_center')?.id ?? profiles[0]?.id ?? '');
+        const defaultProfile = snapshot.data_mode === 'real' ? 'data_center_locatan' : 'data_center';
+        setProfileId(profiles.find((item) => item.id === defaultProfile)?.id ?? profiles[0]?.id ?? '');
         setTerritoryId(territories.find((item) => item.id === 'ES' && item.enabled)?.id
-          ?? territories.find((item) => item.enabled)?.id ?? '');
+          ?? territories.find((item) => item.id === 'ES')?.id ?? territories.find((item) => item.enabled)?.id ?? '');
       })
       .catch((reason: unknown) => { if (!signal.aborted) setLoadError(message(reason)); });
     return () => { controller.abort(); request.current?.abort(); };
@@ -53,18 +58,29 @@ export function Dashboard() {
 
   const profile = catalog?.profiles.find((item) => item.id === profileId);
   const territory = catalog?.territories.find((item) => item.id === territoryId);
-  const coverageKey = profile && territory ? `${profile.id}/${territory.id}` : '';
+  const snapshotId = catalog?.snapshot.snapshot_id;
+  const coverageKey = profile && territory && snapshotId ? `${snapshotId}/${profile.id}/${territory.id}` : '';
   const coverage = coverageState?.key === coverageKey ? coverageState.value : undefined;
   const coverageError = coverageState?.key === coverageKey ? coverageState.error : undefined;
+  const real = catalog?.snapshot.data_mode === 'real';
+  const live = catalog?.snapshot.live === true;
+  const activeWeights = profile ? { ...defaultWeights(profile), ...weights } : {};
+  const totalWeight = Object.values(activeWeights).reduce((total, weight) => total + weight, 0);
+  const coverageRegions = coverage?.regions ?? [];
+  const canAnalyze = live ? Boolean(territory && totalWeight > 0) : Boolean(coverage && (real
+    ? totalWeight > 0 && coverageRegions.some((region) =>
+      (totalWeight - region.missing_metrics.reduce((sum, item) => sum + (activeWeights[item.metric_id] ?? 0), 0))
+        / totalWeight + 1e-10 >= coverage.min_data_coverage)
+    : coverage.enabled));
   useEffect(() => {
-    if (!profile || !territory || !coverageKey) return;
+    if (live || !profile || !territory || !snapshotId) return;
     const controller = new AbortController();
     const { signal } = controller;
-    api.coverage(profile.id, territory.countries, signal)
+    api.coverage(profile.id, territory.countries, snapshotId, signal)
       .then((value) => { if (!signal.aborted) setCoverageState({ key: coverageKey, value }); })
       .catch((reason: unknown) => { if (!signal.aborted) setCoverageState({ key: coverageKey, error: message(reason) }); });
     return () => controller.abort();
-  }, [coverageKey, profile, territory]);
+  }, [coverageKey, profile, territory, snapshotId, live]);
 
   const results = analysis?.results ?? emptyResults;
   const displayedTerritory = analysis ? catalog?.territories.find((item) => item.id === analyzedTerritoryId) : territory;
@@ -75,6 +91,7 @@ export function Dashboard() {
   } : geometry, [geometry, displayedTerritory]);
 
   const selectedResult = results.find((item) => item.region_id === selected);
+  const selectedCoverage = !analysis && coverage?.regions.find((item) => item.region_id === selected);
   const missingDetailKey = [...new Set([...(selected ? [selected] : []), ...(comparisonOpen ? compared : [])])]
     .filter((id) => !details[id]).join(',');
   const analysisId = analysis?.analysis_id;
@@ -101,7 +118,7 @@ export function Dashboard() {
   }
 
   function selectRegion(id: string) {
-    if (results.some((item) => item.region_id === id)) {
+    if (results.some((item) => item.region_id === id) || (!analysis && coverage?.regions.some((item) => item.region_id === id))) {
       setDetailError('');
       setSelected(id);
       setMobilePanel('detail');
@@ -109,7 +126,7 @@ export function Dashboard() {
   }
 
   async function runAnalysis() {
-    if (!profile || !territory || !coverage?.enabled) return;
+    if (!profile || !territory || !canAnalyze) return;
     cancelAnalysis();
     const controller = new AbortController();
     request.current = controller;
@@ -117,16 +134,17 @@ export function Dashboard() {
     const payload = {
       profile_id: profile.id,
       territory: { countries: territory.countries, level: 2 },
-      weights: { ...defaultWeights(profile), ...weights },
+      weights: activeWeights,
       constraints: configuredConstraints(profile, constraints),
-      min_data_coverage: coverage.min_data_coverage,
-      snapshot_id: catalog?.snapshot.snapshot_id,
+      min_data_coverage: coverage?.min_data_coverage ?? 0.7,
+      snapshot_id: coverage?.snapshot_id ?? snapshotId,
     };
 
     try {
       const next = await api.analyze(payload, controller.signal);
       if (controller.signal.aborted) return;
       setAnalyzedTerritoryId(territory.id);
+      setAnalyzedCriteria(profile.criteria.filter(({ metric_id }) => payload.weights[metric_id] > 0).map(({ label }) => label));
       setAnalysis(next);
       setDetails({});
       setDetailError('');
@@ -147,7 +165,7 @@ export function Dashboard() {
     return () => dialog.close();
   }, [comparisonOpen]);
 
-  const coverageLoading = Boolean(coverageKey && !coverage && !coverageError);
+  const coverageLoading = !live && Boolean(coverageKey && !coverage && !coverageError);
   const mode = analysis?.data_mode ?? catalog?.snapshot.data_mode;
   const sufficient = results.filter((item) => item.score !== null).length;
   const activeProfile = catalog?.profiles.find((item) => item.id === analysis?.profile_id);
@@ -169,7 +187,7 @@ export function Dashboard() {
     <nav className="mobile-nav" aria-label="Vista móvil">
       <button aria-pressed={mobilePanel === 'side'} onClick={() => setMobilePanel('side')}>Configuración y ranking</button>
       <button aria-pressed={mobilePanel === 'map'} onClick={() => setMobilePanel('map')}>Mapa</button>
-      <button aria-pressed={mobilePanel === 'detail'} disabled={!selectedResult} onClick={() => setMobilePanel('detail')}>Detalle</button>
+      <button aria-pressed={mobilePanel === 'detail'} disabled={!selectedResult && !selectedCoverage} onClick={() => setMobilePanel('detail')}>Detalle</button>
     </nav>
 
     <main className="workspace" data-mobile-panel={mobilePanel}>
@@ -177,18 +195,31 @@ export function Dashboard() {
         <div className="side-intro"><h1>Análisis territorial</h1><p>Evalúa dónde ubicar tu próxima instalación.</p></div>
         <div className="sidebar-tabs" aria-label="Panel de análisis">
           <button aria-pressed={tab === 'configuration'} onClick={() => setTab('configuration')}><SlidersHorizontal size={16} /> Configuración</button>
-          <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}><Layers3 size={16} /> Ranking {analysis && <span>{results.length}</span>}</button>
+          <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}><Layers3 size={16} /> Ranking {analysis && <span>{sufficient}</span>}</button>
         </div>
         <div className="sidebar-content">
           {tab === 'configuration' ? profile && catalog ? <Configurator profiles={catalog.profiles} profile={profile} territory={territory}
             territories={catalog.territories} weights={weights} values={constraints} coverage={coverage} coverageLoading={coverageLoading}
+            canAnalyze={canAnalyze} live={live}
             busy={busy} hasAnalysis={Boolean(analysis)}
-            pickProfile={(item) => { cancelAnalysis(); setProfileId(item.id); setWeights({}); setConstraints({}); }}
-            pickTerritory={(id) => { cancelAnalysis(); setTerritoryId(id); }}
+            pickProfile={(item) => { cancelAnalysis(); if (mode === 'real') { setAnalysis(undefined); setSelected(null); setCompared([]); } setProfileId(item.id); setWeights({}); setConstraints({}); }}
+            pickTerritory={(id) => { cancelAnalysis(); if (mode === 'real') { setAnalysis(undefined); setSelected(null); setCompared([]); } setTerritoryId(id); }}
             updateWeights={(next) => { cancelAnalysis(); setWeights(next); }}
             updateValues={(next) => { cancelAnalysis(); setConstraints(next); }}
             run={runAnalysis} /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando perfiles y territorios…'}</p>
-            : <Ranking results={results} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
+            : mode === 'real' && analysis && !sufficient
+              ? <p className="muted">Ninguna región alcanza la cobertura mínima con estos pesos. Consulta el mapa para ver los motivos.</p>
+              : <Ranking results={mode === 'real' ? results.filter((item) => item.score !== null) : results}
+                selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
+          {tab === 'configuration' && !analysis && coverage && coverage.regions.length > 0 && <details>
+            <summary>Consultar cobertura por región</summary>
+            <ul className="detail-list">{coverage.regions.map((item) => <li key={item.region_id}>
+              <button className="text-button" onClick={() => selectRegion(item.region_id)}>
+                {geography?.features.find(({ properties }) => properties.region_id === item.region_id)?.properties.name ?? item.region_id}
+                {item.eligible ? ' · Evaluable' : ' · Datos insuficientes'}
+              </button>
+            </li>)}</ul>
+          </details>}
           {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}
           {error && <p className="error-box" role="alert">{error}</p>}
           {tab === 'ranking' && !!compared.length && <button className="primary-button compare-open" onClick={openComparison}>
@@ -203,15 +234,30 @@ export function Dashboard() {
               : 'Configura el análisis para ver la idoneidad regional.'}</p></div>
           {analysis && <div className="map-stat"><strong>{percent(results.length ? sufficient / results.length : 0)}</strong><small>regiones puntuadas</small></div>}
         </div>
-        <RegionMap geography={geography} results={results} selected={selected} onSelect={selectRegion} />
+        {analysis && real && activeProfile && analyzedCriteria.length < activeProfile.criteria.length &&
+          <p className="map-footer">Puntuación parcial · Solo se ha evaluado {analyzedCriteria.join(', ')}.</p>}
+        <RegionMap geography={geography} results={results}
+          coverage={!analysis && coverage?.regions.length ? coverage.regions : undefined} selected={selected} onSelect={selectRegion} />
         <footer className="map-footer">
           <span>Evaluación preliminar para orientar el estudio de ubicaciones.</span>
-          {analysis && <span title={`Perfil v${analysis.profile_version} · Algoritmo v${analysis.algorithm_version}`}>{analysis.snapshot_id}</span>}
+          {analysis?.fetched_at ? <span>Consulta Locatan · {new Date(analysis.fetched_at).toLocaleString('es-ES')}</span> : analysis && <span title={`Perfil v${analysis.profile_version} · Algoritmo v${analysis.algorithm_version}`}>{analysis.snapshot_id}</span>}
         </footer>
       </section>
       {selectedResult && <RegionPanel selected={selectedResult} detail={details[selectedResult.region_id]}
         busy={!details[selectedResult.region_id] && !detailError} error={detailError || undefined}
         compared={compared} close={closeDetail} compare={compareRegion} />}
+      {selectedCoverage && <section className="detail-panel" aria-label="Cobertura regional">
+        <div className="panel-heading">
+          <h2>{geography?.features.find(({ properties }) => properties.region_id === selected)?.properties.name ?? selected}</h2>
+          <button className="icon-button" aria-label="Cerrar detalle" onClick={closeDetail}><X size={18} /></button>
+        </div>
+        <p>{selectedCoverage.eligible ? 'Región evaluable' : 'Datos insuficientes'} · {percent(selectedCoverage.data_coverage)} de cobertura</p>
+        {selectedCoverage.missing_metrics.length > 0 && <ul className="detail-list">
+          {selectedCoverage.missing_metrics.map((metric) => <li key={metric.metric_id}>
+            <strong>{metric.label}</strong><span>{coverageReason(metric.status, metric.quality_flags)}</span>
+          </li>)}
+        </ul>}
+      </section>}
     </main>
 
     <dialog className="comparison-overlay" ref={comparisonDialog} aria-label="Comparación regional"

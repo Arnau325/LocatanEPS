@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as LibreMap } from 'maplibre-gl';
 import type { FeatureCollection, Geometry } from 'geojson';
 import { LocateFixed, Map as MapIcon } from 'lucide-react';
-import type { Geography, Region } from '../lib/api/client';
+import type { Geography, Region, RegionCoverage } from '../lib/api/client';
 import { constraintLabels, format, mapColors, percent, scoreBand } from '../lib/results';
 
 const sourceId = 'nuts';
@@ -23,14 +23,20 @@ function fit(map: LibreMap, features: Geography['features'], padding = 42) {
   if (inset > 0 && !bounds.isEmpty()) map.fitBounds(bounds, { padding: inset, duration: 450, maxZoom: 8 });
 }
 
-function tooltip(name: string, region?: Region) {
+function tooltip(name: string, region?: Region, coverage?: RegionCoverage) {
   const content = document.createElement('div');
   const title = document.createElement('strong');
   title.textContent = name;
   content.append(title);
   if (region) {
     const line = document.createElement('div');
-    line.textContent = `${format(region.score)} / 100 · ${percent(region.data_coverage)} · ${constraintLabels[region.constraint_status]}`;
+    line.textContent = region.score === null
+      ? `Datos insuficientes · ${percent(region.data_coverage)}`
+      : `${format(region.score)} / 100 · ${percent(region.data_coverage)} · ${constraintLabels[region.constraint_status]}`;
+    content.append(line);
+  } else if (coverage) {
+    const line = document.createElement('div');
+    line.textContent = `${coverage.eligible ? 'Evaluable' : 'Datos insuficientes'} · ${percent(coverage.data_coverage)}`;
     content.append(line);
   }
   return content;
@@ -39,18 +45,19 @@ function tooltip(name: string, region?: Region) {
 type Props = {
   geography?: Geography;
   results: Region[];
+  coverage?: RegionCoverage[];
   selected: string | null;
   onSelect: (id: string) => void;
 };
 
-export function RegionMap({ geography, results, selected, onSelect }: Props) {
+export function RegionMap({ geography, results, coverage, selected, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
-  const latest = useRef({ onSelect, results });
+  const latest = useRef({ onSelect, results, coverage });
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState(false);
 
-  useEffect(() => { latest.current = { onSelect, results }; }, [onSelect, results]);
+  useEffect(() => { latest.current = { onSelect, results, coverage }; }, [onSelect, results, coverage]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -108,7 +115,10 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
         if (typeof region_id !== 'string') return;
         instance.getCanvas().style.cursor = 'pointer';
         popup.setLngLat(event.lngLat)
-          .setDOMContent(tooltip(name, latest.current.results.find((result) => result.region_id === region_id)))
+          .setDOMContent(tooltip(
+            name, latest.current.results.find((result) => result.region_id === region_id),
+            latest.current.coverage?.find((item) => item.region_id === region_id),
+          ))
           .addTo(instance);
       });
       instance.on('mouseleave', 'regions', () => {
@@ -159,16 +169,19 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
     const instance = map.current;
     if (!ready || !instance || !geography) return;
     const byId = new Map(results.map((region) => [region.region_id, region]));
+    const coverageById = new Map(coverage?.map((region) => [region.region_id, region]));
     for (const { properties } of geography.features) {
       const region = byId.get(properties.region_id);
+      const availability = coverageById.get(properties.region_id);
       instance.setFeatureState({ source: sourceId, id: properties.region_id }, {
-        color: region ? mapColors[scoreBand(region)] : mapColors.idle,
+        color: region ? mapColors[scoreBand(region)]
+          : availability ? mapColors[availability.eligible ? 'high' : 'unknown'] : mapColors.idle,
         selected: properties.region_id === selected,
         flagged: region ? region.constraint_status !== 'compatible' : false,
         excluded: region?.constraint_status === 'incompatible',
       });
     }
-  }, [ready, results, selected, geography]);
+  }, [ready, results, selected, geography, coverage]);
 
   useEffect(() => {
     if (!selected || !map.current || !geography) return;
@@ -176,7 +189,7 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
     if (region) fit(map.current, [region], 64);
   }, [selected, geography]);
 
-  const legend = [
+  const legend = coverage ? [['high', 'Evaluable'], ['unknown', 'Datos insuficientes']] as const : [
     ['high', 'Alta · 75–100'], ['medium', 'Media · 50–<75'], ['low', 'Baja · <50'],
     ['unknown', 'Datos insuficientes'], ['excluded', 'Incompatible'], ['unverified', 'Sin verificar'],
   ] as const;
@@ -184,13 +197,13 @@ export function RegionMap({ geography, results, selected, onSelect }: Props) {
   return (
     <div className="map-frame">
       <div ref={container} className="map-canvas" aria-label="Mapa interactivo de las regiones" data-testid="region-map" />
-      {mapError && <div className="map-placeholder"><MapIcon size={30} /> Mapa no disponible. Selecciona una región en el ranking.</div>}
+      {mapError && <div className="map-placeholder"><MapIcon size={30} /> Mapa no disponible. Consulta el listado de regiones.</div>}
       {!mapError && geography && (
         <button className="map-reset icon-button" title="Ajustar al territorio" aria-label="Ajustar al territorio"
           onClick={() => { if (map.current) fit(map.current, geography.features); }}><LocateFixed size={17} /></button>
       )}
       <div className="map-legend" aria-label="Leyenda del mapa">
-        <strong>Idoneidad territorial</strong>
+        <strong>{coverage ? 'Cobertura del perfil' : 'Idoneidad territorial'}</strong>
         {legend.map(([band, label]) => (
           <span key={band}><i className={band === 'unverified' || band === 'excluded' ? 'dashed' : ''}
             style={{ '--swatch': mapColors[band] } as React.CSSProperties} />{label}</span>

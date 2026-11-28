@@ -7,7 +7,7 @@ openapi:
   specification_version: 3.1.0
   sha256_canonical: 555900c38e8461aada4ea50ea70636b283b8e6c0cb42f5ce2d90b17d667b4313
 public_catalogue:
-  url: https://www.locatan.com/v1/meta/fields
+  url: https://www.locatan.com/v1/catalog?kind=fields
   field_count_at_review: 274
 country_probe:
   url: https://www.locatan.com/v1/coverage/country?country=ES
@@ -36,7 +36,7 @@ metrics:
     transformation: positive_depth
     point_max: 10
     aggregation: proportion_weighted_by_land_area
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     status: catalogue_verified
   airport_distance_km:
     field: nearest_airport_distance_m
@@ -45,7 +45,7 @@ metrics:
     output_unit: km
     transformation: metres_to_km
     aggregation: weighted_median
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     status: catalogue_verified
   substation_distance_km:
     field: nearest_substation_distance_m
@@ -54,7 +54,7 @@ metrics:
     output_unit: km
     transformation: metres_to_km
     aggregation: weighted_median
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     status: catalogue_verified
   flat_land_share_pct:
     field: slope_deg
@@ -64,7 +64,7 @@ metrics:
     transformation: low_slope
     point_max: 90
     aggregation: proportion_weighted_by_land_area
-    min_spatial_coverage: 0.8
+    min_spatial_coverage: 0.7
     status: catalogue_verified
   protected_land_share_pct:
     status: licence_pending

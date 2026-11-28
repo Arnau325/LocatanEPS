@@ -196,6 +196,13 @@ export interface components {
              */
             data_mode: "fixture" | "real";
             /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /** Fetched At */
+            fetched_at?: string | null;
+            /**
              * Ranking Method
              * @default lower_bound_within_status_group
              * @constant
@@ -217,7 +224,7 @@ export interface components {
             constraints?: components["schemas"]["ConstraintInput"][];
             /**
              * Min Data Coverage
-             * @default 0.8
+             * @default 0.7
              */
             min_data_coverage: number;
             /** Snapshot Id */
@@ -297,7 +304,7 @@ export interface components {
             mean_coverage: number;
             /**
              * Min Data Coverage
-             * @default 0.8
+             * @default 0.7
              */
             min_data_coverage: number;
             /** Enabled */
@@ -309,6 +316,10 @@ export interface components {
             data_mode: "fixture" | "real";
             /** Warnings */
             warnings: string[];
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Regions */
+            regions: components["schemas"]["RegionCoverage"][];
         };
         /** CriterionView */
         CriterionView: {
@@ -412,6 +423,8 @@ export interface components {
             source_url: string | null;
             /** Licence */
             licence: string | null;
+            /** Attribution */
+            attribution?: string | null;
             /** Dataset Vintage */
             dataset_vintage: string | null;
             /** Fetched At */
@@ -428,6 +441,17 @@ export interface components {
             weight: number;
             /** Contribution Points */
             contribution_points: number | null;
+        };
+        /** MissingIndicator */
+        MissingIndicator: {
+            /** Metric Id */
+            metric_id: string;
+            /** Label */
+            label: string;
+            /** Status */
+            status: ("ok" | "absent" | "out_of_coverage" | "licence_restricted" | "failed" | "stale" | "insufficient_coverage" | "unmapped") | "invalid";
+            /** Quality Flags */
+            quality_flags: string[];
         };
         /** ObservationEvidence */
         ObservationEvidence: {
@@ -449,6 +473,8 @@ export interface components {
             source_url: string | null;
             /** Licence */
             licence: string | null;
+            /** Attribution */
+            attribution?: string | null;
             /** Dataset Vintage */
             dataset_vintage: string | null;
             /** Fetched At */
@@ -478,6 +504,17 @@ export interface components {
             criteria: components["schemas"]["CriterionView"][];
             /** Allowed Constraints */
             allowed_constraints: components["schemas"]["ConstraintView"][];
+        };
+        /** RegionCoverage */
+        RegionCoverage: {
+            /** Region Id */
+            region_id: string;
+            /** Data Coverage */
+            data_coverage: number;
+            /** Eligible */
+            eligible: boolean;
+            /** Missing Metrics */
+            missing_metrics: components["schemas"]["MissingIndicator"][];
         };
         /** RegionDetail */
         RegionDetail: {
@@ -570,6 +607,11 @@ export interface components {
             providers: string[];
             /** Region Count */
             region_count: number;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
         };
         /** Territory */
         Territory: {
@@ -748,7 +790,9 @@ export interface operations {
     };
     territories_api_v1_territories_get: {
         parameters: {
-            query?: never;
+            query?: {
+                snapshot_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -798,6 +842,7 @@ export interface operations {
             query?: {
                 country?: string | null;
                 level?: number;
+                snapshot_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -848,6 +893,7 @@ export interface operations {
             query: {
                 profile_id: string;
                 country: string;
+                snapshot_id?: string | null;
             };
             header?: never;
             path?: never;

@@ -3,7 +3,7 @@
 import { BarChart3, ChevronRight, Layers3, MapPin, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, Region } from '../lib/api/client';
-import { constraintLabels, format, percent, scoreBand } from '../lib/results';
+import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   results: Region[];
@@ -48,6 +48,7 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
       <button className="icon-button" aria-label="Cerrar detalle" onClick={close}><X size={18} /></button>
     </div>
     <h2>{selected.name}</h2>
+    {selected.score === null && <p>Datos insuficientes</p>}
     <span className={`requirement-pill ${selected.constraint_status}`}>{constraintLabels[selected.constraint_status]}</span>
     <dl className="detail-numbers">
       <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
@@ -82,12 +83,15 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
       <ul className="detail-list">
         {detail.metrics.map((metric) => <li key={metric.metric_id}>
           <strong>{metric.label}</strong>
-          <span>{metric.raw_value == null ? `Sin dato utilizable · ${metric.status}` : `${format(metric.raw_value)} ${metric.unit}`}
+          <span>{metric.raw_value == null ? coverageReason(metric.status, metric.quality_flags) : `${format(metric.raw_value)} ${metric.unit}`}
             {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
           <span>Peso {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
           {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
             {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
-          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
+          {metric.attribution && <span>{metric.attribution}{metric.licence && ` · ${metric.licence}`}</span>}
+          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">
+            {metric.quality_flags.includes('multiple_source_links') ? 'Consultar un registro de la fuente' : 'Consultar fuente'}
+          </a>}
           {metric.proxy && <small>{metric.proxy}</small>}
         </li>)}
       </ul>

@@ -26,7 +26,7 @@ def main() -> int:
         key: os.environ.get(key, local.get(key) or default)
         for key, default in zip(DEMO_SETTINGS, ("http://localhost:8000/api/v1", "false"), strict=True)
     }
-    api_env = base_env | {
+    api_env = base_env | {key: value for key, value in os.environ.items() if key.startswith("LOCATAN_")} | {
         key: os.environ.get(key, value)
         for key in API_SETTINGS
         if (value := local.get(key)) is not None or key in os.environ

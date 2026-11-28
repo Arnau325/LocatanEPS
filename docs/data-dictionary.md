@@ -14,7 +14,7 @@ El identificador territorial es el código oficial NUTS 2024 y el nivel de anál
 
 El directorio `DATA_DIR/<snapshot_id>/` contiene `regions.parquet`, `observations.parquet`, `geometry.geojson`, `manifest.json`, `qa_report.json` y `coverage_report.json`. El manifiesto tiene un [esquema versionado](../contracts/snapshot.schema.json) y verifica la integridad de los archivos mediante SHA-256. El proceso construye una carpeta inmutable y publica `current.json` de forma atómica tras validar. Los snapshots sintéticos usan un puntero separado y la demo arranca directamente con el fixture del repositorio.
 
-Para habilitar un perfil real en un territorio debe haber al menos una región con cobertura ponderada de 80 % según los pesos por defecto y una observación material de Locatan. Las demás regiones del territorio pueden aparecer con cobertura insuficiente. Durante cada análisis se fija el identificador del snapshot. La puntuación pública requiere cobertura suficiente para los pesos solicitados. El rango publicado representa el efecto de criterios desconocidos.
+Para habilitar un perfil real en un territorio debe haber al menos una región con cobertura ponderada de 70 % según los pesos por defecto y una observación material de Locatan. Las demás regiones del territorio pueden aparecer con cobertura insuficiente. Durante cada análisis se fija el identificador del snapshot. La puntuación pública requiere cobertura suficiente para los pesos solicitados. El rango publicado representa el efecto de criterios desconocidos.
 
 ## Adquisición
 

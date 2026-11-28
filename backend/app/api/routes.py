@@ -11,6 +11,7 @@ from app.application.contracts import (
     ErrorResponse,
     GeoCollection,
     Health,
+    Identifier,
     SnapshotSummary,
     TerritoryOption,
 )
@@ -38,26 +39,27 @@ def router_for(service: AnalysisService) -> APIRouter:
         return profile_view(service.get_profile(profile_id), service.registry.metrics)
 
     @router.get("/territories", tags=["Configuración"])
-    def territories() -> list[TerritoryOption]:
-        return service.territories()
+    def territories(snapshot_id: Identifier | None = None) -> list[TerritoryOption]:
+        return service.territories(snapshot_id)
 
     @router.get("/regions", tags=["Geografía"])
     def regions(
-        country: QueryCountries | None = None, level: Annotated[int, Query(ge=2, le=2)] = 2
+        country: QueryCountries | None = None, level: Annotated[int, Query(ge=2, le=2)] = 2,
+        snapshot_id: Identifier | None = None,
     ) -> GeoCollection:
-        return service.regions(country.split(",") if country else None)
+        return service.regions(country.split(",") if country else None, snapshot_id)
 
     @router.get("/coverage", tags=["Configuración"])
-    def coverage(profile_id: str, country: QueryCountries) -> Coverage:
-        return service.coverage(profile_id, country.split(","))
+    def coverage(profile_id: str, country: QueryCountries, snapshot_id: Identifier | None = None) -> Coverage:
+        return service.coverage(profile_id, country.split(","), snapshot_id)
 
     @router.post(
         "/analyses",
         tags=["Análisis"],
         responses={413: {"model": ErrorResponse, "description": "Petición demasiado grande"}},
     )
-    def analyze(request: AnalysisRequest) -> Analysis:
-        return service.analyze(request)
+    async def analyze(request: AnalysisRequest) -> Analysis:
+        return await service.analyze_request(request)
 
     @router.get("/analyses/{analysis_id}", tags=["Análisis"])
     def analysis(analysis_id: str) -> Analysis:

@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.application.contracts import (
@@ -6,13 +7,16 @@ from app.application.contracts import (
     AnalysisRequest,
     Coverage,
     GeoCollection,
+    MissingIndicator,
+    RegionCoverage,
     SnapshotSummary,
     TerritoryOption,
 )
 from app.application.errors import UseCaseError
+from app.application.live_analysis import LiveAnalysis
 from app.application.scenarios import Scenario, ScenarioStore
 from app.application.territories import EU_COUNTRIES
-from app.domain.models import Profile, RegionDetail, RegionResult
+from app.domain.models import Observation, Profile, RegionDetail, RegionResult
 from app.domain.profiles import Registry
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
 from app.ports.snapshots import Snapshot, SnapshotRepository
@@ -22,9 +26,10 @@ COVERAGE_WARNING = "Ninguna región alcanza la cobertura mínima con los pesos d
 
 
 class AnalysisService:
-    def __init__(self, registry: Registry, repository: SnapshotRepository) -> None:
+    def __init__(self, registry: Registry, repository: SnapshotRepository, live: LiveAnalysis | None = None) -> None:
         self.registry = registry
         self.repository = repository
+        self.live = live
         self.scenarios = ScenarioStore()
 
     def snapshot(self, snapshot_id: str | None = None) -> Snapshot:
@@ -38,6 +43,7 @@ class AnalysisService:
             geography_version=manifest.geography_version,
             metric_registry_version=manifest.metric_registry_version,
             data_mode=manifest.data_mode,
+            live=self.live is not None,
             providers=manifest.providers,
             region_count=manifest.region_count,
         )
@@ -80,10 +86,12 @@ class AnalysisService:
         }
         return defaults, covered, locatan_countries
 
-    def territories(self) -> list[TerritoryOption]:
-        snapshot = self.snapshot()
+    def territories(self, snapshot_id: str | None = None) -> list[TerritoryOption]:
+        snapshot = self.snapshot(snapshot_id)
         geometry = self.repository.geography(snapshot)
         counts = Counter(feature["properties"]["country_code"] for feature in geometry["features"])
+        if self.live:
+            return [TerritoryOption(id="ES", name="España", countries=["ES"], enabled=True, region_count=counts["ES"])]
         enabled: set[str] = set()
         europe_enabled = False
         for profile in self.registry.profiles.values():
@@ -113,8 +121,10 @@ class AnalysisService:
             ),
         ]
 
-    def regions(self, countries: list[str] | None = None) -> GeoCollection:
-        geometry = self.repository.geography(self.snapshot())
+    def regions(
+        self, countries: list[str] | None = None, snapshot_id: str | None = None
+    ) -> GeoCollection:
+        geometry = self.repository.geography(self.snapshot(snapshot_id))
         if countries is not None:
             selected = set(validate_countries(countries))
             geometry = {
@@ -127,10 +137,12 @@ class AnalysisService:
             }
         return GeoCollection.model_validate(geometry)
 
-    def coverage(self, profile_id: str, countries: list[str]) -> Coverage:
+    def coverage(
+        self, profile_id: str, countries: list[str], snapshot_id: str | None = None
+    ) -> Coverage:
         profile = self.get_profile(profile_id)
         countries = validate_countries(countries)
-        snapshot = self.snapshot()
+        snapshot = self.snapshot(snapshot_id)
         defaults, covered, locatan = self._availability(snapshot, profile)
         selected = set(countries)
         items = [item for item in defaults if item.country_code in selected]
@@ -149,22 +161,66 @@ class AnalysisService:
             enabled=selected.issubset(covered & locatan),
             data_mode=snapshot.manifest.data_mode,
             warnings=warnings,
+            snapshot_id=snapshot.manifest.snapshot_id,
+            regions=[
+                RegionCoverage(
+                    region_id=item.region_id, data_coverage=item.data_coverage,
+                    eligible=item.score is not None and item.country_code in locatan,
+                    missing_metrics=[
+                        MissingIndicator(
+                            metric_id=metric.metric_id, label=metric.label,
+                            status=metric.status, quality_flags=metric.quality_flags,
+                        )
+                        for metric in item.metrics if metric.metric_id in item.missing_metrics
+                    ],
+                )
+                for item in items
+            ],
         )
 
-    def analyze(self, request: AnalysisRequest) -> Analysis:
+    async def analyze_request(self, request: AnalysisRequest) -> Analysis:
+        if self.live is None:
+            return self.analyze(request)
+        profile = self.get_profile(request.profile_id)
+        countries = validate_countries(request.territory.countries)
+        if countries != ["ES"] or not profile.id.endswith("_locatan"):
+            raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El análisis en directo admite España y los perfiles Locatan.")
+        snapshot = self.snapshot(request.snapshot_id)
+        weights = request.weights
+        if weights is None:
+            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+        try:
+            # Validate all user inputs before sending requests upstream.
+            evaluate([], [], profile, self.registry.metrics, weights=weights, constraints=request.constraints)
+        except ValueError as exc:
+            raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        if request.min_data_coverage < DEFAULT_MIN_COVERAGE:
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
+        requested = {metric for metric, weight in weights.items() if weight > 0}
+        requested.update(rule.metric_id for rule in request.constraints)
+        observations = await self.live.collect(requested, list(snapshot.regions))
+        return self.analyze(request, live_observations=observations)
+
+    def analyze(self, request: AnalysisRequest, *, live_observations: list[Observation] | None = None) -> Analysis:
         profile = self.get_profile(request.profile_id)
         countries = validate_countries(request.territory.countries)
         snapshot = self.snapshot(request.snapshot_id)
-        _, covered, locatan = self._availability(snapshot, profile)
-        if not set(countries).issubset(covered & locatan):
-            raise UseCaseError(
-                422,
-                "UNSUPPORTED_TERRITORY",
-                "El territorio no tiene cobertura suficiente para este perfil.",
-            )
+        pilot = profile.id.endswith("_locatan")
+        real_pilot = pilot and snapshot.manifest.data_mode == "real"
+        if pilot and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
+            raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
+        if live_observations is None:
+            _, covered, locatan = self._availability(snapshot, profile)
+            if not set(countries).issubset(covered & locatan) and not (
+                real_pilot and countries == ["ES"] and any(region.country_code == "ES" for region in snapshot.regions)
+            ):
+                raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El territorio no tiene cobertura suficiente para este perfil.")
         regions = [region for region in snapshot.regions if region.country_code in countries]
         region_ids = {region.id for region in regions}
-        observations = [item for item in snapshot.observations if item.region_id in region_ids]
+        observations = live_observations if live_observations is not None else [
+            item for item in snapshot.observations if item.region_id in region_ids
+        ]
+        now = datetime.now(UTC)
         constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
         weights = request.weights
         if weights is None:
@@ -179,10 +235,21 @@ class AnalysisService:
                 weights=weights,
                 constraints=constraints,
                 min_data_coverage=request.min_data_coverage,
-                as_of=snapshot.manifest.created_at.date(),
+                as_of=now.date() if live_observations is not None else snapshot.manifest.created_at.date(),
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        if real_pilot and live_observations is None and not any(
+            metric.provider == "locatan" and metric.utility is not None and metric.weight > 0
+            for item in details for metric in item.metrics
+        ):
+            raise UseCaseError(422, "INSUFFICIENT_DATA", "Los criterios elegidos carecen de datos válidos de Locatan.")
+        if pilot:
+            rank = 0
+            for item in details:
+                if item.score is not None:
+                    rank += 1
+                item.rank = rank if item.score is not None else 0
         analysis = Analysis(
             analysis_id=uuid4().hex,
             snapshot_id=snapshot.manifest.snapshot_id,
@@ -190,6 +257,8 @@ class AnalysisService:
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,
+            live=live_observations is not None,
+            fetched_at=now.isoformat() if live_observations is not None else None,
             results=[RegionResult.model_validate(item, from_attributes=True) for item in details],
         )
         canonical = request.model_copy(

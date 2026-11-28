@@ -180,16 +180,35 @@
         ],
         "summary": "Territories",
         "operationId": "territories_api_v1_territories_get",
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/TerritoryOption"
                   },
-                  "type": "array",
                   "title": "Response Territories Api V1 Territories Get"
                 }
               }
@@ -265,6 +284,23 @@
               "default": 2,
               "title": "Level"
             }
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Id"
+            }
           }
         ],
         "responses": {
@@ -337,6 +373,23 @@
               "maxLength": 80,
               "pattern": "^[A-Z]{2}(,[A-Z]{2})*$",
               "title": "Country"
+            }
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot Id"
             }
           }
         ],
@@ -672,6 +725,22 @@
             ],
             "title": "Data Mode"
           },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "default": false
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
           "ranking_method": {
             "type": "string",
             "const": "lower_bound_within_status_group",
@@ -737,7 +806,7 @@
             "maximum": 1.0,
             "exclusiveMinimum": 0.0,
             "title": "Min Data Coverage",
-            "default": 0.8
+            "default": 0.7
           },
           "snapshot_id": {
             "anyOf": [
@@ -956,7 +1025,7 @@
           "min_data_coverage": {
             "type": "number",
             "title": "Min Data Coverage",
-            "default": 0.8
+            "default": 0.7
           },
           "enabled": {
             "type": "boolean",
@@ -976,6 +1045,17 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionCoverage"
+            },
+            "type": "array",
+            "title": "Regions"
           }
         },
         "type": "object",
@@ -987,7 +1067,9 @@
           "mean_coverage",
           "enabled",
           "data_mode",
-          "warnings"
+          "warnings",
+          "snapshot_id",
+          "regions"
         ],
         "title": "Coverage"
       },
@@ -1272,6 +1354,17 @@
             ],
             "title": "Licence"
           },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
           "dataset_vintage": {
             "anyOf": [
               {
@@ -1374,6 +1467,55 @@
         ],
         "title": "MetricResult"
       },
+      "MissingIndicator": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "absent",
+                  "out_of_coverage",
+                  "licence_restricted",
+                  "failed",
+                  "stale",
+                  "insufficient_coverage",
+                  "unmapped"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "invalid"
+              }
+            ],
+            "title": "Status"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id",
+          "label",
+          "status",
+          "quality_flags"
+        ],
+        "title": "MissingIndicator"
+      },
       "ObservationEvidence": {
         "properties": {
           "metric_id": {
@@ -1464,6 +1606,17 @@
               }
             ],
             "title": "Licence"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
           },
           "dataset_vintage": {
             "anyOf": [
@@ -1599,6 +1752,37 @@
           "allowed_constraints"
         ],
         "title": "ProfileView"
+      },
+      "RegionCoverage": {
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "title": "Region Id"
+          },
+          "data_coverage": {
+            "type": "number",
+            "title": "Data Coverage"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "missing_metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIndicator"
+            },
+            "type": "array",
+            "title": "Missing Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "region_id",
+          "data_coverage",
+          "eligible",
+          "missing_metrics"
+        ],
+        "title": "RegionCoverage"
       },
       "RegionDetail": {
         "properties": {
@@ -1844,6 +2028,11 @@
           "region_count": {
             "type": "integer",
             "title": "Region Count"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "default": false
           }
         },
         "type": "object",

@@ -1,5 +1,6 @@
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -211,18 +212,22 @@ def reading(value, status="ok"):
     )
 
 
-def test_regional_proportion_uses_degrees_unknowns_and_licensing(field_mapping):
+def test_regional_proportion_uses_degrees_without_requiring_a_licence(field_mapping):
     definition = field_mapping["flat_land_share_pct"]
     samples = [(Sample(43, -7, 7), reading(2.5)), (Sample(43, -8, 2), reading(3))]
     args = ("ES51", "flat_land_share_pct", definition)
     samples.append((Sample(43, -9, 1), reading(None, "absent")))
-    regional = aggregate_points(*args, samples, {"test licence"})
+    regional = aggregate_points(*args, samples)
     assert regional.value == pytest.approx(700 / 9)
     assert regional.spatial_coverage == pytest.approx(0.9)
     assert regional.source_url == "https://example.com"
-    with pytest.raises(LocatanError, match="licencia"):
-        aggregate_points(*args, samples, set())
-    missing = aggregate_points(*args, [(Sample(43, -9, 1), reading(None, "absent"))], set())
+    samples_without_licence = [
+        (sample, replace(reading_item, licence=None))
+        for sample, reading_item in samples
+    ]
+    without_licence = aggregate_points(*args, samples_without_licence)
+    assert without_licence.value == regional.value
+    missing = aggregate_points(*args, [(Sample(43, -9, 1), reading(None, "absent"))])
     assert missing.status == "absent"
     assert missing.value is None
 
@@ -234,7 +239,6 @@ def test_regional_distance_weighted_median_converts_metres(field_mapping):
         "substation_distance_km",
         definition,
         [(Sample(43, -9, 3), reading(100)), (Sample(43, -8, 4), reading(1000))],
-        {"test licence"},
     )
     assert regional.value == pytest.approx(1)
     assert regional.unit == "km"
