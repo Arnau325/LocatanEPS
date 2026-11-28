@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 
 from app.application.territories import SUPPORTED_COUNTRIES
 from app.domain.models import ConstraintInput, NutsLevel, RegionResult
@@ -10,6 +10,8 @@ CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
 Weight = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
 CoverageThreshold = Annotated[float, Field(strict=True, gt=0, le=1, allow_inf_nan=False)]
+AnswerInput = StrictInt | StrictFloat | Annotated[str, Field(min_length=1, max_length=64)]
+AdvisorEngine = Literal["deterministic_nlu", "gemini_hybrid"]
 
 
 class Territory(BaseModel):
@@ -23,6 +25,8 @@ class AnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     profile_id: Identifier
+    subtype_id: Identifier | None = None
+    answers: dict[str, AnswerInput] | None = Field(default=None, max_length=32)
     territory: Territory
     weights: dict[str, Weight] | None = Field(default=None, max_length=64)
     constraints: list[ConstraintInput] = Field(default_factory=list, max_length=24)
@@ -34,6 +38,7 @@ class Analysis(BaseModel):
     analysis_id: str
     snapshot_id: str
     profile_id: str
+    subtype_id: str | None = None
     profile_version: str
     algorithm_version: str
     data_mode: DataMode
@@ -52,6 +57,7 @@ class TerritoryOption(BaseModel):
 
 class Coverage(BaseModel):
     profile_id: str
+    subtype_id: str | None = None
     countries: list[str]
     level: NutsLevel = 2
     region_count: int
@@ -97,6 +103,43 @@ class GeoCollection(BaseModel):
     features: list[GeoFeature]
     attribution: str
     geography_source: str
+
+
+class RequirementParseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: Annotated[str, Field(min_length=5, max_length=2000)]
+
+
+class AlternativePreset(BaseModel):
+    profile_id: str
+    profile_name: str
+    subtype_id: str | None = None
+    subtype_name: str | None = None
+    sector: str
+    fit_reason: str
+    suggested_answers: dict[str, str | float] = Field(default_factory=dict)
+    suggested_weights: dict[str, float] = Field(default_factory=dict)
+    suggested_constraints: list[ConstraintInput] = Field(default_factory=list)
+
+
+class RequirementProposal(BaseModel):
+    engine: AdvisorEngine = "deterministic_nlu"
+    recommended_profile_id: str
+    recommended_profile_name: str
+    recommended_subtype_id: str | None = None
+    recommended_subtype_name: str | None = None
+    detected_sector: str
+    confidence: Literal["high", "medium", "low"]
+    summary: str
+    detected_needs: list[str]
+    exclusions_applied: list[str] = Field(default_factory=list)
+    unmeasurable_notices: list[str] = Field(default_factory=list)
+    suggested_answers: dict[str, str | float]
+    suggested_weights: dict[str, float]
+    suggested_constraints: list[ConstraintInput]
+    alternatives: list[AlternativePreset] = Field(default_factory=list)
+    warnings: list[str]
 
 
 class ErrorBody(BaseModel):

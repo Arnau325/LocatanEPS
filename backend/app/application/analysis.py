@@ -12,8 +12,8 @@ from app.application.contracts import (
 from app.application.errors import UseCaseError
 from app.application.scenarios import Scenario, ScenarioStore
 from app.application.territories import SUPPORTED_COUNTRIES, TERRITORY_GROUPS
-from app.domain.models import Profile, RegionDetail, RegionResult
-from app.domain.profiles import Registry
+from app.domain.models import ConstraintInput, Profile, RegionDetail, RegionResult
+from app.domain.profiles import Registry, resolve_profile
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
 from app.ports.snapshots import Snapshot, SnapshotRepository
 
@@ -139,8 +139,19 @@ class AnalysisService:
         }
         return GeoCollection.model_validate(geometry)
 
-    def coverage(self, profile_id: str, countries: list[str], level: int = 2) -> Coverage:
-        profile = self.get_profile(profile_id)
+    def coverage(
+        self,
+        profile_id: str,
+        countries: list[str],
+        level: int = 2,
+        subtype_id: str | None = None,
+    ) -> Coverage:
+        base_profile = self.get_profile(profile_id)
+        try:
+            resolved = resolve_profile(base_profile, self.registry.metrics, subtype_id=subtype_id)
+        except ValueError as exc:
+            raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        profile = resolved.profile
         countries = validate_countries(countries)
         snapshot = self.snapshot()
         defaults, covered, locatan = self._availability(snapshot, profile, level=level)
@@ -153,6 +164,7 @@ class AnalysisService:
             warnings.append(LOCATAN_WARNING)
         return Coverage(
             profile_id=profile_id,
+            subtype_id=subtype_id,
             countries=countries,
             level=level,
             region_count=len(items),
@@ -165,7 +177,17 @@ class AnalysisService:
         )
 
     def analyze(self, request: AnalysisRequest) -> Analysis:
-        profile = self.get_profile(request.profile_id)
+        base_profile = self.get_profile(request.profile_id)
+        try:
+            resolved = resolve_profile(
+                base_profile,
+                self.registry.metrics,
+                subtype_id=request.subtype_id,
+                answers=request.answers,
+            )
+        except ValueError as exc:
+            raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        profile = resolved.profile
         countries = validate_countries(request.territory.countries)
         level = request.territory.level
         snapshot = self.snapshot(request.snapshot_id)
@@ -181,10 +203,17 @@ class AnalysisService:
         ]
         region_ids = {region.id for region in regions}
         observations = [item for item in snapshot.observations if item.region_id in region_ids]
-        constraints = sorted(request.constraints, key=lambda rule: (rule.metric_id, rule.operator))
+
+        combined_constraints: dict[tuple[str, str], ConstraintInput] = {
+            (c.metric_id, c.operator): c for c in resolved.derived_constraints
+        }
+        for explicit in request.constraints:
+            combined_constraints[(explicit.metric_id, explicit.operator)] = explicit
+        constraints = sorted(combined_constraints.values(), key=lambda rule: (rule.metric_id, rule.operator))
+
         weights = request.weights
         if weights is None:
-            weights = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+            weights = resolved.weights
         weights = dict(sorted(weights.items()))
         try:
             details = evaluate(
@@ -203,6 +232,7 @@ class AnalysisService:
             analysis_id=uuid4().hex,
             snapshot_id=snapshot.manifest.snapshot_id,
             profile_id=profile.id,
+            subtype_id=request.subtype_id,
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,

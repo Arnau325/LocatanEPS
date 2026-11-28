@@ -1,7 +1,12 @@
 import type { components } from '../../types/generated';
 
 type Schemas = components['schemas'];
-export type Profile = Schemas["ProfileView"];
+export type Profile = Schemas['ProfileView'];
+export type Subtype = Schemas['SubtypeView'];
+export type Criterion = Schemas['CriterionView'];
+export type ConstraintDef = Schemas['ConstraintView'];
+export type ProfileQuestion = Schemas['ProfileQuestion'];
+export type UnmeasurableIndicator = Schemas['UnmeasurableIndicator'];
 export type Analysis = Schemas['Analysis'];
 export type AnalysisRequest = Schemas['AnalysisRequest'];
 export type Coverage = Schemas['Coverage'];
@@ -10,6 +15,8 @@ export type Snapshot = Schemas['SnapshotSummary'];
 export type Geography = Schemas['GeoCollection'];
 export type Region = Schemas['RegionResult'];
 export type Detail = Schemas['RegionDetail'];
+export type RequirementProposal = Schemas['RequirementProposal'];
+export type AlternativePreset = Schemas['AlternativePreset'];
 export type NutsLevel = 2 | 3;
 
 const base = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
@@ -36,8 +43,9 @@ export const api = {
     }
     return snapshot;
   },
-  coverage: (profile: string, countries: string[], level: NutsLevel, signal: AbortSignal) => {
+  coverage: (profile: string, countries: string[], level: NutsLevel, subtypeId: string | null, signal: AbortSignal) => {
     const params = new URLSearchParams({ profile_id: profile, country: countries.join(','), level: String(level) });
+    if (subtypeId) params.set('subtype_id', subtypeId);
     return request<Coverage>(`/coverage?${params}`, { signal });
   },
   analyze: (payload: AnalysisRequest, signal: AbortSignal) =>
@@ -49,4 +57,11 @@ export const api = {
     }),
   detail: (analysisId: string, regionId: string, signal: AbortSignal) =>
     request<Detail>(`/analyses/${encodeURIComponent(analysisId)}/regions/${encodeURIComponent(regionId)}`, { signal }),
+  parseRequirements: (description: string, signal: AbortSignal) =>
+    request<RequirementProposal>('/requirements/parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description }),
+      signal,
+    }),
 };

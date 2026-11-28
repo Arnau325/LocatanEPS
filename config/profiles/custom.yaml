@@ -1,0 +1,186 @@
+id: custom
+sector: custom
+name: Modo libre (Configuración experta)
+description: Perfil abierto sin preconfiguración sectorial cerrada para analistas que deseen ponderar libremente cualquier indicador regional y requisito del catálogo.
+version: 2.0.0
+business_objective: >-
+  Permitir la exploración territorial a medida para proyectos singulares, híbridos o multisectoriales, otorgando
+  control directo sobre todas las métricas regionales y umbrales verificables sin restricciones preimpuestas.
+operational_needs:
+  - Definidas íntegramente por el analista en función de la tipología del proyecto bajo estudio.
+essential_requirements:
+  - Únicamente aquellos umbrales regionales o locales que el usuario decida activar explícitamente.
+key_preferences:
+  - Selección libre de pesos; los criterios dejados con peso 0 no intervienen en la puntuación ni penalizan la cobertura exigida.
+criteria:
+  - metric_id: road_access_distance_km
+    weight: 20
+    tier: primary
+    rationale: Accesibilidad logística y de movilidad por red viaria principal.
+    weight_justification: Peso inicial neutro de arranque (20 %) para ofrecer una vista inicial válida antes del ajuste experto.
+    is_hypothesis: true
+  - metric_id: substation_distance_km
+    weight: 20
+    tier: primary
+    rationale: Proximidad regional a infraestructura de transformación eléctrica.
+    weight_justification: Peso inicial neutro de arranque (20 %).
+    is_hypothesis: true
+  - metric_id: broadband_coverage_pct
+    weight: 15
+    tier: primary
+    rationale: Cobertura de redes fijas de alta velocidad (≥ 100 Mbps).
+    weight_justification: Peso inicial neutro de arranque (15 %).
+    is_hypothesis: true
+  - metric_id: tertiary_education_pct
+    weight: 15
+    tier: primary
+    rationale: Proporción de población adulta con estudios superiores (ISCED 5–8).
+    weight_justification: Peso inicial neutro de arranque (15 %).
+    is_hypothesis: true
+  - metric_id: flat_land_share_pct
+    weight: 15
+    tier: primary
+    rationale: Disponibilidad regional de terrenos con pendiente suave (≤ 5 %).
+    weight_justification: Peso inicial neutro de arranque (15 %).
+    is_hypothesis: true
+  - metric_id: flood_exposure_pct
+    weight: 15
+    tier: primary
+    rationale: Baja fracción territorial expuesta a inundación fluvial T100.
+    weight_justification: Peso inicial neutro de arranque (15 %).
+    is_hypothesis: true
+  - metric_id: airport_distance_km
+    weight: 0
+    tier: secondary
+    rationale: Distancia mediana a aeropuertos comerciales (activar si aplica movilidad aérea o carga urgente).
+    weight_justification: Inactivo por defecto (0 %) hasta que el analista le asigne peso.
+    is_hypothesis: true
+  - metric_id: city_distance_km
+    weight: 0
+    tier: secondary
+    rationale: Proximidad a núcleos urbanos de al menos 50.000 habitantes.
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: population_total
+    weight: 0
+    tier: secondary
+    rationale: Masa demográfica total regional (evitar activar simultáneamente con población 0–19 años para no duplicar tamaño poblacional).
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: population_0_19
+    weight: 0
+    tier: secondary
+    rationale: Población joven de 0 a 19 años (segmento familiar/escolar).
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: tourism_nights_year
+    weight: 0
+    tier: secondary
+    rationale: Volumen anual de pernoctaciones en alojamientos turísticos.
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: protected_land_share_pct
+    weight: 0
+    tier: secondary
+    rationale: Proporción de territorio bajo figuras de protección ambiental.
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: water_stress_index
+    weight: 0
+    tier: secondary
+    rationale: Presión de extracción hídrica sobre recursos renovables de la cuenca.
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: mean_temperature_c
+    weight: 0
+    tier: secondary
+    rationale: Temperatura media anual exterior (dirección minimizar, pensada para eficiencia de refrigeración).
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+  - metric_id: solar_pv_potential_kwh_kwp
+    weight: 0
+    tier: secondary
+    rationale: Recurso solar fotovoltaico anual e insolación regional.
+    weight_justification: Inactivo por defecto (0 %).
+    is_hypothesis: true
+allowed_constraints:
+  - metric_id: grid_demand_capacity_mw
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Potencia eléctrica firme requerida en el punto de suministro local.
+  - metric_id: parcel_area_ha
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Superficie continua mínima de parcela en el emplazamiento.
+  - metric_id: water_demand_m3_day
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Caudal diario garantizado de agua en el emplazamiento.
+  - metric_id: road_access_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Distancia máxima regional a enlaces de vías principales.
+  - metric_id: airport_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Distancia máxima regional a aeropuertos comerciales.
+  - metric_id: city_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Distancia máxima regional a ciudades ≥ 50.000 habitantes.
+  - metric_id: substation_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Distancia máxima regional a subestaciones eléctricas.
+  - metric_id: broadband_coverage_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Cobertura mínima regional de banda ancha fija ≥ 100 Mbps.
+  - metric_id: tertiary_education_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Proporción mínima regional de residentes con estudios superiores.
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Proporción mínima regional de suelo con pendiente ≤ 5 %.
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Fracción máxima regional expuesta a inundación fluvial T100.
+  - metric_id: protected_land_share_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Fracción máxima regional incluida en espacios protegidos.
+  - metric_id: water_stress_index
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Nivel máximo regional admisible de estrés hídrico.
+  - metric_id: solar_pv_potential_kwh_kwp
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Producción fotovoltaica mínima anual estimada en la región.
+unmeasurable_indicators:
+  - name: Condiciones urbanísticas, precios de suelo y capacidad real de acometidas en parcela
+    why_relevant: En un análisis a medida, la aptitud regional solo orienta la preselección geográfica inicial y nunca acredita factibilidad constructiva ni licencias.
+    why_unmeasurable: Requiere datos catastrales, urbanísticos y de operadores locales de servicios (agua, electricidad, gas, telecomunicaciones).
+    recommended_verification: Contrastar en campo y ante administraciones locales las parcelas concretas dentro de las regiones mejor posicionadas.
+methodological_limitations:
+  - Al disponer de todos los indicadores del catálogo, el analista debe evitar asignar peso positivo simultáneo a variables fuertemente colineales (p. ej. población total y población de 0 a 19 años, o temperatura media a minimizar junto con irradiación solar a maximizar sin justificación técnica).
+  - Ninguna restricción ambiental ni de superficie renovable se aplica de oficio; solo actúan los umbrales que el usuario introduzca expresamente.
+warnings:
+  - "Modo de configuración experta: revisa la independencia conceptual de los criterios activados para evitar penalizar o premiar por duplicado un mismo fenómeno territorial."

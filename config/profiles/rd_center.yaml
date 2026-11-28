@@ -1,0 +1,387 @@
+id: rd_center
+sector: technology
+name: Centro de I+D y tecnología
+description: Evaluación regional para centros de investigación y desarrollo, hubs de ingeniería de software e IA, laboratorios biotecnológicos y plantas piloto experimentales.
+version: 2.0.0
+default_subtype_id: software_digital_rd
+business_objective: >-
+  Localizar regiones europeas con profunda concentración de capital humano universitario e investigador, excelente
+  conectividad digital e internacional (aeropuertos y nodos urbanos atractivos para captar talento) y, en el caso de
+  laboratorios experimentales, suministro eléctrico e hídrico fiable y entorno seguro.
+operational_needs:
+  - Ecosistema denso de titulados superiores, doctores e ingenieros capaz de sostener contratación especializada y colaboración universidad-empresa.
+  - Conectividad internacional ágil (aeropuerto cercano) y entorno urbano bien comunicado con servicios que faciliten atraer y retener talento cualificado.
+  - Redes de telecomunicaciones de muy alta capacidad y, en laboratorios húmedos o plantas piloto, acometida eléctrica estable, agua de calidad y gestión de residuos técnicos.
+essential_requirements:
+  - Masa crítica de educación superior y alta cobertura de banda ancha en el territorio.
+  - En laboratorios experimentales/biotech, exclusión de zonas inundables y suministros técnicos garantizados en parcela.
+key_preferences:
+  - Máximo porcentaje de población con educación terciaria, cercanía a ciudades dinámicas y corta distancia a aeropuertos comerciales.
+criteria:
+  - metric_id: tertiary_education_pct
+    weight: 40
+    tier: primary
+    rationale: El principal activo productivo de un centro de I+D es el conocimiento; sin masa crítica de titulados superiores resulta inviable escalar equipos de investigación.
+    weight_justification: Hipótesis inicial dominante (40 %) respaldada por la literatura de localización de actividades intensivas en conocimiento.
+    is_hypothesis: true
+  - metric_id: broadband_coverage_pct
+    weight: 20
+    tier: primary
+    rationale: Sustenta trabajo colaborativo global con repositorios masivos, simulación en nube y telemetría de laboratorios conectados.
+    weight_justification: Peso elevado (20 %) como infraestructura operativa diaria esencial.
+    is_hypothesis: true
+  - metric_id: city_distance_km
+    weight: 20
+    tier: primary
+    rationale: Los profesionales de I+D priorizan entornos urbanos o campus metropolitanos con transporte público, vivienda, servicios educativos y cónyuges empleables.
+    weight_justification: Peso relevante (20 %) por su impacto directo en atracción y retención de talento.
+    is_hypothesis: true
+  - metric_id: airport_distance_km
+    weight: 15
+    tier: primary
+    rationale: Conecta el centro con sedes matrices internacionales, consorcios europeos (Horizon Europe), congresos y envío urgente de prototipos o muestras.
+    weight_justification: Peso significativo (15 %) por la alta movilidad internacional de equipos de innovación.
+    is_hypothesis: true
+  - metric_id: flood_exposure_pct
+    weight: 5
+    tier: secondary
+    rationale: Protege instrumentación científica de precisión, servidores locales y prototipos frente a contingencias físicas.
+    weight_justification: Peso preventivo base (5 %), que se duplica en laboratorios experimentales y plantas piloto.
+    is_hypothesis: true
+allowed_constraints:
+  - metric_id: tertiary_education_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Exige un suelo mínimo de capital humano cualificado en la región candidata.
+    recommended_threshold: 30
+  - metric_id: broadband_coverage_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Garantiza infraestructura digital avanzada en el entorno.
+    recommended_threshold: 85
+  - metric_id: airport_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Asegura accesibilidad aérea razonable para equipos globales y muestras urgentes.
+    recommended_threshold: 60
+  - metric_id: city_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Mantiene la búsqueda próxima a polos urbanos con ecosistema de servicios.
+    recommended_threshold: 40
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Seguridad física para laboratorios e instalaciones singulares.
+    recommended_threshold: 10
+  - metric_id: water_stress_index
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Aplicable a laboratorios químicos/biotecnológicos o plantas piloto con circuitos de agua ultrapura.
+    recommended_threshold: 45
+  - metric_id: grid_demand_capacity_mw
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Potencia firme para bancos de ensayo, cámaras climáticas, salas limpias o clústeres locales de cómputo.
+  - metric_id: parcel_area_ha
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Superficie requerida cuando se proyecta un campus tecnológico propio o nave de planta piloto.
+  - metric_id: water_demand_m3_day
+    operators: [gte]
+    scope: site
+    verification: local_required
+    rationale: Caudal requerido en laboratorios húmedos o plantas piloto de proceso.
+subtypes:
+  - id: software_digital_rd
+    name: Hub de ingeniería digital, software e IA aplicada
+    description: Centros de excelencia tecnológica, desarrollo de software, ciberseguridad, diseño electrónico ligero o laboratorios de IA que operan en edificios terciarios o parques tecnológicos urbanos.
+    business_objective: Maximizar la capacidad de captación de ingenieros y científicos de datos ubicándose en polos bien conectados digital, urbana y aeroportuariamente.
+    operational_needs:
+      - Acceso profundo a graduados en informática, telecomunicaciones, matemáticas e ingeniería.
+      - Excelente calidad de conectividad fija y cercanía inmediata a ciudad principal y aeropuerto internacional.
+      - Huella física compacta (oficinas técnicas), sin dependencia relevante de grandes parcelas llanas ni caudales industriales de agua.
+    essential_requirements:
+      - Alto nivel regional de estudios superiores, banda ancha ubicua y buena conexión urbana/aeroportuaria.
+    key_preferences:
+      - Liderazgo en educación terciaria, proximidad urbana y conectividad aérea.
+    criteria:
+      - metric_id: tertiary_education_pct
+        weight: 40
+        tier: primary
+        rationale: Determina la profundidad del mercado laboral cualificado para cubrir decenas o cientos de puestos de ingeniería avanzada.
+        weight_justification: Hipótesis principal (40 %) dado que los costes salariales y el talento representan más del 80 % del presupuesto operativo.
+        is_hypothesis: true
+      - metric_id: broadband_coverage_pct
+        weight: 25
+        tier: primary
+        rationale: Imprescindible para desarrollo cloud-native, transferencia masiva de datasets y continuidad remota/híbrida.
+        weight_justification: Peso muy alto (25 %) superior al laboratorio físico tradicional.
+        is_hypothesis: true
+      - metric_id: city_distance_km
+        weight: 20
+        tier: primary
+        rationale: Los hubs digitales compiten por talento joven e internacional que demanda ubicación urbana bien conectada en transporte público.
+        weight_justification: Peso relevante (20 %).
+        is_hypothesis: true
+      - metric_id: airport_distance_km
+        weight: 15
+        tier: primary
+        rationale: Clave para integración con equipos distribuidos en Europa/EE. UU. y movilidad de dirección técnica.
+        weight_justification: Peso significativo (15 %).
+        is_hypothesis: true
+      - metric_id: substation_distance_km
+        weight: 0
+        tier: secondary
+        rationale: Solo se activa si el hub incorpora un laboratorio propio de servidores GPU o bancos de potencia eléctrica.
+        weight_justification: Peso inicial 0 % activable mediante el cuestionario.
+        is_hypothesis: true
+    allowed_constraints:
+      - metric_id: tertiary_education_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Umbral mínimo de población con formación superior.
+        recommended_threshold: 32
+      - metric_id: broadband_coverage_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Umbral mínimo de cobertura fija rápida.
+        recommended_threshold: 85
+      - metric_id: airport_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Distancia máxima a aeropuerto comercial.
+        recommended_threshold: 60
+      - metric_id: city_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Cercanía a núcleos urbanos principales.
+        recommended_threshold: 35
+      - metric_id: grid_demand_capacity_mw
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Potencia eléctrica si incluye sala técnica o clúster de cómputo local.
+      - metric_id: parcel_area_ha
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Superficie en caso de promover edificio corporativo/campus propio.
+  - id: biotech_experimental_lab
+    name: Laboratorio experimental, biotecnológico y planta piloto
+    description: Centros de I+D farmacéutica, biotecnológica, nuevos materiales, química fina, energía o bancos de ensayo físico con salas limpias, reactivos, equipamiento pesado y suministros críticos.
+    business_objective: Combinar talento científico-técnico de alto nivel y conexión aérea rápida (muestras/reactivos) con infraestructura energética, hídrica y viaria apta para instalaciones experimentales seguras.
+    operational_needs:
+      - Investigadores doctorados y técnicos superiores de laboratorio, salas blancas y escalado piloto.
+      - Suministro eléctrico ininterrumpido (HVAC de presión diferencial, ultracongeladores -80 °C, biorreactores o bancos de ensayo).
+      - Agua purificada/ultrapura, logística rápida de reactivos termolábiles (aeropuerto + autovía) y estricta seguridad frente a inundaciones.
+    essential_requirements:
+      - Suelo o edificio en parque científico/tecnológico o industrial compatible con licencias de bioseguridad/laboratorio.
+      - Potencia eléctrica, agua y baja exposición hidrológica verificadas.
+    key_preferences:
+      - Alta educación superior, cercanía a aeropuertos y ciudades universitarias, proximidad a subestaciones y bajo estrés hídrico.
+    criteria:
+      - metric_id: tertiary_education_pct
+        weight: 30
+        tier: primary
+        rationale: Requiere científicos, bioquímicos, ingenieros de materiales y especialistas en regulación y calidad (GLP/GMP).
+        weight_justification: Hipótesis principal (30 %), compartiendo protagonismo con los requisitos físicos del laboratorio.
+        is_hypothesis: true
+      - metric_id: airport_distance_km
+        weight: 15
+        tier: primary
+        rationale: Muestras biológicas, estándares analíticos en hielo seco y especialistas internacionales exigen aeropuerto cercano con vuelos diarios.
+        weight_justification: Peso relevante (15 %).
+        is_hypothesis: true
+      - metric_id: substation_distance_km
+        weight: 15
+        tier: primary
+        rationale: Salas blancas, cascadas de presión, autoclaves y plantas piloto requieren acometidas eléctricas muy estables en media tensión.
+        weight_justification: Peso significativo diferencial (15 %) inexistente en oficinas de software.
+        is_hypothesis: true
+      - metric_id: city_distance_km
+        weight: 15
+        tier: primary
+        rationale: Proximidad a campus universitarios, hospitales clínicos y servicios metropolitanos para investigadores.
+        weight_justification: Peso relevante (15 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 10
+        tier: primary
+        rationale: Protege biobancos irremplazables, microscopía/espectrometría de alto coste y contención biológica frente a inundaciones.
+        weight_justification: Peso preventivo elevado (10 %).
+        is_hypothesis: true
+      - metric_id: broadband_coverage_pct
+        weight: 10
+        tier: secondary
+        rationale: Necesaria para genómica, bioinformática, gemelos digitales y cuadernos electrónicos de laboratorio (ELN/LIMS).
+        weight_justification: Peso secundario (10 %).
+        is_hypothesis: true
+      - metric_id: road_access_distance_km
+        weight: 5
+        tier: secondary
+        rationale: Acceso de gases técnicos criogénicos (nitrógeno líquido), reactivos y equipos para planta piloto.
+        weight_justification: Peso auxiliar (5 %).
+        is_hypothesis: true
+      - metric_id: water_stress_index
+        weight: 0
+        tier: secondary
+        rationale: Se activa cuando la planta piloto o el proceso biotecnológico demanda caudales relevantes de agua purificada o enfriamiento.
+        weight_justification: Peso inicial 0 % activable desde el cuestionario.
+        is_hypothesis: true
+      - metric_id: flat_land_share_pct
+        weight: 0
+        tier: secondary
+        rationale: Se activa cuando se proyecta construir un campus experimental o nave piloto en parcela independiente.
+        weight_justification: Peso inicial 0 % activable si requiere superficie extensa.
+        is_hypothesis: true
+    allowed_constraints:
+      - metric_id: tertiary_education_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Mínimo de población con titulación superior en la región.
+        recommended_threshold: 28
+      - metric_id: airport_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Distancia máxima para logística urgente de muestras en cadena de frío aéreo.
+        recommended_threshold: 60
+      - metric_id: flood_exposure_pct
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Seguridad física y ambiental del laboratorio.
+        recommended_threshold: 10
+      - metric_id: water_stress_index
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Margen hídrico regional cuando existen procesos húmedos o fermentación/escalado.
+        recommended_threshold: 45
+      - metric_id: broadband_coverage_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Conectividad digital mínima regional.
+        recommended_threshold: 80
+      - metric_id: grid_demand_capacity_mw
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Potencia firme para salas limpias, climatización 24/7 o bancos de ensayo.
+        recommended_threshold: 3
+      - metric_id: parcel_area_ha
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Superficie de parcela para edificio experimental y planta piloto.
+        recommended_threshold: 2
+      - metric_id: water_demand_m3_day
+        operators: [gte]
+        scope: site
+        verification: local_required
+        rationale: Caudal diario para generación de agua ultrapura (WFI/PW) y refrigeración.
+questionnaire:
+  - id: talent_criticality
+    prompt: ¿Qué nivel de especialización académica requiere la plantilla que vas a contratar?
+    help_text: Permite exigir un suelo mínimo regional de educación terciaria (ISCED 5–8).
+    impact_explanation: En perfiles altamente especializados refuerza educación superior (+10 pt) y filtra regiones por debajo del 32 %.
+    question_type: select
+    default_option_id: balanced_tech
+    options:
+      - id: balanced_tech
+        label: Equipos mixtos de ingeniería, desarrollo y soporte técnico
+        description: Mantiene la ponderación estándar de capital humano del subtipo.
+      - id: deep_science_phd
+        label: Alta concentración de doctores, investigadores sénior o nicho deep-tech
+        description: Eleva el peso de educación superior (+10 pt) y exige al menos un 32 % regional.
+        weight_deltas:
+          tertiary_education_pct: 10
+        constraints:
+          - metric_id: tertiary_education_pct
+            operator: gte
+            value: 32
+            unit: "%"
+  - id: lab_power_mw
+    prompt: ¿Qué potencia eléctrica firme necesita el centro (salas limpias, bancos de prueba o clúster GPU local)?
+    help_text: Déjalo vacío para oficinas de software convencionales (< 0,5 MW).
+    impact_explanation: Fija el requisito local en MW y, a partir de 5 MW, activa/incrementa proximidad a subestaciones (+15 pt).
+    question_type: number
+    target_constraint_metric: grid_demand_capacity_mw
+    target_operator: gte
+    unit: MW
+    min_value: 0.2
+    max_value: 200
+    placeholder: "Ej. 3"
+    threshold_rules:
+      - min_value: 5
+        weight_deltas:
+          substation_distance_km: 15
+  - id: campus_footprint_ha
+    prompt: ¿Requiere construir un edificio experimental o campus propio en parcela independiente (ha)?
+    help_text: Déjalo vacío si alquilarás oficinas o módulos ya construidos en parque tecnológico.
+    impact_explanation: Registra las hectáreas requeridas en parcela y, desde 5 ha, pondera disponibilidad de suelo llano (+10 pt).
+    question_type: number
+    target_constraint_metric: parcel_area_ha
+    target_operator: gte
+    unit: ha
+    min_value: 0.2
+    max_value: 500
+    placeholder: "Ej. 2"
+    threshold_rules:
+      - min_value: 5
+        weight_deltas:
+          flat_land_share_pct: 10
+  - id: wet_lab_water
+    prompt: ¿Incluye procesos húmedos, producción de agua ultrapura o fermentación piloto relevante?
+    help_text: Aplicable a laboratorios biotecnológicos, químicos o de nuevos materiales.
+    impact_explanation: Activa el peso de bajo estrés hídrico (+12 pt) e impone un límite regional ≤ 45 %.
+    question_type: select
+    applies_to_subtypes: [biotech_experimental_lab]
+    default_option_id: minimal_lab_water
+    options:
+      - id: minimal_lab_water
+        label: Consumo de laboratorio seco o analítico reducido
+        description: Sin penalización adicional por estrés hídrico regional.
+      - id: ultrapure_pilot_water
+        label: Sí, agua ultrapura / biorreactores / refrigeración de planta piloto
+        description: Pondera disponibilidad hídrica (+12 pt) y limita el estrés regional al 45 %.
+        weight_deltas:
+          water_stress_index: 12
+        constraints:
+          - metric_id: water_stress_index
+            operator: lte
+            value: 45
+            unit: "%"
+unmeasurable_indicators:
+  - name: Presencia de universidades STEM/biomédicas, centros públicos de investigación y hospitales universitarios
+    why_relevant: Un porcentaje regional alto de titulados no garantiza facultades específicas (ej. microelectrónica, biotecnología) ni líneas de transferencia tecnológica activas.
+    why_unmeasurable: El indicador ISCED 5–8 mide nivel educativo general residente, no producción científica ni ramas universitarias locales.
+    recommended_verification: Mapear graduados anuales por titulación STEM, grupos de investigación, parques científicos y hospitales clínicos en las ciudades candidatas.
+  - name: Incentivos fiscales a la I+D+i (deducciones, Patent Box) y ayudas regionales a proyectos de innovación
+    why_relevant: Pueden reducir entre un 20 % y un 45 % el coste neto de personal investigador e inversiones en equipamiento científico según país o régimen foral/autonómico.
+    why_unmeasurable: Depende de legislación tributaria nacional/subnacional y convocatorias competitivas cambiantes.
+    recommended_verification: Realizar comparativa fiscal de deducciones por I+D+i y bonificaciones a personal investigador exclusivo.
+  - name: Conectividad aérea directa (número de destinos internacionales sin escala) y coste de vida/vivienda
+    why_relevant: Dos aeropuertos situados a 25 km ofrecen valor radicalmente distinto según conecten con 10 o con 150 destinos internacionales.
+    why_unmeasurable: La métrica actual mide distancia física a aeropuertos comerciales, no frecuencias ni rutas internacionales directas.
+    recommended_verification: Verificar conectividad aérea directa con la matriz y hubs tecnológicos europeos, así como mercado de alquiler residencial.
+methodological_limitations:
+  - El indicador de educación superior refleja la población residente de 25 a 64 años; regiones capitalinas concentran titulados en servicios financieros/administrativos además de perfiles científicos.
+  - En centros digitales puros que arriendan oficinas en casco urbano, los indicadores físicos de parcela (pendiente, inundación territorial agregada) tienen menor relevancia que la micro-ubicación del inmueble.
+warnings:
+  - Contrastar disponibilidad de espacios en parques científicos y tecnológicos locales, convenios con universidades y normativa específica de bioseguridad o residuos de laboratorio.

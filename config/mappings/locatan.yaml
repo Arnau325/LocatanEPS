@@ -83,3 +83,11 @@ metrics:
   population_0_19: {status: unmapped}
   tertiary_education_pct: {status: unmapped}
   tourism_nights_year: {status: unmapped}
+  water_stress_index: {status: unmapped}
+  mean_temperature_c: {status: unmapped}
+  solar_pv_potential_kwh_kwp: {status: unmapped}
+  parcel_area_ha:
+    status: site_validation_pending
+    candidate_field: parcel_area_m2
+  water_demand_m3_day:
+    status: site_validation_pending

@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requirements/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse */
+        post: operations["parse_api_v1_requirements_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/snapshots/current": {
         parameters: {
             query?: never;
@@ -178,6 +195,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlternativePreset */
+        AlternativePreset: {
+            /** Profile Id */
+            profile_id: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Subtype Id */
+            subtype_id?: string | null;
+            /** Subtype Name */
+            subtype_name?: string | null;
+            /** Sector */
+            sector: string;
+            /** Fit Reason */
+            fit_reason: string;
+            /** Suggested Answers */
+            suggested_answers?: {
+                [key: string]: string | number;
+            };
+            /** Suggested Weights */
+            suggested_weights?: {
+                [key: string]: number;
+            };
+            /** Suggested Constraints */
+            suggested_constraints?: components["schemas"]["ConstraintInput"][];
+        };
         /** Analysis */
         Analysis: {
             /** Analysis Id */
@@ -186,6 +228,8 @@ export interface components {
             snapshot_id: string;
             /** Profile Id */
             profile_id: string;
+            /** Subtype Id */
+            subtype_id?: string | null;
             /** Profile Version */
             profile_version: string;
             /** Algorithm Version */
@@ -214,6 +258,12 @@ export interface components {
         AnalysisRequest: {
             /** Profile Id */
             profile_id: string;
+            /** Subtype Id */
+            subtype_id?: string | null;
+            /** Answers */
+            answers?: {
+                [key: string]: number | string;
+            } | null;
             territory: components["schemas"]["Territory"];
             /** Weights */
             weights?: {
@@ -290,11 +340,17 @@ export interface components {
             valid_min: number;
             /** Valid Max */
             valid_max: number;
+            /** Rationale */
+            rationale?: string | null;
+            /** Recommended Threshold */
+            recommended_threshold?: number | null;
         };
         /** Coverage */
         Coverage: {
             /** Profile Id */
             profile_id: string;
+            /** Subtype Id */
+            subtype_id?: string | null;
             /** Countries */
             countries: string[];
             /**
@@ -330,10 +386,27 @@ export interface components {
             metric_id: string;
             /** Weight */
             weight: number;
+            /**
+             * Tier
+             * @default primary
+             * @enum {string}
+             */
+            tier: "primary" | "secondary";
+            /** Rationale */
+            rationale?: string | null;
+            /** Weight Justification */
+            weight_justification?: string | null;
+            /**
+             * Is Hypothesis
+             * @default false
+             */
+            is_hypothesis: boolean;
             /** Label */
             label: string;
             /** Description */
             description: string;
+            /** Category */
+            category: string;
             /** Unit */
             unit: string;
             /**
@@ -341,6 +414,26 @@ export interface components {
              * @enum {string}
              */
             direction: "maximize" | "minimize";
+            /** Valid Min */
+            valid_min: number;
+            /** Valid Max */
+            valid_max: number;
+            /**
+             * Utility Type
+             * @constant
+             */
+            utility_type: "linear";
+            /** Utility Min */
+            utility_min: number;
+            /** Utility Max */
+            utility_max: number;
+            /** Aggregation */
+            aggregation: string;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "fixture_only" | "unmapped" | "validated";
             /** Proxy */
             proxy: string | null;
         };
@@ -454,6 +547,17 @@ export interface components {
             /** Contribution Points */
             contribution_points: number | null;
         };
+        /** NumberThresholdRule */
+        NumberThresholdRule: {
+            /** Min Value */
+            min_value: number;
+            /** Weight Deltas */
+            weight_deltas?: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings?: string[];
+        };
         /** ObservationEvidence */
         ObservationEvidence: {
             /** Metric Id */
@@ -485,6 +589,42 @@ export interface components {
             /** Proxy */
             proxy: string | null;
         };
+        /** ProfileQuestion */
+        ProfileQuestion: {
+            /** Id */
+            id: string;
+            /** Prompt */
+            prompt: string;
+            /** Help Text */
+            help_text?: string | null;
+            /** Impact Explanation */
+            impact_explanation: string;
+            /**
+             * Question Type
+             * @enum {string}
+             */
+            question_type: "select" | "number";
+            /** Applies To Subtypes */
+            applies_to_subtypes?: string[];
+            /** Options */
+            options?: components["schemas"]["QuestionOptionEffect"][];
+            /** Default Option Id */
+            default_option_id?: string | null;
+            /** Target Constraint Metric */
+            target_constraint_metric?: string | null;
+            /** Target Operator */
+            target_operator?: ("gte" | "lte") | null;
+            /** Unit */
+            unit?: string | null;
+            /** Min Value */
+            min_value?: number | null;
+            /** Max Value */
+            max_value?: number | null;
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Threshold Rules */
+            threshold_rules?: components["schemas"]["NumberThresholdRule"][];
+        };
         /** ProfileView */
         ProfileView: {
             /** Id */
@@ -497,12 +637,47 @@ export interface components {
             description: string;
             /** Version */
             version: string;
+            /** Business Objective */
+            business_objective?: string | null;
+            /** Default Subtype Id */
+            default_subtype_id?: string | null;
+            /** Operational Needs */
+            operational_needs?: string[];
+            /** Essential Requirements */
+            essential_requirements?: string[];
+            /** Key Preferences */
+            key_preferences?: string[];
+            /** Unmeasurable Indicators */
+            unmeasurable_indicators?: components["schemas"]["UnmeasurableIndicator"][];
+            /** Methodological Limitations */
+            methodological_limitations?: string[];
             /** Warnings */
             warnings?: string[];
             /** Criteria */
             criteria: components["schemas"]["CriterionView"][];
             /** Allowed Constraints */
             allowed_constraints: components["schemas"]["ConstraintView"][];
+            /** Subtypes */
+            subtypes?: components["schemas"]["SubtypeView"][];
+            /** Questionnaire */
+            questionnaire?: components["schemas"]["ProfileQuestion"][];
+        };
+        /** QuestionOptionEffect */
+        QuestionOptionEffect: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description?: string | null;
+            /** Weight Deltas */
+            weight_deltas?: {
+                [key: string]: number;
+            };
+            /** Constraints */
+            constraints?: components["schemas"]["ConstraintInput"][];
+            /** Warnings */
+            warnings?: string[];
         };
         /** RegionDetail */
         RegionDetail: {
@@ -576,6 +751,57 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** RequirementParseRequest */
+        RequirementParseRequest: {
+            /** Description */
+            description: string;
+        };
+        /** RequirementProposal */
+        RequirementProposal: {
+            /**
+             * Engine
+             * @default deterministic_nlu
+             * @enum {string}
+             */
+            engine: "deterministic_nlu" | "gemini_hybrid";
+            /** Recommended Profile Id */
+            recommended_profile_id: string;
+            /** Recommended Profile Name */
+            recommended_profile_name: string;
+            /** Recommended Subtype Id */
+            recommended_subtype_id?: string | null;
+            /** Recommended Subtype Name */
+            recommended_subtype_name?: string | null;
+            /** Detected Sector */
+            detected_sector: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Summary */
+            summary: string;
+            /** Detected Needs */
+            detected_needs: string[];
+            /** Exclusions Applied */
+            exclusions_applied?: string[];
+            /** Unmeasurable Notices */
+            unmeasurable_notices?: string[];
+            /** Suggested Answers */
+            suggested_answers: {
+                [key: string]: string | number;
+            };
+            /** Suggested Weights */
+            suggested_weights: {
+                [key: string]: number;
+            };
+            /** Suggested Constraints */
+            suggested_constraints: components["schemas"]["ConstraintInput"][];
+            /** Alternatives */
+            alternatives?: components["schemas"]["AlternativePreset"][];
+            /** Warnings */
+            warnings: string[];
+        };
         /** SnapshotSummary */
         SnapshotSummary: {
             /** Snapshot Id */
@@ -595,6 +821,29 @@ export interface components {
             providers: string[];
             /** Region Count */
             region_count: number;
+        };
+        /** SubtypeView */
+        SubtypeView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Business Objective */
+            business_objective: string;
+            /** Operational Needs */
+            operational_needs: string[];
+            /** Essential Requirements */
+            essential_requirements: string[];
+            /** Key Preferences */
+            key_preferences: string[];
+            /** Criteria */
+            criteria: components["schemas"]["CriterionView"][];
+            /** Allowed Constraints */
+            allowed_constraints: components["schemas"]["ConstraintView"][];
+            /** Warnings */
+            warnings: string[];
         };
         /** Territory */
         Territory: {
@@ -618,6 +867,17 @@ export interface components {
             enabled: boolean;
             /** Region Count */
             region_count: number;
+        };
+        /** UnmeasurableIndicator */
+        UnmeasurableIndicator: {
+            /** Name */
+            name: string;
+            /** Why Relevant */
+            why_relevant: string;
+            /** Why Unmeasurable */
+            why_unmeasurable: string;
+            /** Recommended Verification */
+            recommended_verification: string;
         };
     };
     responses: never;
@@ -876,6 +1136,7 @@ export interface operations {
                 profile_id: string;
                 country: string;
                 level?: number;
+                subtype_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -1049,6 +1310,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegionDetail"];
+                };
+            };
+            /** @description Recurso no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Snapshot indisponible */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parse_api_v1_requirements_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementParseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementProposal"];
                 };
             };
             /** @description Recurso no encontrado */

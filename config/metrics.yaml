@@ -223,3 +223,88 @@ metrics:
     max_age_years: 3
     availability: fixture_only
     proxy: Las pernoctaciones del destino no estiman la afluencia a un parque específico.
+  - id: water_stress_index
+    label: Índice de estrés hídrico
+    description: Proporción de extracción anual de agua dulce respecto a los recursos hídricos renovables disponibles en la región o demarcación.
+    category: environment
+    unit: "%"
+    direction: minimize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 5
+    utility_max: 60
+    aggregation: regional_total
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 5
+    availability: fixture_only
+    proxy: El índice regional de cuenca no sustituye la verificación de acometida industrial ni concesión hidrográfica en parcela.
+  - id: mean_temperature_c
+    label: Temperatura media anual
+    description: Temperatura media anual del aire en superficie; condiciona las horas anuales de refrigeración libre (free cooling) en instalaciones térmicamente intensivas.
+    category: climate
+    unit: "°C"
+    direction: minimize
+    valid_min: -20
+    valid_max: 45
+    utility_type: linear
+    utility_min: 6
+    utility_max: 20
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 10
+    availability: fixture_only
+    proxy: La media anual no captura temperaturas extremas de bulbo húmedo ni microclimas locales de parcela.
+  - id: solar_pv_potential_kwh_kwp
+    label: Potencial solar e insolación
+    description: Producción específica anual estimada en instalaciones fotovoltaicas fijas, representativa de la irradiación solar y duración de temporada soleada.
+    category: energy
+    unit: kWh/kWp
+    direction: maximize
+    valid_min: 500
+    valid_max: 2500
+    utility_type: linear
+    utility_min: 1050
+    utility_max: 1850
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 10
+    availability: fixture_only
+    proxy: El recurso solar regional no acredita superficie útil de cubierta/suelo ni permisos de vertido o autoconsumo.
+  - id: parcel_area_ha
+    label: Superficie continua de parcela
+    description: Superficie neta continua de suelo apto requerida en el emplazamiento, incluyendo reserva para futuras ampliaciones.
+    category: land
+    unit: ha
+    direction: maximize
+    valid_min: 0.1
+    valid_max: 5000
+    utility_type: linear
+    utility_min: 1
+    utility_max: 100
+    aggregation: site_evidence
+    source_priority: [locatan, cadastre]
+    scope: site
+    max_age_years: 2
+    availability: unmapped
+  - id: water_demand_m3_day
+    label: Caudal de agua garantizado en parcela
+    description: Caudal diario garantizado por red municipal/industrial o concesión directa verificado en el punto de suministro.
+    category: environment
+    unit: m³/día
+    direction: maximize
+    valid_min: 0
+    valid_max: 500000
+    utility_type: linear
+    utility_min: 10
+    utility_max: 10000
+    aggregation: site_evidence
+    source_priority: [water_authority]
+    scope: site
+    max_age_years: 1
+    availability: unmapped

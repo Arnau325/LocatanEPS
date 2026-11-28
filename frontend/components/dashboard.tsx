@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { api, type Analysis, type Coverage, type Detail, type Geography, type NutsLevel, type Profile, type Snapshot, type Territory } from '../lib/api/client';
+import { defaultAnswers, resolveEffectiveConfiguration, type AnswerDraft, type ConstraintDraft } from '../lib/presets';
 import { percent, toggleRegion } from '../lib/results';
-import { Configurator, configuredConstraints, defaultWeights } from './configurator';
+import { Configurator, type ProposalSelection } from './configurator';
 import { RegionMap } from './region-map';
 import { Comparator, Ranking, RegionPanel } from './result-panels';
 
@@ -20,10 +21,12 @@ export function Dashboard() {
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [profileId, setProfileId] = useState('');
+  const [subtypeId, setSubtypeId] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<AnswerDraft>({});
+  const [manualWeights, setManualWeights] = useState<Record<string, number>>({});
+  const [manualConstraints, setManualConstraints] = useState<ConstraintDraft>({});
   const [territoryId, setTerritoryId] = useState('');
   const [level, setLevel] = useState<NutsLevel>(2);
-  const [weights, setWeights] = useState<Record<string, number>>({});
-  const [constraints, setConstraints] = useState<Record<string, string>>({});
   const [coverageState, setCoverageState] = useState<{ key: string; value?: Coverage; error?: string }>();
   const [analysis, setAnalysis] = useState<Analysis>();
   const [analyzedTerritoryId, setAnalyzedTerritoryId] = useState('');
@@ -57,7 +60,13 @@ export function Dashboard() {
           2: { territories: territories2, geography: geography2 },
           3: { territories: territories3, geography: geography3 },
         });
-        setProfileId(profiles.find((item) => item.id === 'data_center')?.id ?? profiles[0]?.id ?? '');
+        const initialProfile = profiles.find((item) => item.id === 'data_center') ?? profiles[0];
+        if (initialProfile) {
+          const initialSubtype = initialProfile.default_subtype_id ?? initialProfile.subtypes?.[0]?.id ?? null;
+          setProfileId(initialProfile.id);
+          setSubtypeId(initialSubtype);
+          setAnswers(defaultAnswers(initialProfile, initialSubtype));
+        }
         setTerritoryId(territories2.find((item) => item.id === 'EU27_NO' && item.enabled)?.id
           ?? territories2.find((item) => item.enabled)?.id ?? '');
       })
@@ -86,18 +95,26 @@ export function Dashboard() {
   const territories = currentLevelData?.territories ?? [];
   const profile = catalog?.profiles.find((item) => item.id === profileId);
   const territory = territories.find((item) => item.id === territoryId);
-  const coverageKey = profile && territory ? `${profile.id}/${territory.id}/${level}` : '';
+
+  const effective = useMemo(
+    () => profile
+      ? resolveEffectiveConfiguration(profile, subtypeId, answers, manualWeights, manualConstraints)
+      : undefined,
+    [profile, subtypeId, answers, manualWeights, manualConstraints],
+  );
+
+  const coverageKey = profile && territory ? `${profile.id}/${subtypeId ?? 'base'}/${territory.id}/${level}` : '';
   const coverage = coverageState?.key === coverageKey ? coverageState.value : undefined;
   const coverageError = coverageState?.key === coverageKey ? coverageState.error : undefined;
   useEffect(() => {
     if (!profile || !territory || !coverageKey) return;
     const controller = new AbortController();
     const { signal } = controller;
-    api.coverage(profile.id, territory.countries, level, signal)
+    api.coverage(profile.id, territory.countries, level, subtypeId, signal)
       .then((value) => { if (!signal.aborted) setCoverageState({ key: coverageKey, value }); })
       .catch((reason: unknown) => { if (!signal.aborted) setCoverageState({ key: coverageKey, error: message(reason) }); });
     return () => controller.abort();
-  }, [coverageKey, level, profile, territory]);
+  }, [coverageKey, level, profile, subtypeId, territory]);
 
   const analyzedLevel = (analysis?.level as NutsLevel | undefined) ?? 2;
   const scopeChanged = Boolean(analysis && (territoryId !== analyzedTerritoryId || level !== analyzedLevel));
@@ -148,6 +165,68 @@ export function Dashboard() {
     setError('');
   }
 
+  function selectProfile(nextProfile: Profile) {
+    cancelAnalysis();
+    const nextSubtype = nextProfile.default_subtype_id ?? nextProfile.subtypes?.[0]?.id ?? null;
+    setProfileId(nextProfile.id);
+    setSubtypeId(nextSubtype);
+    setAnswers(defaultAnswers(nextProfile, nextSubtype));
+    setManualWeights({});
+    setManualConstraints({});
+  }
+
+  function selectSubtype(nextSubtypeId: string | null) {
+    if (!profile) return;
+    cancelAnalysis();
+    setSubtypeId(nextSubtypeId);
+    const defaults = defaultAnswers(profile, nextSubtypeId);
+    setAnswers((prev) => {
+      const merged: AnswerDraft = { ...defaults };
+      for (const key of Object.keys(defaults)) {
+        if (prev[key] !== undefined && prev[key] !== '') {
+          merged[key] = prev[key];
+        }
+      }
+      return merged;
+    });
+    setManualWeights({});
+    setManualConstraints({});
+  }
+
+  function applyProposal(selection: ProposalSelection) {
+    if (!catalog) return;
+    const targetProfile = catalog.profiles.find((item) => item.id === selection.profileId);
+    if (!targetProfile) return;
+    cancelAnalysis();
+    const targetSubtype = selection.subtypeId ?? targetProfile.default_subtype_id ?? null;
+    const baseAns = defaultAnswers(targetProfile, targetSubtype);
+    for (const [k, v] of Object.entries(selection.answers ?? {})) {
+      baseAns[k] = String(v);
+    }
+    const baseline = resolveEffectiveConfiguration(targetProfile, targetSubtype, baseAns, {}, {});
+
+    const nextManualWeights: Record<string, number> = {};
+    for (const [mId, wVal] of Object.entries(selection.weights)) {
+      if (baseline.questionnaireWeights[mId] !== undefined && Math.abs(baseline.questionnaireWeights[mId] - wVal) > 0.05) {
+        nextManualWeights[mId] = wVal;
+      }
+    }
+
+    const nextManualConstraints: ConstraintDraft = {};
+    for (const c of selection.constraints) {
+      const qDerived = baseline.questionnaireConstraints[c.metric_id];
+      if (!qDerived || Math.abs(qDerived.value - c.value) > 0.001) {
+        nextManualConstraints[c.metric_id] = String(c.value);
+      }
+    }
+
+    setProfileId(targetProfile.id);
+    setSubtypeId(targetSubtype);
+    setAnswers(baseAns);
+    setManualWeights(nextManualWeights);
+    setManualConstraints(nextManualConstraints);
+  }
+
   function selectRegion(id: string | null) {
     setDetailError('');
     setSelected(id);
@@ -167,16 +246,18 @@ export function Dashboard() {
   }
 
   async function runAnalysis() {
-    if (!profile || !territory || !coverage?.enabled) return;
+    if (!profile || !effective || !territory || !coverage?.enabled) return;
     cancelAnalysis();
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
     const payload = {
       profile_id: profile.id,
+      subtype_id: subtypeId,
+      answers: Object.keys(effective.answersPayload).length > 0 ? effective.answersPayload : null,
       territory: { countries: territory.countries, level },
-      weights: { ...defaultWeights(profile), ...weights },
-      constraints: configuredConstraints(profile, constraints),
+      weights: effective.weights,
+      constraints: effective.constraintsPayload,
       min_data_coverage: coverage.min_data_coverage,
       snapshot_id: catalog?.snapshot.snapshot_id,
     };
@@ -211,6 +292,11 @@ export function Dashboard() {
   const mode = analysis?.data_mode ?? catalog?.snapshot.data_mode;
   const sufficient = results.filter((item) => item.score !== null).length;
   const activeProfile = catalog?.profiles.find((item) => item.id === analysis?.profile_id);
+  const activeSubtype = activeProfile?.subtypes?.find((sub) => sub.id === analysis?.subtype_id) ?? null;
+  const activeHeadingLabel = activeProfile
+    ? `${activeProfile.name}${activeSubtype ? ` (${activeSubtype.name})` : ''}`
+    : analysis?.profile_id ?? '';
+
   const openComparison = () => { setDetailError(''); setComparisonOpen(true); };
   const closeDetail = () => { setSelected(null); setMobilePanel('map'); };
   const compareRegion = (id: string) => { setDetailError(''); setCompared((list) => toggleRegion(list, id)); };
@@ -240,15 +326,49 @@ export function Dashboard() {
           <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}><Layers3 size={16} /> Ranking {analysis && <span>{analysis.results.length}</span>}</button>
         </div>
         <div className="sidebar-content">
-          {tab === 'configuration' ? profile && catalog ? <Configurator profiles={catalog.profiles} profile={profile} territory={territory}
-            territories={territories} level={level} weights={weights} values={constraints} coverage={coverage} coverageLoading={coverageLoading}
-            busy={busy} hasAnalysis={Boolean(analysis)}
-            pickProfile={(item) => { cancelAnalysis(); setProfileId(item.id); setWeights({}); setConstraints({}); }}
+          {tab === 'configuration' ? profile && catalog && effective ? <Configurator
+            profiles={catalog.profiles}
+            profile={profile}
+            subtypeId={subtypeId}
+            answers={answers}
+            manualWeights={manualWeights}
+            manualConstraints={manualConstraints}
+            effective={effective}
+            territory={territory}
+            territories={territories}
+            level={level}
+            coverage={coverage}
+            coverageLoading={coverageLoading}
+            busy={busy}
+            hasAnalysis={Boolean(analysis)}
+            pickProfile={selectProfile}
+            pickSubtype={selectSubtype}
             pickTerritory={(id) => { cancelAnalysis(); setSelected(null); setTerritoryId(id); }}
             pickLevel={changeLevel}
-            updateWeights={(next) => { cancelAnalysis(); setWeights(next); }}
-            updateValues={(next) => { cancelAnalysis(); setConstraints(next); }}
-            run={runAnalysis} /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando perfiles y territorios…'}</p>
+            updateAnswer={(qId, val) => { cancelAnalysis(); setAnswers((prev) => ({ ...prev, [qId]: val })); }}
+            resetAnswers={() => { cancelAnalysis(); setAnswers(defaultAnswers(profile, subtypeId)); }}
+            setManualWeight={(mId, val) => { cancelAnalysis(); setManualWeights((prev) => ({ ...prev, [mId]: val })); }}
+            clearManualWeight={(mId) => {
+              cancelAnalysis();
+              setManualWeights((prev) => {
+                const copy = { ...prev };
+                delete copy[mId];
+                return copy;
+              });
+            }}
+            setManualConstraint={(mId, val) => { cancelAnalysis(); setManualConstraints((prev) => ({ ...prev, [mId]: val })); }}
+            clearManualConstraint={(mId) => {
+              cancelAnalysis();
+              setManualConstraints((prev) => {
+                const copy = { ...prev };
+                delete copy[mId];
+                return copy;
+              });
+            }}
+            resetAllManualOverrides={() => { cancelAnalysis(); setManualWeights({}); setManualConstraints({}); }}
+            applyProposal={applyProposal}
+            run={runAnalysis}
+          /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando perfiles y territorios…'}</p>
             : <Ranking results={analysis?.results ?? emptyResults} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
           {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}
           {error && <p className="error-box" role="alert">{error}</p>}
@@ -260,7 +380,7 @@ export function Dashboard() {
         <div className="map-heading">
           <div><span className="map-kicker"><MapPinned size={15} /> MAPA TERRITORIAL · NUTS {displayedLevel}</span>
             <h2>{displayedTerritory?.name ?? 'UE-27 + Noruega'}</h2>
-            <p>{analysis && !showPreview ? `${activeProfile?.name ?? analysis.profile_id} · ${sufficient} de ${results.length} regiones con puntuación`
+            <p>{analysis && !showPreview ? `${activeHeadingLabel} · ${sufficient} de ${results.length} regiones con puntuación`
               : 'Configura el análisis para ver la idoneidad regional.'}</p></div>
           {analysis && !showPreview && <div className="map-stat"><strong>{percent(results.length ? sufficient / results.length : 0)}</strong><small>regiones puntuadas</small></div>}
         </div>
@@ -272,6 +392,7 @@ export function Dashboard() {
         </footer>
       </section>
       {selectedResult && <RegionPanel selected={selectedResult} level={displayedLevel} subregions={selectedSubregions}
+        activeProfile={activeProfile} activeSubtype={activeSubtype}
         detail={details[selectedResult.region_id]} busy={!details[selectedResult.region_id] && !detailError}
         error={detailError || undefined} compared={compared} close={closeDetail} compare={compareRegion} />}
     </main>
