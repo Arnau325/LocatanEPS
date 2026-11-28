@@ -1,0 +1,70 @@
+{
+  "properties": {
+    "snapshot_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "geography_version": {
+      "title": "Geography Version",
+      "type": "string"
+    },
+    "metric_registry_version": {
+      "title": "Metric Registry Version",
+      "type": "string"
+    },
+    "data_mode": {
+      "enum": [
+        "fixture",
+        "real"
+      ],
+      "title": "Data Mode",
+      "type": "string"
+    },
+    "providers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Providers",
+      "type": "array"
+    },
+    "region_count": {
+      "minimum": 1,
+      "title": "Region Count",
+      "type": "integer"
+    },
+    "checksums": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Checksums",
+      "type": "object"
+    },
+    "attribution": {
+      "title": "Attribution",
+      "type": "string"
+    },
+    "geography_source": {
+      "title": "Geography Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "created_at",
+    "geography_version",
+    "metric_registry_version",
+    "data_mode",
+    "providers",
+    "region_count",
+    "attribution",
+    "geography_source"
+  ],
+  "title": "SnapshotManifest",
+  "type": "object"
+}

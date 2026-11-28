@@ -1,0 +1,320 @@
+"""Reproducible NUTS 2 evaluation. Configuration, observations and dates are inputs."""
+
+from collections.abc import Mapping, Sequence
+from datetime import date
+from math import isfinite
+from numbers import Real
+
+import numpy as np
+from numpy.typing import NDArray
+
+from app.domain.models import (
+    ConstraintDefinition,
+    ConstraintInput,
+    ConstraintResult,
+    ConstraintStatus,
+    MetricDefinition,
+    MetricResult,
+    MetricStatus,
+    Observation,
+    ObservationEvidence,
+    Profile,
+    Region,
+    RegionDetail,
+    ResultStatus,
+)
+from app.explanation.deterministic import explain_region
+
+ALGORITHM_VERSION = "1.0.0"
+RANKING_METHOD = "lower_bound_within_status_group"
+DEFAULT_MIN_COVERAGE = 0.8
+COVERAGE_EPSILON = 1e-10
+CONSTRAINT_ORDER = {"compatible": 0, "unverified": 1, "incompatible": 2}
+
+
+def utility(value: float, definition: MetricDefinition) -> float:
+    width = definition.utility_max - definition.utility_min
+    scaled = min(1.0, max(0.0, (value - definition.utility_min) / width))
+    return scaled if definition.direction == "maximize" else 1.0 - scaled
+
+
+def _dataset_date(vintage: str) -> date | None:
+    if len(vintage) == 4:
+        vintage = f"{vintage}-01-01"
+    try:
+        return date.fromisoformat(vintage)
+    except ValueError:
+        return None
+
+
+def _observation_status(
+    observation: Observation | None,
+    metric: MetricDefinition,
+    as_of: date | None,
+) -> MetricStatus:
+    if observation is None:
+        return "absent"
+    if observation.status != "ok":
+        return observation.status
+    if observation.value is None:
+        return "absent"
+    if observation.metric_id != metric.id or observation.unit != metric.unit:
+        return "invalid"
+    if not metric.valid_min <= observation.value <= metric.valid_max:
+        return "invalid"
+    if metric.min_spatial_coverage is not None and (
+        observation.spatial_coverage is None or observation.spatial_coverage < metric.min_spatial_coverage
+    ):
+        return "insufficient_coverage"
+    if as_of and observation.dataset_vintage:
+        vintage = _dataset_date(observation.dataset_vintage)
+        if vintage is None or vintage > as_of:
+            return "invalid"
+        if as_of.year - vintage.year > metric.max_age_years:
+            return "stale"
+    return "ok"
+
+
+def observation_is_valid(
+    observation: Observation | None,
+    metric: MetricDefinition,
+    as_of: date | None = None,
+) -> bool:
+    return _observation_status(observation, metric, as_of) == "ok"
+
+
+def normalize_weights(
+    profile: Profile,
+    weights: Mapping[str, float] | None = None,
+) -> NDArray[np.float64]:
+    defaults = {criterion.metric_id: criterion.weight for criterion in profile.criteria}
+    supplied = defaults if weights is None else weights
+    if supplied.keys() != defaults.keys():
+        raise ValueError("Los pesos enviados deben corresponder a todos los criterios del perfil.")
+    values = [supplied[metric_id] for metric_id in defaults]
+    if any(
+        not isinstance(value, Real) or isinstance(value, bool) or not isfinite(value) or value < 0
+        for value in values
+    ):
+        raise ValueError("Los pesos deben ser números finitos no negativos.")
+    data = np.asarray(values, dtype=np.float64)
+    if (highest := float(data.max())) == 0:
+        raise ValueError("Al menos un criterio debe tener peso positivo.")
+    # Scale before summing so individually finite weights cannot overflow the total.
+    scaled = data / highest
+    return scaled / scaled.sum()
+
+
+def _validate_constraints(
+    constraints: Sequence[ConstraintInput],
+    profile: Profile,
+    metrics: Mapping[str, MetricDefinition],
+) -> list[tuple[ConstraintInput, ConstraintDefinition, MetricDefinition]]:
+    allowed = {constraint.metric_id: constraint for constraint in profile.allowed_constraints}
+    seen: set[tuple[str, str]] = set()
+    checks = []
+    for request in constraints:
+        definition = allowed.get(request.metric_id)
+        if definition is None or request.operator not in definition.operators:
+            raise ValueError(f"Requisito u operador no permitido: {request.metric_id}")
+        metric = metrics[request.metric_id]
+        if request.unit != metric.unit or not metric.valid_min <= request.value <= metric.valid_max:
+            raise ValueError(f"Unidad o valor fuera de rango para {metric.label}.")
+        key = (request.metric_id, request.operator)
+        if key in seen:
+            raise ValueError(f"Requisito duplicado para {metric.label}.")
+        seen.add(key)
+        checks.append((request, definition, metric))
+    return checks
+
+
+def _check_constraint(
+    request: ConstraintInput,
+    definition: ConstraintDefinition,
+    metric: MetricDefinition,
+    observation: Observation | None,
+    as_of: date | None,
+) -> ConstraintResult:
+    observed_value = None
+    evidence = None
+    status = "unverified"
+    if definition.scope == "site":
+        explanation = f"{metric.label} requiere evidencia del emplazamiento."
+    else:
+        observation_status = _observation_status(observation, metric, as_of)
+        evidence = _evidence(metric, observation, observation_status)
+        observed_value = evidence.raw_value
+        if observed_value is None:
+            explanation = f"Faltan datos regionales válidos para verificar {metric.label.lower()}."
+        else:
+            meets_minimum = request.operator == "gte" and observed_value >= request.value
+            meets_maximum = request.operator == "lte" and observed_value <= request.value
+            passes = meets_minimum or meets_maximum
+            status = "pass" if passes else "fail"
+            comparator = "≥" if request.operator == "gte" else "≤"
+            condition = f"{comparator} {request.value:g} {request.unit}"
+            outcome = "cumple" if passes else "incumple"
+            explanation = (
+                f"{metric.label} ({observed_value:g} {request.unit}) {outcome} el requisito ({condition})."
+            )
+    return ConstraintResult(
+        **request.model_dump(),
+        label=metric.label,
+        status=status,
+        observed_value=observed_value,
+        explanation=explanation,
+        evidence=evidence,
+    )
+
+
+def _constraint_status(constraints: Sequence[ConstraintResult]) -> ConstraintStatus:
+    states = {constraint.status for constraint in constraints}
+    if "fail" in states:
+        return "incompatible"
+    if "unverified" in states:
+        return "unverified"
+    return "compatible"
+
+
+def _evidence(
+    metric: MetricDefinition,
+    observation: Observation | None,
+    status: MetricStatus,
+) -> ObservationEvidence:
+    return ObservationEvidence(
+        metric_id=metric.id,
+        label=metric.label,
+        raw_value=observation.value if observation and status == "ok" else None,
+        unit=metric.unit,
+        status=status,
+        provider=observation.provider if observation else None,
+        source=observation.source if observation else None,
+        source_url=observation.source_url if observation else None,
+        licence=observation.licence if observation else None,
+        dataset_vintage=observation.dataset_vintage if observation else None,
+        fetched_at=observation.fetched_at if observation else None,
+        spatial_coverage=observation.spatial_coverage if observation else None,
+        quality_flags=observation.quality_flags if observation else [],
+        proxy=metric.proxy,
+    )
+
+
+def _detail(
+    metric: MetricDefinition,
+    observation: Observation | None,
+    status: MetricStatus,
+    normalized: float | None,
+    weight: float,
+    contribution: float | None,
+) -> MetricResult:
+    return MetricResult(
+        **_evidence(metric, observation, status).model_dump(),
+        utility=normalized,
+        weight=weight,
+        contribution_points=contribution,
+    )
+
+
+def evaluate(
+    regions: Sequence[Region],
+    observations: Sequence[Observation],
+    profile: Profile,
+    metrics: Mapping[str, MetricDefinition],
+    weights: Mapping[str, float] | None = None,
+    constraints: Sequence[ConstraintInput] = (),
+    min_data_coverage: float = DEFAULT_MIN_COVERAGE,
+    as_of: date | None = None,
+) -> list[RegionDetail]:
+    if not isfinite(min_data_coverage) or not 0 < min_data_coverage <= 1:
+        raise ValueError("El umbral de cobertura debe estar entre 0 y 1.")
+    normalized_weights = normalize_weights(profile, weights)
+    requested_checks = _validate_constraints(constraints, profile, metrics)
+
+    indexed = {(item.region_id, item.metric_id): item for item in observations}
+    if len(indexed) != len(observations):
+        raise ValueError("Hay observaciones duplicadas para la misma región e indicador.")
+    definitions = [metrics[criterion.metric_id] for criterion in profile.criteria]
+    shape = (len(regions), len(definitions))
+    utilities = np.full(shape, np.nan)
+    statuses = []
+    for row, region in enumerate(regions):
+        row_statuses = []
+        for column, metric in enumerate(definitions):
+            observation = indexed.get((region.id, metric.id))
+            status = _observation_status(observation, metric, as_of)
+            row_statuses.append(status)
+            if status == "ok" and observation is not None and observation.value is not None:
+                utilities[row, column] = utility(observation.value, metric)
+        statuses.append(row_statuses)
+
+    known = np.isfinite(utilities)
+    contributions = np.where(known, utilities, 0) * normalized_weights
+    coverages = np.clip(known @ normalized_weights, 0, 1)
+    minima = np.clip(100 * contributions.sum(axis=1), 0, 100)
+    maxima = np.clip(minima + 100 * (1 - coverages), 0, 100)
+    provisional = np.divide(
+        minima,
+        coverages,
+        out=np.zeros(len(regions)),
+        where=coverages > 0,
+    ).clip(0, 100)
+
+    ranked = []
+    for row, region in enumerate(regions):
+        coverage = float(coverages[row])
+        publish = coverage > 0 and coverage + COVERAGE_EPSILON >= min_data_coverage
+        score = float(provisional[row]) if publish else None
+        status: ResultStatus = "insufficient_data"
+        if publish:
+            has_missing_weight = bool(np.any(~known[row] & (normalized_weights > 0)))
+            status = "provisional" if has_missing_weight else "complete"
+        checks = [
+            _check_constraint(request, definition, metric, indexed.get((region.id, metric.id)), as_of)
+            for request, definition, metric in requested_checks
+        ]
+        constraints_status = _constraint_status(checks)
+        details = [
+            _detail(
+                metric,
+                indexed.get((region.id, metric.id)),
+                statuses[row][column],
+                float(utilities[row, column]) if known[row, column] else None,
+                float(normalized_weights[column]),
+                float(100 * contributions[row, column]) if known[row, column] else None,
+            )
+            for column, metric in enumerate(definitions)
+        ]
+        explanations = explain_region(details, checks, coverage, min_data_coverage)
+        warnings = [check.explanation for check in checks if check.status != "pass"]
+        if status == "insufficient_data":
+            warnings.insert(0, "Cobertura ponderada insuficiente para publicar una puntuación.")
+        result = RegionDetail(
+            region_id=region.id,
+            name=region.name,
+            country_code=region.country_code,
+            rank=0,
+            score=score,
+            score_min=float(minima[row]),
+            score_max=float(maxima[row]),
+            data_coverage=coverage,
+            constraint_status=constraints_status,
+            status=status,
+            missing_metrics=[detail.metric_id for detail in details if detail.utility is None],
+            warnings=warnings,
+            metrics=details,
+            constraints=checks,
+            explanations=explanations,
+        )
+        ordering = (
+            CONSTRAINT_ORDER[constraints_status],
+            not publish,
+            -result.score_min,
+            -float(provisional[row]),
+            region.id,
+        )
+        ranked.append((ordering, result))
+
+    return [
+        result.model_copy(update={"rank": rank})
+        for rank, (_, result) in enumerate(sorted(ranked, key=lambda item: item[0]), start=1)
+    ]

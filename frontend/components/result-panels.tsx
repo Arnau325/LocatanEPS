@@ -1,0 +1,138 @@
+'use client';
+
+import { BarChart3, ChevronRight, Layers3, MapPin, X } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { Detail, Region } from '../lib/api/client';
+import { constraintLabels, format, percent, scoreBand } from '../lib/results';
+
+export function Ranking({ results, selected, compared, onSelect, onCompare }: {
+  results: Region[];
+  selected: string | null;
+  compared: string[];
+  onSelect: (id: string) => void;
+  onCompare: (id: string) => void;
+}) {
+  if (!results.length) return <div className="empty-state"><Layers3 size={24} /><p>El ranking aparecerá al ejecutar un análisis.</p></div>;
+  return <ol className="ranking" aria-label="Ranking de regiones">
+    {results.map((region) => <li key={region.region_id} className={selected === region.region_id ? 'active' : ''}>
+      <button className="ranking-row" onClick={() => onSelect(region.region_id)} aria-pressed={selected === region.region_id}>
+        <span className="rank-number">{String(region.rank).padStart(2, '0')}</span>
+        <span className="rank-name"><strong>{region.name}</strong><small>{region.region_id} · {percent(region.data_coverage)}</small>
+          <small className={region.constraint_status}>{constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Provisional' : ''}</small>
+        </span>
+        <span className={`score-chip ${scoreBand(region)}`}>{format(region.score)}</span><ChevronRight size={14} />
+      </button>
+      <label className="compare-check"><input type="checkbox" checked={compared.includes(region.region_id)}
+        disabled={compared.length === 3 && !compared.includes(region.region_id)} onChange={() => onCompare(region.region_id)}
+        aria-label={`Comparar ${region.name}`} /> Comparar</label>
+    </li>)}
+  </ol>;
+}
+
+export function RegionPanel({ detail, error, busy, selected, compared, close, compare }: {
+  detail?: Detail;
+  error?: string;
+  busy: boolean;
+  selected?: Region;
+  compared: string[];
+  close: () => void;
+  compare: (id: string) => void;
+}) {
+  if (!selected) return null;
+  const chart = (detail?.metrics ?? []).filter((metric) => metric.utility !== null && metric.utility !== undefined)
+    .map((metric) => ({ name: metric.label, utility: Math.round((metric.utility ?? 0) * 100) }));
+
+  return <section className="detail-panel" aria-label="Detalle regional">
+    <div className="panel-heading">
+      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS 2</div>
+      <button className="icon-button" aria-label="Cerrar detalle" onClick={close}><X size={18} /></button>
+    </div>
+    <h2>{selected.name}</h2>
+    <span className={`requirement-pill ${selected.constraint_status}`}>{constraintLabels[selected.constraint_status]}</span>
+    <dl className="detail-numbers">
+      <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
+      <div><dt>Cobertura</dt><dd>{percent(selected.data_coverage)}</dd></div>
+    </dl>
+    <p className="interval">Rango posible <strong>{format(selected.score_min)}–{format(selected.score_max)}</strong></p>
+    <p className="muted">El rango recoge el efecto de los datos faltantes.</p>
+    <button className="secondary-button" disabled={compared.length === 3 && !compared.includes(selected.region_id)}
+      onClick={() => compare(selected.region_id)}><BarChart3 size={17} />
+      {compared.includes(selected.region_id) ? 'Quitar del comparador' : 'Añadir al comparador'}
+    </button>
+    {busy && <p role="status" className="muted">Cargando indicadores…</p>}
+    {error && <p role="alert" className="error-box">{error}</p>}
+    {detail && <>
+      <h3>Lectura del resultado</h3>
+      {[...new Set([...detail.explanations, ...detail.warnings])].map((item) => <p className="detail-insight" key={item}>{item}</p>)}
+      {detail.constraints.length > 0 && <><h3>Requisitos evaluados</h3><ul className="detail-list">
+        {detail.constraints.map((item) => <li key={item.metric_id}><strong>{item.label}</strong>
+          <span>{item.explanation}</span></li>)}
+      </ul></>}
+      <h3>Utilidad por criterio</h3>
+      {chart.length ? <div className="detail-chart" aria-hidden="true">
+        <ResponsiveContainer width="100%" height={Math.max(115, chart.length * 29 + 30)} minWidth={0}>
+          <BarChart data={chart} layout="vertical" margin={{ left: 0, right: 8 }}>
+            <CartesianGrid horizontal={false} stroke="#e5eaee" /><XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
+            <YAxis type="category" dataKey="name" width={110} tickFormatter={(label: string) => label.length > 19 ? `${label.slice(0, 17)}…` : label} tick={{ fontSize: 10 }} />
+            <Tooltip /><Bar dataKey="utility" name="Utilidad / 100" fill="#2a847b" radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div> : <p className="muted">Sin métricas puntuables.</p>}
+      <h3>Indicadores y fuentes</h3>
+      <ul className="detail-list">
+        {detail.metrics.map((metric) => <li key={metric.metric_id}>
+          <strong>{metric.label}</strong>
+          <span>{metric.raw_value == null ? `Sin dato utilizable · ${metric.status}` : `${format(metric.raw_value)} ${metric.unit}`}
+            {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
+          <span>Peso {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
+          {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
+            {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
+          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
+          {metric.proxy && <small>{metric.proxy}</small>}
+        </li>)}
+      </ul>
+    </>}
+  </section>;
+}
+
+export function Comparator({ details, busy, error, close }: { details: Detail[]; busy: boolean; error?: string; close: () => void }) {
+  const metrics = details[0]?.metrics ?? [];
+  const totals = details.map((detail) => ({ name: detail.name, score: detail.score, minimum: detail.score_min }));
+
+  return <section className="comparison-panel" aria-label="Comparador de regiones">
+    <div className="section-head"><h2>Comparación regional</h2><button className="icon-button" aria-label="Cerrar comparador" onClick={close}><X size={18} /></button></div>
+    {busy && <p role="status">Cargando datos comparables…</p>}
+    {error && <p role="alert" className="error-box">{error}</p>}
+    {!busy && !error && details.length < 2 && <p>Selecciona entre dos y tres regiones en el ranking.</p>}
+    {!busy && !error && details.length >= 2 && <>
+      <div className="comparison-chart" aria-hidden="true">
+        <ResponsiveContainer width="100%" height={215} minWidth={0}>
+          <BarChart data={totals}><CartesianGrid vertical={false} stroke="#e5eaee" /><XAxis dataKey="name" tick={{ fontSize: 12 }} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} /><Tooltip />
+            <Bar dataKey="minimum" name="Puntuación mínima" fill="#8ab8bd" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="score" name="Puntuación pública" fill="#157866" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="comparison-table"><table>
+        <thead><tr><th scope="col">Indicador</th>{details.map((detail) => <th scope="col" key={detail.region_id}>{detail.name}</th>)}</tr></thead>
+        <tbody>
+          <tr><th scope="row">Idoneidad / 100</th>{details.map((detail) => <td key={detail.region_id}>{format(detail.score)}</td>)}</tr>
+          <tr><th scope="row">Diferencia frente a {details[0].name}</th>{details.map((detail) => <td key={detail.region_id}>
+            {detail.score === null || details[0].score === null ? '—' : `${format(detail.score - details[0].score)} pt`}
+          </td>)}</tr>
+          <tr><th scope="row">Cobertura</th>{details.map((detail) => <td key={detail.region_id}>{percent(detail.data_coverage)}</td>)}</tr>
+          <tr><th scope="row">Requisitos</th>{details.map((detail) => <td key={detail.region_id}>{constraintLabels[detail.constraint_status]}</td>)}</tr>
+          {metrics.map((metric) => <tr key={metric.metric_id}><th scope="row">{metric.label}</th>
+            {details.map((detail) => {
+              const item = detail.metrics.find((candidate) => candidate.metric_id === metric.metric_id);
+              return <td key={detail.region_id}>{item?.raw_value == null ? 'Sin dato' : `${format(item.raw_value)} ${item.unit}`}
+                {item?.utility != null && <small>Utilidad {percent(item.utility)}</small>}</td>;
+            })}
+          </tr>)}
+          <tr><th scope="row">Advertencias</th>{details.map((detail) => <td key={detail.region_id}>{detail.warnings.join(' ') || '—'}</td>)}</tr>
+        </tbody>
+      </table></div>
+    </>}
+  </section>;
+}

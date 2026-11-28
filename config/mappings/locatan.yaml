@@ -1,0 +1,85 @@
+version: 1.0.0
+documentation: https://www.locatan.com/docs/api-reference
+reference_verified: '2026-11-28'
+openapi:
+  url: https://www.locatan.com/docs/openapi.json
+  api_version: 0.0.1
+  specification_version: 3.1.0
+  sha256_canonical: 555900c38e8461aada4ea50ea70636b283b8e6c0cb42f5ce2d90b17d667b4313
+public_catalogue:
+  url: https://www.locatan.com/v1/meta/fields
+  field_count_at_review: 274
+country_probe:
+  url: https://www.locatan.com/v1/coverage/country?country=ES
+  area_search_grains: [municipi, barri, tract]
+  fetch_field_sources:
+    elevation_m: [copernicus_dem, icgc_dem, idee_mdt]
+    slope_deg: [copernicus_dem, icgc_dem, idee_mdt]
+    flood_depth_100y_jrc_m: [jrc_flood]
+    nearest_airport_distance_m: [osm_pois]
+    nearest_substation_distance_m: [osm_infrastructure_es, osm_power]
+pilot:
+  fields:
+    elevation_m:
+      unit: m
+      state: catalogue_verified
+      reference: https://www.locatan.com/docs/quickstart
+  proximity_sets:
+    - '@airports'
+    - '@substations'
+metrics:
+  flood_exposure_pct:
+    field: flood_depth_100y_jrc_m
+    operation: fetch
+    input_unit: m
+    output_unit: '%'
+    transformation: positive_depth
+    point_max: 10
+    aggregation: proportion_weighted_by_land_area
+    min_spatial_coverage: 0.8
+    status: catalogue_verified
+  airport_distance_km:
+    field: nearest_airport_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.8
+    status: catalogue_verified
+  substation_distance_km:
+    field: nearest_substation_distance_m
+    operation: fetch
+    input_unit: m
+    output_unit: km
+    transformation: metres_to_km
+    aggregation: weighted_median
+    min_spatial_coverage: 0.8
+    status: catalogue_verified
+  flat_land_share_pct:
+    field: slope_deg
+    operation: fetch
+    input_unit: deg
+    output_unit: '%'
+    transformation: low_slope
+    point_max: 90
+    aggregation: proportion_weighted_by_land_area
+    min_spatial_coverage: 0.8
+    status: catalogue_verified
+  protected_land_share_pct:
+    status: licence_pending
+    candidate_field: intersects_protected_area
+  road_access_distance_km:
+    status: proxy_not_equivalent
+    candidate_field: nearest_major_road_distance_m
+  city_distance_km: {status: unmapped}
+  grid_demand_capacity_mw:
+    status: site_validation_pending
+    candidate_field: grid_capacity_available_mw
+  broadband_coverage_pct: {status: unmapped}
+  population_total:
+    status: nuts2_aggregation_pending
+    candidate_field: population_total
+  population_0_19: {status: unmapped}
+  tertiary_education_pct: {status: unmapped}
+  tourism_nights_year: {status: unmapped}

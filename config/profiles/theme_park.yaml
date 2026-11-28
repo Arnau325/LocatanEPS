@@ -1,0 +1,39 @@
+id: theme_park
+sector: tourism
+name: Parque de atracciones
+description: Evaluación regional de mercado familiar, turismo, accesibilidad y condiciones del terreno.
+version: 1.0.0
+criteria:
+  - metric_id: road_access_distance_km
+    weight: 20
+  - metric_id: airport_distance_km
+    weight: 10
+  - metric_id: city_distance_km
+    weight: 15
+  - metric_id: flat_land_share_pct
+    weight: 15
+  - metric_id: flood_exposure_pct
+    weight: 5
+  - metric_id: population_0_19
+    weight: 20
+  - metric_id: tourism_nights_year
+    weight: 15
+allowed_constraints:
+  - metric_id: airport_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: protected_land_share_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - La demanda potencial, el terreno disponible y los permisos requieren comprobación específica.

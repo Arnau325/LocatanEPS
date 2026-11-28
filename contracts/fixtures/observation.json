@@ -1,0 +1,16 @@
+{
+  "region_id": "ES51",
+  "metric_id": "flat_land_share_pct",
+  "value": 64.0,
+  "unit": "%",
+  "status": "ok",
+  "provider": "fixture",
+  "source": "synthetic_fixture",
+  "source_url": null,
+  "licence": null,
+  "dataset_vintage": null,
+  "fetched_at": null,
+  "spatial_coverage": 0.95,
+  "quality_flags": ["synthetic"],
+  "method_version": "1.0.0"
+}

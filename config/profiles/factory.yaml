@@ -1,0 +1,39 @@
+id: factory
+sector: industrial
+name: Fábrica generalista
+description: Evaluación regional de logística, talento, terreno, energía y conectividad.
+version: 1.0.0
+criteria:
+  - metric_id: substation_distance_km
+    weight: 15
+  - metric_id: broadband_coverage_pct
+    weight: 5
+  - metric_id: tertiary_education_pct
+    weight: 25
+  - metric_id: road_access_distance_km
+    weight: 25
+  - metric_id: airport_distance_km
+    weight: 5
+  - metric_id: flat_land_share_pct
+    weight: 10
+  - metric_id: flood_exposure_pct
+    weight: 15
+allowed_constraints:
+  - metric_id: grid_demand_capacity_mw
+    operators: [gte]
+    scope: site
+    verification: local_required
+  - metric_id: road_access_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flat_land_share_pct
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+  - metric_id: flood_exposure_pct
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+warnings:
+  - Los permisos, las necesidades de suministros y la disponibilidad de personal requieren un estudio sectorial y local.

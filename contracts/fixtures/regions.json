@@ -1,0 +1,192 @@
+[
+  {
+    "id": "ES11",
+    "name": "Galicia",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES11"
+  },
+  {
+    "id": "ES12",
+    "name": "Principado de Asturias",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES12"
+  },
+  {
+    "id": "ES13",
+    "name": "Cantabria",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES1",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES13"
+  },
+  {
+    "id": "ES21",
+    "name": "País Vasco",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES21"
+  },
+  {
+    "id": "ES22",
+    "name": "Comunidad Foral de Navarra",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES22"
+  },
+  {
+    "id": "ES23",
+    "name": "La Rioja",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES23"
+  },
+  {
+    "id": "ES24",
+    "name": "Aragón",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES2",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES24"
+  },
+  {
+    "id": "ES30",
+    "name": "Comunidad de Madrid",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES3",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES30"
+  },
+  {
+    "id": "ES41",
+    "name": "Castilla y León",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES41"
+  },
+  {
+    "id": "ES42",
+    "name": "Castilla-La Mancha",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES42"
+  },
+  {
+    "id": "ES43",
+    "name": "Extremadura",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES4",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES43"
+  },
+  {
+    "id": "ES51",
+    "name": "Cataluña",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES51"
+  },
+  {
+    "id": "ES52",
+    "name": "Comunitat Valenciana",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES52"
+  },
+  {
+    "id": "ES53",
+    "name": "Illes Balears",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES5",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES53"
+  },
+  {
+    "id": "ES61",
+    "name": "Andalucía",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES61"
+  },
+  {
+    "id": "ES62",
+    "name": "Región de Murcia",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES62"
+  },
+  {
+    "id": "ES63",
+    "name": "Ceuta",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES63"
+  },
+  {
+    "id": "ES64",
+    "name": "Melilla",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES6",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES64"
+  },
+  {
+    "id": "ES70",
+    "name": "Canarias",
+    "country_code": "ES",
+    "level": 2,
+    "parent_id": "ES7",
+    "geography_version": "2024",
+    "area_km2": null,
+    "geometry_ref": "ES70"
+  }
+]

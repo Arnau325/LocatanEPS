@@ -1,0 +1,225 @@
+version: 1.0.0
+metrics:
+  - id: flat_land_share_pct
+    label: Terreno de baja pendiente
+    description: Fracción del suelo regional con pendiente igual o inferior al 5 %.
+    category: land
+    unit: "%"
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 10
+    utility_max: 75
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 10
+    availability: fixture_only
+    proxy: Una proporción regional favorable no acredita superficie continua en una parcela.
+  - id: flood_exposure_pct
+    label: Exposición regional a inundación
+    description: Fracción del territorio expuesta a inundación fluvial con periodo de retorno de 100 años.
+    category: environment
+    unit: "%"
+    direction: minimize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 0
+    utility_max: 20
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 10
+    availability: fixture_only
+    proxy: La exposición regional no determina el riesgo de inundación de una parcela.
+  - id: protected_land_share_pct
+    label: Superficie protegida
+    description: Fracción regional incluida en figuras de protección territorial comparables.
+    category: environment
+    unit: "%"
+    direction: minimize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 0
+    utility_max: 60
+    aggregation: proportion_weighted_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+    proxy: La proporción protegida no determina las condiciones legales para desarrollar una parcela.
+  - id: airport_distance_km
+    label: Distancia a aeropuertos
+    description: Mediana ponderada de la distancia en línea recta a aeropuertos con servicio comercial.
+    category: accessibility
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 2000
+    utility_type: linear
+    utility_min: 20
+    utility_max: 120
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+  - id: road_access_distance_km
+    label: Distancia a vías principales
+    description: Mediana ponderada de la distancia en línea recta a enlaces de vías principales.
+    category: accessibility
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 500
+    utility_type: linear
+    utility_min: 2
+    utility_max: 40
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+  - id: city_distance_km
+    label: Distancia a ciudades
+    description: Mediana ponderada de la distancia en línea recta a núcleos urbanos de al menos 50.000 habitantes.
+    category: accessibility
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 1000
+    utility_type: linear
+    utility_min: 5
+    utility_max: 100
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 5
+    availability: fixture_only
+  - id: substation_distance_km
+    label: Distancia a subestaciones
+    description: Mediana ponderada de la distancia en línea recta a subestaciones eléctricas.
+    category: energy
+    unit: km
+    direction: minimize
+    valid_min: 0
+    valid_max: 500
+    utility_type: linear
+    utility_min: 1
+    utility_max: 30
+    aggregation: weighted_median_by_land_area
+    source_priority: [locatan]
+    scope: point_aggregated_to_nuts2
+    min_spatial_coverage: 0.8
+    max_age_years: 3
+    availability: fixture_only
+    proxy: La cercanía a una subestación no verifica la capacidad eléctrica disponible.
+  - id: grid_demand_capacity_mw
+    label: Capacidad eléctrica de demanda
+    description: Capacidad documentada de demanda eléctrica en el punto de conexión del emplazamiento.
+    category: energy
+    unit: MW
+    direction: maximize
+    valid_min: 0
+    valid_max: 10000
+    utility_type: linear
+    utility_min: 0
+    utility_max: 100
+    aggregation: site_evidence
+    source_priority: [locatan, grid_operator]
+    scope: site
+    max_age_years: 1
+    availability: unmapped
+  - id: broadband_coverage_pct
+    label: Cobertura de conectividad digital
+    description: Porcentaje de hogares de la región con cobertura de banda ancha fija de al menos 100 Mbps.
+    category: connectivity
+    unit: "%"
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 50
+    utility_max: 100
+    aggregation: household_weighted_share
+    source_priority: [locatan]
+    scope: nuts2
+    max_age_years: 3
+    availability: fixture_only
+    proxy: La cobertura residencial no acredita fibra troncal, redundancia ni servicio en un emplazamiento.
+  - id: population_total
+    label: Población regional
+    description: Total de residentes de la región.
+    category: market
+    unit: hab.
+    direction: maximize
+    valid_min: 0
+    valid_max: 50000000
+    utility_type: linear
+    utility_min: 50000
+    utility_max: 6000000
+    aggregation: regional_total
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 3
+    availability: fixture_only
+  - id: population_0_19
+    label: Población de 0 a 19 años
+    description: Total de residentes de 0 a 19 años cumplidos en la región.
+    category: market
+    unit: hab.
+    direction: maximize
+    valid_min: 0
+    valid_max: 10000000
+    utility_type: linear
+    utility_min: 25000
+    utility_max: 1400000
+    aggregation: regional_total
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 3
+    availability: fixture_only
+    proxy: La población joven es un indicador parcial de mercado familiar.
+  - id: tertiary_education_pct
+    label: Educación superior
+    description: Proporción de residentes de 25 a 64 años con nivel educativo ISCED 5–8.
+    category: talent
+    unit: "%"
+    direction: maximize
+    valid_min: 0
+    valid_max: 100
+    utility_type: linear
+    utility_min: 15
+    utility_max: 55
+    aggregation: population_weighted_share
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 5
+    availability: fixture_only
+    proxy: El nivel educativo regional no mide disponibilidad de personal con habilidades específicas.
+  - id: tourism_nights_year
+    label: Pernoctaciones turísticas
+    description: Número anual de noches registradas en alojamientos turísticos.
+    category: tourism
+    unit: noches/año
+    direction: maximize
+    valid_min: 0
+    valid_max: 300000000
+    utility_type: linear
+    utility_min: 100000
+    utility_max: 25000000
+    aggregation: regional_total
+    source_priority: [locatan, eurostat]
+    scope: nuts2
+    max_age_years: 3
+    availability: fixture_only
+    proxy: Las pernoctaciones del destino no estiman la afluencia a un parque específico.

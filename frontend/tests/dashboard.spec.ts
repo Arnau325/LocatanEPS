@@ -1,0 +1,69 @@
+import { expect, test } from '@playwright/test';
+
+test('calcula, explica, compara y recalcula las regiones españolas', async ({ page }) => {
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Territorio' })).toHaveValue('ES');
+  const map = page.getByTestId('region-map');
+  const canvas = map.locator('canvas');
+  await expect(canvas).toBeVisible();
+  const pathsBefore: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname.endsWith('/regions')) pathsBefore.push(request.url()); });
+  const before = await canvas.screenshot();
+
+  await page.getByRole('button', { name: 'Ejecutar análisis' }).click();
+  const ranking = page.getByRole('list', { name: 'Ranking de regiones' });
+  await expect(ranking.getByRole('listitem')).toHaveCount(19);
+  const score = ranking.locator('.score-chip').first();
+  const previousTop = await ranking.getByRole('button').first().innerText();
+  await expect(score).not.toHaveText('—');
+  await expect.poll(async () => before.equals(await canvas.screenshot())).toBe(false);
+  expect(pathsBefore).toEqual([]);
+
+  await ranking.getByRole('button').first().click();
+  const detail = page.getByRole('region', { name: 'Detalle regional' });
+  await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
+  await expect(detail.getByText('Indicador simulado').first()).toBeVisible();
+  await detail.getByRole('button', { name: 'Añadir al comparador' }).click();
+  await ranking.getByRole('checkbox').nth(1).check();
+  await ranking.getByRole('checkbox').nth(2).check();
+  await expect(ranking.getByRole('checkbox').nth(3)).toBeDisabled();
+  await page.getByRole('button', { name: 'Comparar regiones (3/3)' }).click();
+  const comparison = page.getByRole('region', { name: 'Comparador de regiones' });
+  await expect(comparison.getByRole('table')).toBeVisible();
+  await expect(comparison.getByText(/Diferencia frente a/)).toBeVisible();
+  await comparison.getByRole('button', { name: 'Cerrar comparador' }).click();
+
+  await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('slider', { name: 'Distancia a subestaciones' }).press('Home');
+  await page.getByRole('button', { name: 'Recalcular análisis' }).click();
+  await expect(ranking.getByRole('button').first()).not.toHaveText(previousTop);
+
+  await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('spinbutton', { name: 'Capacidad eléctrica de demanda' }).fill('20');
+  await page.getByRole('spinbutton', { name: 'Exposición regional a inundación' }).fill('0');
+  await page.getByRole('button', { name: 'Recalcular análisis' }).click();
+  await expect(ranking.getByText('Incompatible', { exact: true }).first()).toBeVisible();
+  await expect(runtimeErrors).toEqual([]);
+});
+
+test('evalúa los otros dos perfiles y permite alternar vistas en móvil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Instalación' }).selectOption('factory');
+  await page.getByRole('button', { name: 'Ejecutar análisis' }).click();
+  await expect(page.getByRole('list', { name: 'Ranking de regiones' })).toBeVisible();
+  await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Sector' }).selectOption('tourism');
+  await expect(page.getByRole('combobox', { name: 'Instalación' })).toHaveValue('theme_park');
+  await page.getByRole('button', { name: 'Recalcular análisis' }).click();
+  await expect(page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('listitem')).toHaveCount(19);
+  await page.getByRole('button', { name: 'Mapa', exact: true }).click();
+  await expect(page.getByText(/Parque de atracciones · .*regiones con puntuación/)).toBeVisible();
+  await expect(page.getByTestId('region-map').locator('canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Configuración y ranking' }).click();
+  await page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('button').first().click();
+  await expect(page.getByRole('region', { name: 'Detalle regional' })).toBeVisible();
+});

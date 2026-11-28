@@ -1,0 +1,324 @@
+{
+  "analysis_id": "fixture-example",
+  "snapshot_id": "fixture-v1",
+  "profile_id": "data_center",
+  "profile_version": "1.0.0",
+  "algorithm_version": "1.0.0",
+  "data_mode": "fixture",
+  "ranking_method": "lower_bound_within_status_group",
+  "results": [
+    {
+      "region_id": "ES51",
+      "name": "Cataluña",
+      "country_code": "ES",
+      "rank": 1,
+      "score": 75.26603989250314,
+      "score_min": 75.26603989250313,
+      "score_max": 75.26603989250316,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES42",
+      "name": "Castilla-La Mancha",
+      "country_code": "ES",
+      "rank": 2,
+      "score": 69.59434409465307,
+      "score_min": 69.59434409465305,
+      "score_max": 69.59434409465308,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES23",
+      "name": "La Rioja",
+      "country_code": "ES",
+      "rank": 3,
+      "score": 67.88389061845595,
+      "score_min": 67.88389061845594,
+      "score_max": 67.88389061845596,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES22",
+      "name": "Comunidad Foral de Navarra",
+      "country_code": "ES",
+      "rank": 4,
+      "score": 62.291252059193084,
+      "score_min": 62.29125205919307,
+      "score_max": 62.29125205919309,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES41",
+      "name": "Castilla y León",
+      "country_code": "ES",
+      "rank": 5,
+      "score": 61.99876354181209,
+      "score_min": 61.998763541812075,
+      "score_max": 61.998763541812096,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES61",
+      "name": "Andalucía",
+      "country_code": "ES",
+      "rank": 6,
+      "score": 58.26630343431524,
+      "score_min": 58.266303434315226,
+      "score_max": 58.26630343431525,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES43",
+      "name": "Extremadura",
+      "country_code": "ES",
+      "rank": 7,
+      "score": 61.591946344641435,
+      "score_min": 55.432751710177286,
+      "score_max": 65.4327517101773,
+      "data_coverage": 0.8999999999999999,
+      "constraint_status": "unverified",
+      "status": "provisional",
+      "missing_metrics": [
+        "tertiary_education_pct"
+      ],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES21",
+      "name": "País Vasco",
+      "country_code": "ES",
+      "rank": 8,
+      "score": 51.19677230210805,
+      "score_min": 51.19677230210804,
+      "score_max": 51.19677230210806,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES64",
+      "name": "Melilla",
+      "country_code": "ES",
+      "rank": 9,
+      "score": 49.107111126622925,
+      "score_min": 49.10711112662291,
+      "score_max": 49.10711112662293,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES52",
+      "name": "Comunitat Valenciana",
+      "country_code": "ES",
+      "rank": 10,
+      "score": 49.10103832193215,
+      "score_min": 49.10103832193214,
+      "score_max": 49.10103832193216,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES30",
+      "name": "Comunidad de Madrid",
+      "country_code": "ES",
+      "rank": 11,
+      "score": 47.7435430685467,
+      "score_min": 47.74354306854669,
+      "score_max": 47.743543068546714,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES24",
+      "name": "Aragón",
+      "country_code": "ES",
+      "rank": 12,
+      "score": 46.00427118525757,
+      "score_min": 46.004271185257565,
+      "score_max": 46.004271185257586,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES12",
+      "name": "Principado de Asturias",
+      "country_code": "ES",
+      "rank": 13,
+      "score": 44.95865911629205,
+      "score_min": 44.95865911629204,
+      "score_max": 44.95865911629206,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES53",
+      "name": "Illes Balears",
+      "country_code": "ES",
+      "rank": 14,
+      "score": 43.0536826748569,
+      "score_min": 43.053682674856894,
+      "score_max": 43.053682674856915,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES13",
+      "name": "Cantabria",
+      "country_code": "ES",
+      "rank": 15,
+      "score": 38.1047492321653,
+      "score_min": 38.10474923216529,
+      "score_max": 38.10474923216531,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES11",
+      "name": "Galicia",
+      "country_code": "ES",
+      "rank": 16,
+      "score": 37.42124696356276,
+      "score_min": 37.42124696356275,
+      "score_max": 37.42124696356277,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES62",
+      "name": "Región de Murcia",
+      "country_code": "ES",
+      "rank": 17,
+      "score": 35.068877984084885,
+      "score_min": 35.06887798408488,
+      "score_max": 35.0688779840849,
+      "data_coverage": 0.9999999999999998,
+      "constraint_status": "unverified",
+      "status": "complete",
+      "missing_metrics": [],
+      "warnings": [
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES70",
+      "name": "Canarias",
+      "country_code": "ES",
+      "rank": 18,
+      "score": null,
+      "score_min": 46.869330308529946,
+      "score_max": 71.86933030852997,
+      "data_coverage": 0.7499999999999998,
+      "constraint_status": "unverified",
+      "status": "insufficient_data",
+      "missing_metrics": [
+        "broadband_coverage_pct"
+      ],
+      "warnings": [
+        "Cobertura ponderada insuficiente para publicar una puntuación.",
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    },
+    {
+      "region_id": "ES63",
+      "name": "Ceuta",
+      "country_code": "ES",
+      "rank": 19,
+      "score": null,
+      "score_min": 19.0160455465587,
+      "score_max": 64.0160455465587,
+      "data_coverage": 0.5499999999999999,
+      "constraint_status": "unverified",
+      "status": "insufficient_data",
+      "missing_metrics": [
+        "substation_distance_km",
+        "flood_exposure_pct"
+      ],
+      "warnings": [
+        "Cobertura ponderada insuficiente para publicar una puntuación.",
+        "Capacidad eléctrica de demanda requiere evidencia del emplazamiento."
+      ]
+    }
+  ]
+}

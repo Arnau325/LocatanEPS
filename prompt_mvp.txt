@@ -1,0 +1,762 @@
+# SiteOptima — MVP Implementation
+
+## 1. Rol y objetivo
+
+Actúa como un Senior Full-Stack Software Engineer especializado en sistemas geoespaciales, arquitectura de software, procesamiento de datos y aplicaciones empresariales.
+
+Tu objetivo es implementar un MVP completo, funcional, modular y extensible de SiteOptima, una plataforma B2B de Location Intelligence que permite a las empresas identificar las mejores regiones para establecer nuevas instalaciones industriales y turísticas.
+
+Antes de comenzar:
+
+- Lee íntegramente el archivo `roadmap.md` situado en la raíz del repositorio.
+- Inspecciona los archivos existentes y conserva las implementaciones que sean útiles.
+- Utiliza el roadmap como fuente principal de requisitos técnicos y funcionales.
+- Identifica las dependencias entre módulos.
+- Crea un archivo `IMPLEMENTATION_STATUS.md` para registrar tareas completadas, pendientes, decisiones técnicas y bloqueos.
+- No te limites a proporcionar un plan: implementa el producto, ejecuta las pruebas y corrige los errores encontrados.
+
+Prioriza las funcionalidades P0 del roadmap. No implementes funcionalidades P1 o P2 hasta que el flujo principal funcione correctamente.
+
+## 2. Descripción del producto
+
+SiteOptima permite que una empresa configure sus necesidades para establecer una nueva instalación y obtenga un ranking de regiones geográficas según su idoneidad.
+
+El flujo principal debe ser:
+
+1. Seleccionar el sector empresarial.
+2. Seleccionar el tipo de instalación.
+3. Seleccionar el territorio que se quiere analizar.
+4. Configurar requisitos obligatorios.
+5. Personalizar la importancia de los criterios territoriales.
+6. Ejecutar el análisis.
+7. Visualizar un mapa interactivo con las regiones coloreadas según su puntuación.
+8. Consultar el ranking de regiones.
+9. Inspeccionar los indicadores, fuentes y contribuciones de cada región.
+10. Comparar hasta tres regiones.
+11. Modificar los requisitos y recalcular los resultados.
+
+El producto debe ayudar a tomar decisiones empresariales preliminares, sin presentar las puntuaciones como garantías de rentabilidad o viabilidad constructiva.
+
+## 3. Alcance funcional del MVP
+
+Implementa inicialmente dos sectores:
+
+**Industrial:**
+
+- Centros de datos.
+- Fábricas generalistas.
+
+**Turismo:**
+
+- Parques de atracciones.
+
+El sistema debe permitir añadir posteriormente nuevas instalaciones mediante archivos de configuración, sin modificar el motor de scoring ni crear nuevos componentes específicos en el frontend.
+
+El ámbito territorial será:
+
+- Unión Europea (UE-27).
+- Países individuales con cobertura disponible.
+- Regiones NUTS 2.
+
+Prepara las geometrías europeas, pero habilita el análisis real únicamente en los territorios que dispongan de suficiente cobertura de datos.
+
+Prioriza una demostración real en España o Cataluña si no resulta viable recopilar indicadores comparables para toda Europa.
+
+## 4. Stack tecnológico
+
+Utiliza las siguientes tecnologías:
+
+### Frontend
+
+- Next.js con App Router.
+- TypeScript en modo estricto.
+- Tailwind CSS.
+- MapLibre GL JS.
+- Recharts para visualización de indicadores.
+- Lucide para iconografía.
+- Vitest y Playwright para pruebas.
+
+### Backend
+
+- Python 3.12.
+- FastAPI.
+- Pydantic.
+- NumPy y Pandas.
+- PyArrow.
+- GeoPandas y Shapely.
+- HTTPX para peticiones externas.
+- Pytest.
+
+### Persistencia
+
+Para el MVP:
+
+- Parquet para indicadores territoriales.
+- GeoJSON para geometrías.
+- YAML para perfiles y registro de métricas.
+- JSON para contratos, configuración y metadatos.
+
+Implementa interfaces de repositorio que permitan migrar posteriormente a PostgreSQL y PostGIS sin modificar el dominio.
+
+No introduzcas microservicios, Kubernetes, Redis u otras dependencias de infraestructura innecesarias para el MVP.
+
+## 5. Arquitectura y modularidad
+
+Implementa un monorepo basado en la estructura definida en `roadmap.md`.
+
+Separa claramente:
+
+- `contracts/`: contratos compartidos y fixtures.
+- `config/`: perfiles empresariales, métricas y mappings externos.
+- `backend/app/domain/`: lógica de negocio pura.
+- `backend/app/application/`: casos de uso y orquestación.
+- `backend/app/ports/`: interfaces de proveedores y repositorios.
+- `backend/app/infrastructure/`: implementaciones de persistencia.
+- `backend/app/providers/`: clientes de APIs externas.
+- `backend/app/geo/`: procesamiento geoespacial.
+- `backend/app/etl/`: adquisición, transformación y agregación de datos.
+- `backend/app/api/`: endpoints HTTP y validación.
+- `backend/app/explanation/`: explicaciones deterministas.
+- `frontend/`: aplicación web.
+- `scripts/`: scripts de recopilación, validación y preparación de datos.
+- `data/`: datos locales y snapshots.
+- `docs/`: documentación técnica.
+
+Aplica los siguientes principios:
+
+- Separation of concerns.
+- Dependency inversion.
+- Contract-first development.
+- Single responsibility.
+- Configuración declarativa.
+- Tipado explícito.
+- Testabilidad.
+- Bajo acoplamiento.
+
+El motor de scoring debe funcionar independientemente de FastAPI, Locatan, el frontend y cualquier proveedor externo.
+
+El frontend no debe conocer la implementación interna del algoritmo ni comunicarse directamente con Locatan.
+
+Los módulos deben poder desarrollarse y probarse de manera independiente mediante fixtures y adaptadores mock.
+
+Si el entorno permite utilizar subagentes, divide el trabajo en cuatro áreas:
+
+1. GIS, proveedores y pipeline de datos.
+2. Perfiles, normalización y scoring.
+3. Backend, contratos e infraestructura.
+4. Frontend, mapas y visualización.
+
+Define primero los contratos comunes y evita que varios agentes modifiquen simultáneamente los mismos archivos compartidos.
+
+## 6. Integración con Locatan
+
+Locatan debe ser una fuente central de información del producto.
+
+Documentación:
+
+- https://www.locatan.com/docs/
+- https://www.locatan.com/v1/meta/fields
+
+Consulta también las referencias recogidas en `roadmap.md`.
+
+Implementa un cliente modular `LocatanClient` utilizando HTTPX.
+
+El cliente debe contemplar, según el contrato oficial verificado:
+
+- Descubrimiento de campos.
+- Descubrimiento de conjuntos de proximidad.
+- Comprobación de cobertura por país.
+- Obtención de datos mediante coordenadas.
+- Búsqueda de áreas administrativas compatibles.
+- Análisis de proximidad a puntos de interés.
+
+Requisitos:
+
+- Leer la API key exclusivamente desde `LOCATAN_API_KEY`.
+- No exponer credenciales al frontend.
+- Implementar timeouts, control de concurrencia y reintentos limitados.
+- Respetar límites de peticiones y condiciones de facturación.
+- Implementar un modo `dry-run`.
+- Permitir presupuestos configurables, con presupuesto de operaciones de pago igual a cero por defecto.
+- No asumir nombres de campos que no hayan sido verificados.
+- Registrar errores, disponibilidad y procedencia de los datos.
+- Verificar permisos de almacenamiento y reutilización antes de persistir datos reales.
+
+Antes de realizar recopilaciones masivas:
+
+1. Descargar el catálogo oficial de campos.
+2. Comprobar la cobertura de los países seleccionados.
+3. Identificar los campos relacionados con las métricas internas.
+4. Ejecutar un piloto reducido si existen credenciales y autorización.
+5. Validar las respuestas, unidades y tipos de datos.
+6. Documentar los mappings en `config/mappings/locatan.yaml`.
+
+No inventes respuestas de Locatan ni presentes datos sintéticos como datos obtenidos de su API.
+
+Si no hay credenciales disponibles, continúa desarrollando mediante un proveedor fixture claramente identificado, pero deja implementada la integración real y documenta qué aspectos quedan pendientes de validación.
+
+## 7. Data Engine
+
+Implementa un pipeline de datos separado del procesamiento de análisis del usuario.
+
+### Procesamiento offline
+
+El pipeline debe:
+
+1. Descargar geometrías oficiales NUTS 2024 desde GISCO.
+2. Validar y preparar geometrías.
+3. Generar un catálogo de regiones.
+4. Obtener observaciones de Locatan.
+5. Incorporar fuentes complementarias únicamente si están autorizadas por las bases de la hackathon y sus licencias.
+6. Normalizar formatos y unidades.
+7. Agregar indicadores a nivel regional.
+8. Evaluar calidad y cobertura.
+9. Generar un snapshot versionado.
+10. Publicar el snapshot después de superar las validaciones.
+
+Utiliza datos de Eurostat para complementar indicadores demográficos, educativos, laborales y turísticos cuando Locatan no los proporcione y esté permitido.
+
+Une los datos mediante códigos regionales oficiales, nunca mediante nombres.
+
+Para indicadores físicos disponibles únicamente por coordenadas, utiliza muestreo geográfico reproducible dentro de los polígonos.
+
+No utilices exclusivamente el centroide de una región para representar sus características territoriales.
+
+Aplica agregaciones adecuadas para cada indicador: sumas, medianas, porcentajes ponderados o distribuciones, según corresponda.
+
+No sumes repetidamente infraestructuras consultadas desde varios puntos.
+
+### Procesamiento online
+
+Cuando el usuario ejecuta un análisis:
+
+- Lee un snapshot previamente generado.
+- Selecciona las regiones correspondientes.
+- Aplica las restricciones.
+- Calcula las puntuaciones.
+- Genera el ranking.
+- Devuelve los resultados al frontend.
+
+No realices cientos de llamadas a APIs externas durante cada análisis empresarial.
+
+## 8. Registro de indicadores
+
+Crea un registro declarativo en `config/metrics.yaml`.
+
+Cada indicador debe definir:
+
+- Identificador interno.
+- Nombre visible.
+- Descripción.
+- Categoría.
+- Unidad.
+- Dirección de optimización.
+- Rango válido.
+- Método de normalización.
+- Método de agregación.
+- Fuente.
+- Granularidad geográfica.
+- Antigüedad aceptable.
+- Estado de disponibilidad.
+
+Prioriza los siguientes indicadores candidatos:
+
+- Proximidad a subestaciones eléctricas.
+- Capacidad eléctrica de demanda, cuando esté verificada.
+- Conectividad digital.
+- Proximidad a carreteras principales.
+- Proximidad a aeropuertos.
+- Proximidad a ciudades.
+- Población regional.
+- Población joven.
+- Nivel de educación superior.
+- Disponibilidad de terrenos de baja pendiente.
+- Exposición a inundaciones.
+- Superficie protegida.
+- Actividad turística.
+
+Utiliza los identificadores internos y definiciones del roadmap.
+
+No confundas estos identificadores con los nombres de campos reales de Locatan.
+
+Distingue explícitamente indicadores directos de proxies. Por ejemplo, la proximidad a una subestación no demuestra que exista capacidad eléctrica disponible.
+
+Los datos desconocidos deben representarse como `null`, nunca como cero.
+
+Conserva la fuente, fecha, unidad, cobertura y flags de calidad de cada observación.
+
+## 9. Perfiles empresariales
+
+Implementa los perfiles mediante archivos YAML independientes:
+
+- `config/profiles/data_center.yaml`
+- `config/profiles/factory.yaml`
+- `config/profiles/theme_park.yaml`
+
+Cada perfil debe definir:
+
+- ID.
+- Sector.
+- Nombre.
+- Descripción.
+- Versión.
+- Criterios aplicables.
+- Pesos por defecto.
+- Restricciones permitidas.
+- Unidades.
+- Advertencias específicas.
+
+Utiliza las ponderaciones iniciales establecidas en el roadmap.
+
+Los pesos deben ser modificables desde el frontend.
+
+El backend debe normalizar automáticamente los pesos para que su suma sea igual a 1.
+
+Añadir un nuevo perfil mediante configuración no debe requerir cambios en el motor de scoring.
+
+## 10. Scoring Engine
+
+Implementa un motor determinista de Multi-Criteria Decision Analysis (MCDA).
+
+No utilices un LLM ni un modelo de Machine Learning para generar las puntuaciones.
+
+El motor debe:
+
+1. Validar las observaciones.
+2. Evaluar los requisitos obligatorios.
+3. Transformar las métricas originales en utilidades entre 0 y 1.
+4. Normalizar los pesos.
+5. Calcular la puntuación ponderada.
+6. Calcular la cobertura de datos.
+7. Calcular los límites mínimo y máximo de puntuación.
+8. Registrar la contribución individual de cada criterio.
+9. Ordenar las regiones.
+
+Utiliza funciones de utilidad con límites fijos y versionados para mantener comparabilidad entre territorios.
+
+Para cada región:
+
+- `C = sum(w_i)` para los criterios con datos válidos.
+- `K = sum(w_i * utility_i)` para los criterios con datos válidos.
+- `score = 100 * K / C`, cuando C sea mayor que cero y alcance el umbral.
+- `score_min = 100 * K`.
+- `score_max = 100 * (K + 1 - C)`.
+
+El umbral de cobertura inicial será 0.8.
+
+Si la cobertura es inferior al umbral, la puntuación pública debe ser nula.
+
+Si existen criterios desconocidos, marca la puntuación como provisional.
+
+Los límites mínimo y máximo representan los extremos posibles debido a datos faltantes, no un intervalo de confianza estadístico.
+
+Implementa tres estados para los requisitos:
+
+- `compatible`
+- `incompatible`
+- `unverified`
+
+No marques una región como compatible cuando no exista evidencia suficiente.
+
+Los requisitos de parcela o emplazamiento concreto no deben darse por satisfechos utilizando exclusivamente indicadores regionales.
+
+Utiliza un ranking conservador, agrupado por estado de restricciones y cobertura, ordenado por `score_min`, puntuación provisional e identificador regional, según el roadmap.
+
+La implementación debe ser vectorizada mediante NumPy cuando resulte conveniente.
+
+Incluye pruebas unitarias de:
+
+- Pesos inválidos.
+- Pesos iguales a cero.
+- Datos faltantes.
+- Cobertura exactamente igual al umbral.
+- Normalización.
+- Restricciones incumplidas.
+- Restricciones no verificadas.
+- Empates.
+- Reproducibilidad.
+- Independencia respecto al subconjunto territorial analizado.
+
+## 11. Backend API
+
+Implementa una API REST utilizando FastAPI y Pydantic.
+
+Prefijo: `/api/v1`.
+
+Endpoints mínimos:
+
+- `GET /health`
+- `GET /profiles`
+- `GET /profiles/{id}`
+- `GET /territories`
+- `GET /regions`
+- `GET /coverage`
+- `POST /analyses`
+- `GET /analyses/{id}`
+- `GET /analyses/{id}/regions/{region_id}`
+- `GET /snapshots/current`
+
+Utiliza los contratos de petición y respuesta definidos en `roadmap.md`.
+
+Cada resultado regional debe incluir:
+
+- Identificador oficial.
+- Nombre.
+- Puntuación.
+- Puntuación mínima.
+- Puntuación máxima.
+- Cobertura.
+- Estado de restricciones.
+- Indicadores desconocidos.
+- Advertencias.
+
+El detalle regional debe incluir:
+
+- Valores originales.
+- Unidades.
+- Valores normalizados.
+- Pesos.
+- Contribuciones.
+- Fuentes.
+- Fechas.
+- Explicaciones.
+
+Exporta el contrato OpenAPI y genera o sincroniza los tipos TypeScript utilizados por el frontend.
+
+Implementa manejo consistente de errores, validación de entradas y CORS restringido.
+
+No devuelvas `NaN`, credenciales ni stack traces internos en respuestas JSON.
+
+## 12. Frontend y experiencia de usuario
+
+Diseña una aplicación empresarial moderna, visualmente cuidada y orientada al análisis geoespacial.
+
+Evita el aspecto de una landing page genérica. La interfaz principal debe ser un dashboard GIS profesional.
+
+### Estilo visual
+
+- Diseño limpio y minimalista.
+- Fondos neutros.
+- Tipografía moderna y legible.
+- Jerarquía visual clara.
+- Colores semánticos para las puntuaciones.
+- Componentes reutilizables.
+- Animaciones discretas.
+- Diseño responsive.
+- Buen contraste y accesibilidad.
+
+Prioriza la claridad de los datos sobre elementos puramente decorativos.
+
+### Configurador empresarial
+
+Implementa controles para:
+
+- Sector.
+- Tipo de instalación.
+- Países o territorio europeo.
+- Requisitos obligatorios.
+- Pesos mediante sliders.
+- Restablecimiento de valores por defecto.
+- Cobertura disponible antes del análisis.
+- Botón de ejecución.
+
+Genera los controles dinámicamente desde los perfiles recibidos del backend.
+
+### Dashboard de resultados
+
+Distribución recomendada en escritorio:
+
+- Barra lateral izquierda para configuración y ranking.
+- Mapa interactivo ocupando la mayor parte de la pantalla.
+- Panel de detalle regional al seleccionar una región.
+
+En dispositivos móviles, utiliza pestañas o paneles para alternar entre configuración, mapa y resultados.
+
+### Mapa interactivo
+
+Utiliza MapLibre GL JS y geometrías GeoJSON oficiales.
+
+Colorea las regiones según su puntuación:
+
+- 75–100: idoneidad alta.
+- 50–74: idoneidad media.
+- 0–49: idoneidad baja.
+- Gris: datos insuficientes.
+- Estilo diferenciado: restricciones incumplidas o no verificadas.
+
+No utilices exclusivamente el color para comunicar estados.
+
+Implementa:
+
+- Zoom y desplazamiento.
+- Ajuste automático al territorio.
+- Tooltips.
+- Selección de regiones.
+- Leyenda.
+- Sincronización entre mapa y ranking.
+- Actualización de estilos mediante `feature-state` cuando sea adecuado.
+- Atribución de las fuentes cartográficas.
+
+Evita volver a descargar las geometrías cuando solo cambien las puntuaciones.
+
+Utiliza un mapa base autorizado o un mapa de polígonos simplificado que permita realizar la demostración sin depender de servicios de teselas externos.
+
+### Ranking
+
+Cada región debe mostrar:
+
+- Posición.
+- Nombre.
+- Puntuación.
+- Cobertura.
+- Estado de requisitos.
+
+Al seleccionar una región, destaca su polígono en el mapa y abre el panel de detalle.
+
+### Detalle regional
+
+Muestra:
+
+- Puntuación global.
+- Intervalo posible.
+- Cobertura de datos.
+- Gráfico de puntuaciones por criterio.
+- Valores originales.
+- Contribuciones.
+- Principales fortalezas y debilidades.
+- Requisitos pendientes de verificar.
+- Fuentes de información.
+
+### Comparador
+
+Permite seleccionar hasta tres regiones y compararlas mediante:
+
+- Tabla de indicadores originales.
+- Gráfico radar o barras comparativas.
+- Diferencias de puntuación.
+- Cobertura.
+- Advertencias.
+
+### Estados de la interfaz
+
+Implementa estados de carga, error, ausencia de resultados, cobertura insuficiente y modo de demostración.
+
+Cancela o descarta peticiones obsoletas cuando el usuario cambie rápidamente los parámetros.
+
+No simules funcionalidades mediante botones que no ejecuten ninguna acción.
+
+## 13. Modo de demostración
+
+El proyecto debe poder ejecutarse sin ninguna API key.
+
+Implementa dos modos claramente separados:
+
+### `DATA_MODE=fixture`
+
+- Utiliza un dataset sintético reproducible.
+- Utiliza geometrías válidas.
+- Permite probar todo el flujo empresarial.
+- Muestra permanentemente que los indicadores son simulados.
+- No atribuye observaciones sintéticas a Locatan.
+
+### `DATA_MODE=real`
+
+- Utiliza snapshots reales validados.
+- Conserva la procedencia de los indicadores.
+- Incluye comprobación de calidad y cobertura.
+- No introduce silenciosamente datos sintéticos para completar valores desconocidos.
+
+El backend debe utilizar la misma interfaz de repositorio para ambos modos.
+
+No debe ser necesario modificar el código del frontend para cambiar de fuente de datos.
+
+## 14. Explicabilidad
+
+Implementa inicialmente explicaciones deterministas basadas en las contribuciones del motor de scoring.
+
+Ejemplo de explicación:
+
+"La región presenta una buena idoneidad relativa debido a su accesibilidad logística y a la disponibilidad de terrenos con baja pendiente. Sin embargo, la capacidad eléctrica todavía no ha sido verificada."
+
+Las explicaciones deben derivarse de métricas reales o fixtures claramente identificados.
+
+No inventes explicaciones ni afirmaciones externas.
+
+La integración de un LLM para interpretar requisitos empresariales o redactar recomendaciones es opcional y solo debe implementarse después de completar el MVP P0.
+
+## 15. Orden de implementación obligatorio
+
+### Fase 0 — Inicialización
+
+- Inspeccionar el repositorio.
+- Leer el roadmap.
+- Definir contratos compartidos.
+- Crear fixtures.
+- Inicializar frontend y backend.
+- Configurar dependencias y variables de entorno.
+- Establecer un primer entorno ejecutable.
+
+### Fase 1 — Geografía y datos
+
+- Implementar catálogo regional.
+- Preparar geometrías.
+- Implementar cliente de Locatan.
+- Implementar descubrimiento y validación de campos.
+- Crear el registro de indicadores.
+- Implementar repositorios y snapshots.
+
+Esta fase puede desarrollarse en paralelo con las fases de scoring y frontend.
+
+### Fase 2 — Algoritmo
+
+- Implementar perfiles.
+- Implementar funciones de utilidad.
+- Implementar restricciones.
+- Implementar scoring.
+- Implementar cobertura e incertidumbre.
+- Implementar pruebas unitarias.
+
+### Fase 3 — Backend
+
+- Implementar endpoints.
+- Integrar repositorios y scoring.
+- Implementar detalle regional.
+- Exportar contratos OpenAPI.
+- Ejecutar pruebas de integración.
+
+### Fase 4 — Frontend
+
+- Implementar componentes visuales.
+- Implementar configurador.
+- Implementar mapa.
+- Implementar ranking.
+- Implementar detalle regional.
+- Implementar comparación.
+
+El frontend puede comenzar utilizando fixtures desde la fase 0.
+
+### Fase 5 — Integración
+
+- Conectar frontend y backend.
+- Verificar el flujo completo.
+- Probar los tres perfiles empresariales.
+- Validar el modo fixture.
+- Validar el modo real cuando haya acceso autorizado.
+- Corregir errores y problemas de rendimiento.
+
+### Fase 6 — Entrega
+
+- Ejecutar todas las pruebas.
+- Ejecutar lint y typecheck.
+- Compilar frontend y backend.
+- Verificar el arranque desde un entorno limpio.
+- Completar la documentación.
+- Actualizar `IMPLEMENTATION_STATUS.md`.
+
+No bloquees todo el desarrollo por falta de datos reales o credenciales. Utiliza contratos, mocks y fixtures para avanzar con los módulos independientes.
+
+## 16. Testing y criterios de aceptación
+
+El MVP se considerará funcional cuando:
+
+- La aplicación arranque correctamente desde un clon limpio.
+- El usuario pueda seleccionar cualquiera de los tres perfiles.
+- El usuario pueda seleccionar un territorio compatible.
+- Los pesos y requisitos sean configurables.
+- El backend calcule puntuaciones dinámicamente.
+- El mapa coloree regiones en función del resultado real del algoritmo.
+- El ranking cambie al modificar los pesos.
+- Los requisitos incumplidos se identifiquen correctamente.
+- Los datos desconocidos no se interpreten como cero.
+- Sea posible seleccionar y comparar regiones.
+- Cada indicador observado tenga trazabilidad.
+- El modo fixture funcione sin credenciales y esté etiquetado.
+- La integración con Locatan esté implementada y probada con credenciales si están disponibles.
+- Los perfiles habilitados en modo real tengan al menos un indicador material procedente de Locatan.
+- Las pruebas unitarias, de integración y E2E relevantes pasen.
+- No existan secretos en el repositorio.
+- No haya errores de compilación.
+
+Una demo con fixtures puede ser funcional, pero no equivale a una integración real validada con Locatan. Registra esta distinción en la documentación.
+
+## 17. Configuración y ejecución
+
+Crea:
+
+- `.env.example`
+- `.gitignore`
+- `README.md`
+- `Makefile`
+- `compose.yaml`
+- Lockfiles de dependencias.
+- Configuración de CI.
+- Scripts de preparación de datos.
+- Documentación del contrato de datos.
+- `IMPLEMENTATION_STATUS.md`.
+
+Variables mínimas:
+
+- `LOCATAN_API_KEY`
+- `LOCATAN_API_BASE`
+- `LOCATAN_MAX_CONCURRENCY`
+- `LOCATAN_BUDGET_EUR_CENTS`
+- `DATA_MODE`
+- `DATA_DIR`
+- `CORS_ALLOWED_ORIGINS`
+- `NEXT_PUBLIC_API_URL`
+- `NEXT_PUBLIC_USE_MOCKS`
+
+Implementa los comandos descritos en el roadmap:
+
+- `make bootstrap`
+- `make dev`
+- `make test`
+- `make test-e2e`
+- `make discover`
+- `make collect`
+- `make snapshot`
+- `make demo`
+
+Documenta los requisitos, los comandos exactos y cómo cambiar entre los modos fixture y real.
+
+No ejecutes operaciones facturables ni despliegues externos sin autorización.
+
+## 18. Reglas de implementación
+
+- No generes únicamente código de ejemplo.
+- No dejes implementaciones vacías para funcionalidades esenciales.
+- No inventes campos de APIs externas.
+- No inventes datos reales.
+- No hardcodees puntuaciones o rankings.
+- No acoples el algoritmo a un tipo concreto de instalación.
+- No dupliques lógica de negocio entre frontend y backend.
+- No sobrecompliques la infraestructura.
+- No implementes funcionalidades fuera del MVP si comprometen el flujo principal.
+- No elimines código existente útil sin justificación.
+- No sobrescribas cambios ajenos.
+- No almacenes credenciales en Git.
+- No afirmes que una prueba ha pasado si no la has ejecutado.
+- Documenta todas las decisiones que se aparten del roadmap.
+
+Si existe una ambigüedad menor, toma una decisión razonable, documéntala y continúa implementando.
+
+Si una funcionalidad depende de credenciales, permisos o servicios no disponibles, implementa el contrato y la alternativa de desarrollo, identifica el bloqueo y continúa con el resto del proyecto.
+
+## 19. Entrega final
+
+Al finalizar, proporciona un resumen con:
+
+1. Funcionalidades implementadas.
+2. Arquitectura resultante.
+3. Módulos desarrollados.
+4. Integración y estado de Locatan.
+5. Indicadores reales disponibles.
+6. Pruebas ejecutadas y resultados.
+7. Instrucciones de ejecución.
+8. Decisiones técnicas relevantes.
+9. Limitaciones conocidas.
+10. Funcionalidades pendientes.
+
+El entregable principal debe ser el código funcional dentro del repositorio, no una explicación de cómo podría implementarse.
+
+Comienza inspeccionando el repositorio y leyendo `roadmap.md`. Después, ejecuta las fases de implementación hasta obtener un MVP integrado, probado y ejecutable.

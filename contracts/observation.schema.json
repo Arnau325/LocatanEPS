@@ -1,0 +1,142 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "region_id": {
+      "pattern": "^[A-Z]{2}[A-Z0-9]{2}$",
+      "title": "Region Id",
+      "type": "string"
+    },
+    "metric_id": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Metric Id",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Value"
+    },
+    "unit": {
+      "minLength": 1,
+      "title": "Unit",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "absent",
+        "out_of_coverage",
+        "licence_restricted",
+        "failed",
+        "stale",
+        "insufficient_coverage",
+        "unmapped"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "provider": {
+      "minLength": 1,
+      "title": "Provider",
+      "type": "string"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "source_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Url"
+    },
+    "licence": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Licence"
+    },
+    "dataset_vintage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dataset Vintage"
+    },
+    "fetched_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fetched At"
+    },
+    "spatial_coverage": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spatial Coverage"
+    },
+    "quality_flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "method_version": {
+      "minLength": 1,
+      "title": "Method Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "region_id",
+    "metric_id",
+    "value",
+    "unit",
+    "status",
+    "provider",
+    "source",
+    "method_version"
+  ],
+  "title": "Observation",
+  "type": "object"
+}
