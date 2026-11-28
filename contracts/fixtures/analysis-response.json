@@ -5,8 +5,10 @@
   "profile_version": "1.0.0",
   "algorithm_version": "1.0.0",
   "data_mode": "fixture",
+  "level": 2,
   "live": false,
   "fetched_at": null,
+  "subregion_results": [],
   "ranking_method": "lower_bound_within_status_group",
   "results": [
     {
@@ -141,7 +143,7 @@
     },
     {
       "region_id": "ES64",
-      "name": "Melilla",
+      "name": "Ciudad de Melilla",
       "country_code": "ES",
       "rank": 9,
       "score": 49.107111126622925,
@@ -304,7 +306,7 @@
     },
     {
       "region_id": "ES63",
-      "name": "Ceuta",
+      "name": "Ciudad de Ceuta",
       "country_code": "ES",
       "rank": 19,
       "score": null,

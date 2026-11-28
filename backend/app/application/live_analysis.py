@@ -81,7 +81,8 @@ class LiveAnalysis:
                 or geometry["geography_version"] != self.catalog.manifest.geography_version
             ):
                 raise ValueError("Geografía de muestreo incompatible.")
-            ids = {region.id for region in self.catalog.regions}
+            # Only sample NUTS 3. Each NUTS 2 score is derived from these child regions.
+            ids = {region.id for region in self.catalog.regions if region.level == 3}
             samples = {
                 item["properties"]["region_id"]: sample_region(item["geometry"], SAMPLE_STEP_KM)
                 for item in geometry["features"]

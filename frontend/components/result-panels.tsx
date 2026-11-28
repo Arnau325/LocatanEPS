@@ -2,8 +2,8 @@
 
 import { BarChart3, ChevronRight, Layers3, MapPin, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Detail, Region } from '../lib/api/client';
-import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
+import type { Detail, NutsLevel, Region } from '../lib/api/client';
+import { constraintLabels, format, percent, scoreBand } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   results: Region[];
@@ -29,11 +29,13 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   </ol>;
 }
 
-export function RegionPanel({ detail, error, busy, selected, compared, close, compare }: {
+export function RegionPanel({ detail, error, busy, selected, level, subregions = [], compared, close, compare }: {
   detail?: Detail;
   error?: string;
   busy: boolean;
   selected?: Region;
+  level: NutsLevel;
+  subregions?: { id: string; name: string }[];
   compared: string[];
   close: () => void;
   compare: (id: string) => void;
@@ -44,11 +46,10 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
 
   return <section className="detail-panel" aria-label="Detalle regional">
     <div className="panel-heading">
-      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS 2</div>
+      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS {level}</div>
       <button className="icon-button" aria-label="Cerrar detalle" onClick={close}><X size={18} /></button>
     </div>
     <h2>{selected.name}</h2>
-    {selected.score === null && <p>Datos insuficientes</p>}
     <span className={`requirement-pill ${selected.constraint_status}`}>{constraintLabels[selected.constraint_status]}</span>
     <dl className="detail-numbers">
       <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
@@ -60,6 +61,12 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
       onClick={() => compare(selected.region_id)}><BarChart3 size={17} />
       {compared.includes(selected.region_id) ? 'Quitar del comparador' : 'Añadir al comparador'}
     </button>
+    {subregions.length > 0 && <>
+      <h3>Provincias / subregiones (NUTS 3)</h3>
+      <div className="subregion-pills">
+        {subregions.map((item) => <span key={item.id}>{item.name} <small>{item.id}</small></span>)}
+      </div>
+    </>}
     {busy && <p role="status" className="muted">Cargando indicadores…</p>}
     {error && <p role="alert" className="error-box">{error}</p>}
     {detail && <>
@@ -83,15 +90,12 @@ export function RegionPanel({ detail, error, busy, selected, compared, close, co
       <ul className="detail-list">
         {detail.metrics.map((metric) => <li key={metric.metric_id}>
           <strong>{metric.label}</strong>
-          <span>{metric.raw_value == null ? coverageReason(metric.status, metric.quality_flags) : `${format(metric.raw_value)} ${metric.unit}`}
+          <span>{metric.raw_value == null ? `Sin dato utilizable · ${metric.status}` : `${format(metric.raw_value)} ${metric.unit}`}
             {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
           <span>Peso {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
           {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
             {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
-          {metric.attribution && <span>{metric.attribution}{metric.licence && ` · ${metric.licence}`}</span>}
-          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">
-            {metric.quality_flags.includes('multiple_source_links') ? 'Consultar un registro de la fuente' : 'Consultar fuente'}
-          </a>}
+          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
           {metric.proxy && <small>{metric.proxy}</small>}
         </li>)}
       </ul>

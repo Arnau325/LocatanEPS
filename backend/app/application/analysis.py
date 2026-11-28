@@ -1,5 +1,6 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import UTC, datetime
+from statistics import fmean
 from uuid import uuid4
 
 from app.application.contracts import (
@@ -15,8 +16,16 @@ from app.application.contracts import (
 from app.application.errors import UseCaseError
 from app.application.live_analysis import LiveAnalysis
 from app.application.scenarios import Scenario, ScenarioStore
-from app.application.territories import EU_COUNTRIES
-from app.domain.models import Observation, Profile, RegionDetail, RegionResult
+from app.application.territories import SUPPORTED_COUNTRIES, TERRITORY_GROUPS
+from app.domain.models import (
+    MetricResult,
+    NutsLevel,
+    Observation,
+    Profile,
+    Region,
+    RegionDetail,
+    RegionResult,
+)
 from app.domain.profiles import Registry
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
 from app.ports.snapshots import Snapshot, SnapshotRepository
@@ -58,10 +67,14 @@ class AnalysisService:
         self,
         snapshot: Snapshot,
         profile: Profile,
+        level: NutsLevel = 2,
     ) -> tuple[list[RegionDetail], set[str], set[str]]:
+        regions = [region for region in snapshot.regions if region.level == level]
+        region_ids = {region.id for region in regions}
+        observations = [item for item in snapshot.observations if item.region_id in region_ids]
         defaults = evaluate(
-            snapshot.regions,
-            snapshot.observations,
+            regions,
+            observations,
             profile,
             self.registry.metrics,
             as_of=snapshot.manifest.created_at.date(),
@@ -74,7 +87,7 @@ class AnalysisService:
         material_metrics = {criterion.metric_id for criterion in profile.criteria if criterion.weight > 0}
         locatan_countries = {
             eligible_by_id[observation.region_id].country_code
-            for observation in snapshot.observations
+            for observation in observations
             if observation.region_id in eligible_by_id
             and observation.provider == "locatan"
             and observation.metric_id in material_metrics
@@ -86,28 +99,36 @@ class AnalysisService:
         }
         return defaults, covered, locatan_countries
 
-    def territories(self, snapshot_id: str | None = None) -> list[TerritoryOption]:
+    def territories(self, level: NutsLevel = 2, snapshot_id: str | None = None) -> list[TerritoryOption]:
         snapshot = self.snapshot(snapshot_id)
         geometry = self.repository.geography(snapshot)
-        counts = Counter(feature["properties"]["country_code"] for feature in geometry["features"])
+        counts = Counter(
+            feature["properties"]["country_code"]
+            for feature in geometry["features"]
+            if feature["properties"].get("level", 2) == level
+        )
         if self.live:
             return [TerritoryOption(id="ES", name="España", countries=["ES"], enabled=True, region_count=counts["ES"])]
         enabled: set[str] = set()
-        europe_enabled = False
+        group_enabled = {group_id: False for group_id, _, _ in TERRITORY_GROUPS}
         for profile in self.registry.profiles.values():
-            _, covered, locatan = self._availability(snapshot, profile)
+            _, covered, locatan = self._availability(snapshot, profile, level)
             profile_countries = covered & locatan
             enabled.update(profile_countries)
-            europe_enabled |= set(EU_COUNTRIES).issubset(profile_countries)
-        europe = TerritoryOption(
-            id="EU27",
-            name="Unión Europea (UE-27)",
-            countries=list(EU_COUNTRIES),
-            region_count=sum(counts.values()),
-            enabled=europe_enabled,
-        )
+            for group_id, _, group_countries in TERRITORY_GROUPS:
+                group_enabled[group_id] |= set(group_countries).issubset(profile_countries)
+        groups = [
+            TerritoryOption(
+                id=group_id,
+                name=group_name,
+                countries=list(group_countries),
+                region_count=sum(counts[country] for country in group_countries),
+                enabled=group_enabled[group_id],
+            )
+            for group_id, group_name, group_countries in TERRITORY_GROUPS
+        ]
         return [
-            europe,
+            *groups,
             *(
                 TerritoryOption(
                     id=country,
@@ -116,13 +137,13 @@ class AnalysisService:
                     enabled=country in enabled,
                     region_count=counts[country],
                 )
-                for country, name in sorted(EU_COUNTRIES.items(), key=lambda item: item[1])
+                for country, name in sorted(SUPPORTED_COUNTRIES.items(), key=lambda item: item[1])
                 if counts[country]
             ),
         ]
 
     def regions(
-        self, countries: list[str] | None = None, snapshot_id: str | None = None
+        self, countries: list[str] | None = None, level: NutsLevel = 2, snapshot_id: str | None = None
     ) -> GeoCollection:
         geometry = self.repository.geography(self.snapshot(snapshot_id))
         if countries is not None:
@@ -132,18 +153,27 @@ class AnalysisService:
                 "features": [
                     feature
                     for feature in geometry["features"]
-                    if feature["properties"]["country_code"] in selected
+                    if feature["properties"].get("level", 2) == level
+                    and feature["properties"]["country_code"] in selected
+                ],
+            }
+        else:
+            geometry = {
+                **geometry,
+                "features": [
+                    feature for feature in geometry["features"]
+                    if feature["properties"].get("level", 2) == level
                 ],
             }
         return GeoCollection.model_validate(geometry)
 
     def coverage(
-        self, profile_id: str, countries: list[str], snapshot_id: str | None = None
+        self, profile_id: str, countries: list[str], level: NutsLevel = 2, snapshot_id: str | None = None
     ) -> Coverage:
         profile = self.get_profile(profile_id)
         countries = validate_countries(countries)
         snapshot = self.snapshot(snapshot_id)
-        defaults, covered, locatan = self._availability(snapshot, profile)
+        defaults, covered, locatan = self._availability(snapshot, profile, level)
         selected = set(countries)
         items = [item for item in defaults if item.country_code in selected]
         warnings = []
@@ -154,6 +184,7 @@ class AnalysisService:
         return Coverage(
             profile_id=profile_id,
             countries=countries,
+            level=level,
             region_count=len(items),
             eligible_regions=sum(item.score is not None and item.country_code in locatan for item in items),
             mean_coverage=sum(item.data_coverage for item in items) / len(items) if items else 0,
@@ -198,24 +229,37 @@ class AnalysisService:
             raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
         requested = {metric for metric, weight in weights.items() if weight > 0}
         requested.update(rule.metric_id for rule in request.constraints)
-        observations = await self.live.collect(requested, list(snapshot.regions))
+        # NUTS 3 is the source resolution for live data. NUTS 2 responses are
+        # rolled up from their NUTS 3 children after scoring.
+        nuts3_regions = [
+            region for region in snapshot.regions
+            if region.country_code in countries and region.level == 3
+        ]
+        if not nuts3_regions:
+            raise UseCaseError(422, "INSUFFICIENT_GEOGRAPHY", "No hay geometría NUTS 3 disponible para España.")
+        observations = await self.live.collect(requested, nuts3_regions)
         return self.analyze(request, live_observations=observations)
 
     def analyze(self, request: AnalysisRequest, *, live_observations: list[Observation] | None = None) -> Analysis:
         profile = self.get_profile(request.profile_id)
         countries = validate_countries(request.territory.countries)
+        level = request.territory.level
         snapshot = self.snapshot(request.snapshot_id)
         pilot = profile.id.endswith("_locatan")
         real_pilot = pilot and snapshot.manifest.data_mode == "real"
         if pilot and request.min_data_coverage < DEFAULT_MIN_COVERAGE:
             raise UseCaseError(422, "INVALID_ANALYSIS", "El piloto exige una cobertura mínima del 70 %.")
         if live_observations is None:
-            _, covered, locatan = self._availability(snapshot, profile)
+            _, covered, locatan = self._availability(snapshot, profile, level)
             if not set(countries).issubset(covered & locatan) and not (
                 real_pilot and countries == ["ES"] and any(region.country_code == "ES" for region in snapshot.regions)
             ):
                 raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "El territorio no tiene cobertura suficiente para este perfil.")
-        regions = [region for region in snapshot.regions if region.country_code in countries]
+        score_level: NutsLevel = 3 if live_observations is not None else level
+        regions = [
+            region for region in snapshot.regions
+            if region.country_code in countries and region.level == score_level
+        ]
         region_ids = {region.id for region in regions}
         observations = live_observations if live_observations is not None else [
             item for item in snapshot.observations if item.region_id in region_ids
@@ -239,17 +283,24 @@ class AnalysisService:
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
+        child_details = details if live_observations is not None and level == 2 else []
+        subregion_results = []
+        if child_details:
+            subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
+            parents = [
+                region for region in snapshot.regions
+                if region.country_code in countries and region.level == 2
+            ]
+            details = _aggregate_nuts3_to_nuts2(parents, details)
         if real_pilot and live_observations is None and not any(
             metric.provider == "locatan" and metric.utility is not None and metric.weight > 0
             for item in details for metric in item.metrics
         ):
             raise UseCaseError(422, "INSUFFICIENT_DATA", "Los criterios elegidos carecen de datos válidos de Locatan.")
         if pilot:
-            rank = 0
-            for item in details:
-                if item.score is not None:
-                    rank += 1
-                item.rank = rank if item.score is not None else 0
+            details = _rank_details(details)
+            child_details = _rank_details(child_details)
+            subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
         analysis = Analysis(
             analysis_id=uuid4().hex,
             snapshot_id=snapshot.manifest.snapshot_id,
@@ -257,8 +308,10 @@ class AnalysisService:
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,
+            level=level,
             live=live_observations is not None,
             fetched_at=now.isoformat() if live_observations is not None else None,
+            subregion_results=subregion_results,
             results=[RegionResult.model_validate(item, from_attributes=True) for item in details],
         )
         canonical = request.model_copy(
@@ -269,9 +322,9 @@ class AnalysisService:
                 "constraints": constraints,
             }
         )
-        self.scenarios.put(
-            Scenario(canonical, analysis, {item.region_id: item for item in details}),
-        )
+        detail_lookup = {item.region_id: item for item in details}
+        detail_lookup.update({item.region_id: item for item in child_details})
+        self.scenarios.put(Scenario(canonical, analysis, detail_lookup))
         return analysis
 
     def scenario(self, analysis_id: str) -> Scenario:
@@ -287,9 +340,114 @@ class AnalysisService:
         return detail
 
 
+def _rank_details(details: list[RegionDetail]) -> list[RegionDetail]:
+    ordered = sorted(
+        details,
+        key=lambda item: (
+            {"compatible": 0, "unverified": 1, "incompatible": 2}[item.constraint_status],
+            item.score is None,
+            -item.score_min,
+            item.region_id,
+        ),
+    )
+    ranks = {
+        item.region_id: rank
+        for rank, item in enumerate((item for item in ordered if item.score is not None), start=1)
+    }
+    return [item.model_copy(update={"rank": ranks.get(item.region_id, 0)}) for item in details]
+
+
+def _aggregate_nuts3_to_nuts2(
+    parents: list[Region], child_details: list[RegionDetail],
+) -> list[RegionDetail]:
+    children_by_parent: dict[str, list[RegionDetail]] = defaultdict(list)
+    for child in child_details:
+        parent_id = child.region_id[:-1]
+        children_by_parent[parent_id].append(child)
+
+    aggregated = []
+    for parent in parents:
+        children = children_by_parent[parent.id]
+        scored = [child for child in children if child.score is not None]
+        if scored:
+            score = fmean(child.score for child in scored if child.score is not None)
+            constraint_status = (
+                "incompatible" if any(child.constraint_status == "incompatible" for child in scored)
+                else "unverified" if len(scored) != len(children)
+                or any(child.constraint_status == "unverified" for child in scored)
+                else "compatible"
+            )
+            status = (
+                "complete" if len(scored) == len(children)
+                and all(child.status == "complete" for child in scored)
+                else "provisional"
+            )
+        else:
+            score = None
+            constraint_status = "unverified"
+            status = "insufficient_data"
+
+        children_by_metric: dict[str, list[MetricResult]] = defaultdict(list)
+        for child in scored:
+            for metric in child.metrics:
+                children_by_metric[metric.metric_id].append(metric)
+        metrics = []
+        for metric_id, items in sorted(children_by_metric.items()):
+            raw_values = [item.raw_value for item in items if item.raw_value is not None]
+            utilities = [item.utility for item in items if item.utility is not None]
+            contributions = [item.contribution_points for item in items if item.contribution_points is not None]
+            coverage = [item.spatial_coverage for item in items if item.spatial_coverage is not None]
+            urls = {item.source_url for item in items if item.source_url}
+            licences = sorted({item.licence for item in items if item.licence})
+            attributions = sorted({item.attribution for item in items if item.attribution})
+            vintages = {item.dataset_vintage for item in items if item.dataset_vintage}
+            metrics.append(items[0].model_copy(update={
+                "raw_value": fmean(raw_values) if raw_values else None,
+                "utility": fmean(utilities) if utilities else None,
+                "contribution_points": fmean(contributions) if contributions else None,
+                "spatial_coverage": fmean(coverage) if coverage else None,
+                "status": "ok" if raw_values else "absent",
+                "provider": "locatan",
+                "source": "Promedio de subregiones NUTS 3",
+                "source_url": next(iter(urls)) if len(urls) == 1 else None,
+                "licence": "; ".join(licences) or None,
+                "attribution": " · ".join(attributions) or None,
+                "dataset_vintage": next(iter(vintages)) if len(vintages) == 1 else None,
+                "fetched_at": max((item.fetched_at for item in items if item.fetched_at), default=None),
+                "quality_flags": sorted({flag for item in items for flag in item.quality_flags} | {"nuts3_aggregated"}),
+            }))
+
+        child_count = len(children)
+        scored_count = len(scored)
+        mean_coverage = fmean(child.data_coverage for child in children) if children else 0.0
+        message = (
+            f"Puntuación media de {scored_count} de {child_count} subregiones NUTS 3 evaluables."
+            if scored_count else "No hay subregiones NUTS 3 con cobertura suficiente para puntuar esta región."
+        )
+        warnings = [] if scored_count == child_count and child_count else [message]
+        aggregated.append(RegionDetail(
+            region_id=parent.id,
+            name=parent.name,
+            country_code=parent.country_code,
+            rank=0,
+            score=score,
+            score_min=fmean(child.score_min for child in children) if children else 0.0,
+            score_max=fmean(child.score_max for child in children) if children else 0.0,
+            data_coverage=mean_coverage,
+            constraint_status=constraint_status,
+            status=status,
+            missing_metrics=sorted({metric for child in children for metric in child.missing_metrics}),
+            warnings=warnings,
+            metrics=metrics,
+            constraints=[],
+            explanations=[message],
+        ))
+    return aggregated
+
+
 def validate_countries(countries: list[str]) -> list[str]:
     if not countries or len(countries) != len(set(countries)):
         raise UseCaseError(422, "INVALID_TERRITORY", "Selecciona países sin duplicados.")
-    if set(countries) - EU_COUNTRIES.keys():
-        raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "Selecciona países con código oficial UE-27.")
+    if set(countries) - SUPPORTED_COUNTRIES.keys():
+        raise UseCaseError(422, "UNSUPPORTED_TERRITORY", "Selecciona un país con geometría NUTS disponible.")
     return sorted(countries)

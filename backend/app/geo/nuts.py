@@ -13,17 +13,15 @@ from shapely import make_valid, transform
 from shapely.geometry import MultiPolygon, Polygon, box, mapping, shape
 from shapely.geometry.base import BaseGeometry
 
-from app.application.territories import EU_COUNTRIES
+from app.application.territories import SUPPORTED_COUNTRIES
 from app.domain.models import Region
 
 GEOGRAPHY_VERSION = "2024"
 GEOGRAPHY_SOURCE = "GISCO NUTS 2024"
-GISCO_URL = (
-    "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_01M_2024_4326_LEVL_2.geojson"
-)
+GISCO_URL = "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_01M_2024_4326.geojson"
 GISCO_TERMS = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units"
 GISCO_ATTRIBUTION = "© EuroGeographics por los límites administrativos · Eurostat/GISCO"
-# Equal-area CRS with full coverage of EU-27 outermost regions.
+# Equal-area CRS with full coverage of EU-27 outermost regions and Norway.
 PROJECT = Transformer.from_crs(4326, 6933, always_xy=True)
 UNPROJECT = Transformer.from_crs(6933, 4326, always_xy=True)
 
@@ -61,7 +59,12 @@ def feature(region: Region, geometry: BaseGeometry) -> dict[str, Any]:
     return {
         "type": "Feature",
         "id": region.id,
-        "properties": {"region_id": region.id, "name": region.name, "country_code": region.country_code},
+        "properties": {
+            "region_id": region.id,
+            "name": region.name,
+            "country_code": region.country_code,
+            "level": region.level,
+        },
         "geometry": mapping(geometry),
     }
 
@@ -78,8 +81,8 @@ def prepare_geography(source: Path, output: Path, *, source_url: str = GISCO_URL
     display_features: list[dict[str, Any]] = []
     sample_features: list[dict[str, Any]] = []
     regions: list[Region] = []
-    for row in frame.sort_values("NUTS_ID").itertuples(index=False):
-        if row.CNTR_CODE not in EU_COUNTRIES or row.LEVL_CODE != 2:
+    for row in frame.sort_values(["LEVL_CODE", "NUTS_ID"]).itertuples(index=False):
+        if row.CNTR_CODE not in SUPPORTED_COUNTRIES or row.LEVL_CODE not in {2, 3}:
             continue
         # Extra-regio statistical entities have no land area and cannot be sampled.
         if row.NUTS_ID.endswith("Z") and (row.geometry is None or row.geometry.is_empty):
@@ -97,7 +100,8 @@ def prepare_geography(source: Path, output: Path, *, source_url: str = GISCO_URL
             id=row.NUTS_ID,
             name=(row.NAME_LATN or row.NUTS_NAME).strip(),
             country_code=row.CNTR_CODE,
-            parent_id=row.NUTS_ID[:3],
+            level=int(row.LEVL_CODE),
+            parent_id=row.NUTS_ID[:-1],
             geography_version=GEOGRAPHY_VERSION,
             area_km2=projected.area / 1_000_000,
             geometry_ref=f"geometry.geojson#{row.NUTS_ID}",
@@ -110,8 +114,8 @@ def prepare_geography(source: Path, output: Path, *, source_url: str = GISCO_URL
 
     if len({region.id for region in regions}) != len(regions):
         raise ValueError("El catálogo NUTS contiene IDs duplicados.")
-    if {region.country_code for region in regions} != set(EU_COUNTRIES):
-        raise ValueError("La geometría descargada no contiene los 27 países de la UE.")
+    if {region.country_code for region in regions} != set(SUPPORTED_COUNTRIES):
+        raise ValueError("La geometría descargada no contiene todos los países de UE-27 + Noruega.")
     metadata = {
         "type": "FeatureCollection",
         "geography_version": GEOGRAPHY_VERSION,

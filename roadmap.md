@@ -62,7 +62,7 @@ Autenticación multiempresa, facturación, búsqueda parcelaria masiva, presupue
 | Indicador | Objetivo MVP |
 |---|---|
 | Flujo principal | Completo de configuración a mapa y comparación |
-| Cobertura ponderada por criterios | ≥80% para publicar un score provisional; requisitos obligatorios tratados aparte |
+| Cobertura ponderada por criterios | ≥70% para publicar un score provisional; requisitos obligatorios tratados aparte |
 | Datos reales | Cada perfil activo usa datos de Locatan con fuente visible y métricas comparables |
 | Trazabilidad | 100% de métricas observadas con proveedor y referencia, fecha/periodo cuando se conozcan |
 | Latencia del análisis | p95 <2 s para ≤500 regiones sobre snapshot local, objetivo a medir |
@@ -398,7 +398,7 @@ Los indicadores con definición insuficiente no se habilitan hasta que tenga sen
 
 - [ ] C01 Crear registro `metrics.yaml` con unidad, rango válido, normalización, agregación, fuente y vigencia por métrica.
 - [ ] C02 Normalizar tipos/unidades y unir IDs territoriales; generar tabla de auditoría de conversiones.
-- [ ] C03 Calcular indicadores regionales; registrar número de muestras y cobertura espacial. Umbral inicial propuesto: 80% de peso espacial observado para indicadores derivados de rejilla, revisable tras piloto.
+- [ ] C03 Calcular indicadores regionales; registrar número de muestras y cobertura espacial. Umbral inicial propuesto: 70% de peso espacial observado para indicadores derivados de rejilla, revisable tras piloto.
 - [ ] C04 QA: claves únicas, rangos, nulos, años, coberturas, trazabilidad y consistencia de regiones/países.
 - [ ] C05 Generar `observations.parquet`, `regions.parquet`, `geometry.geojson`, `manifest.json`, `coverage_report.json` y `qa_report.json`. Mantener manifest con checksums y modo `real`/`fixture`.
 - [ ] C06 Publicar de forma atómica el snapshot validado, conservar el anterior y permitir rollback. No sobrescribir snapshot activo durante consultas.
@@ -568,7 +568,7 @@ Mostrar métrica cruda, unidad, peso, utilidad y contribución en puntos (`100*w
 - [ ] E02 Evaluador de restricciones con estados y evidencia.
 - [ ] E03 Scoring vectorizado, cobertura e intervalo.
 - [ ] E04 Ranking estable y contribuciones explicables.
-- [ ] E05 Casos de prueba: todos conocidos, todos faltantes, exactamente 80%, pesos cero, peso negativo, datos fuera de rango, empate, restricción incumplida y no verificada.
+- [ ] E05 Casos de prueba: todos conocidos, todos faltantes, exactamente 70%, pesos cero, peso negativo, datos fuera de rango, empate, restricción incumplida y no verificada.
 - [ ] E06 Test de invariancia por subconjunto de regiones y permutación de entrada.
 - [ ] E07 Benchmark con ≥500 regiones y datos sintéticos; documentar hardware, latencia y consumo.
 
@@ -618,7 +618,7 @@ Prefijo `/api/v1`. JSON salvo geometría y exportación. Los endpoints de esta t
   "constraints": [
     {"metric_id": "grid_demand_capacity_mw", "operator": "gte", "value": 20, "unit": "MW"}
   ],
-  "min_data_coverage": 0.8,
+  "min_data_coverage": 0.7,
   "snapshot_id": null
 }
 ```

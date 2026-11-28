@@ -11,6 +11,7 @@ export type Snapshot = Schemas['SnapshotSummary'];
 export type Geography = Schemas['GeoCollection'];
 export type Region = Schemas['RegionResult'];
 export type Detail = Schemas['RegionDetail'];
+export type NutsLevel = 2 | 3;
 
 const base = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
 const fixtureOnly = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -27,10 +28,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   profiles: (signal: AbortSignal) => request<Profile[]>('/profiles', { signal }),
-  territories: (signal: AbortSignal, snapshotId: string) =>
-    request<Territory[]>(`/territories?snapshot_id=${encodeURIComponent(snapshotId)}`, { signal }),
-  geography: (signal: AbortSignal, snapshotId: string) =>
-    request<Geography>(`/regions?level=2&snapshot_id=${encodeURIComponent(snapshotId)}`, { signal }),
+  territories: (level: NutsLevel, signal: AbortSignal, snapshotId?: string) => request<Territory[]>(
+    `/territories?level=${level}${snapshotId ? `&snapshot_id=${encodeURIComponent(snapshotId)}` : ''}`, { signal },
+  ),
+  geography: (level: NutsLevel, signal: AbortSignal, snapshotId?: string) => request<Geography>(
+    `/regions?level=${level}${snapshotId ? `&snapshot_id=${encodeURIComponent(snapshotId)}` : ''}`, { signal },
+  ),
   snapshot: async (signal: AbortSignal) => {
     const snapshot = await request<Snapshot>('/snapshots/current', { signal });
     if (fixtureOnly && snapshot.data_mode !== 'fixture') {
@@ -38,12 +41,10 @@ export const api = {
     }
     return snapshot;
   },
-  coverage: async (profile: string, countries: string[], snapshotId: string, signal: AbortSignal): Promise<Coverage> => {
-    const params = new URLSearchParams({ profile_id: profile, country: countries.join(','), snapshot_id: snapshotId });
-    const coverage = await request<Omit<Coverage, 'regions' | 'snapshot_id'> & Partial<Pick<Coverage, 'regions' | 'snapshot_id'>>>(
-      `/coverage?${params}`, { signal },
-    );
-    return { ...coverage, regions: coverage.regions ?? [], snapshot_id: coverage.snapshot_id ?? snapshotId };
+  coverage: (profile: string, countries: string[], level: NutsLevel, signal: AbortSignal, snapshotId?: string) => {
+    const params = new URLSearchParams({ profile_id: profile, country: countries.join(','), level: String(level) });
+    if (snapshotId) params.set('snapshot_id', snapshotId);
+    return request<Coverage>(`/coverage?${params}`, { signal });
   },
   analyze: (payload: AnalysisRequest, signal: AbortSignal) =>
     request<Analysis>('/analyses', {

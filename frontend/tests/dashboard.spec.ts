@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('calcula, explica, compara y recalcula las regiones españolas', async ({ page }) => {
+test('calcula, explica, compara y recalcula UE-27 + Noruega y países individuales', async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   await page.goto('/');
   await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Territorio' })).toHaveValue('ES');
+  await expect(page.getByRole('combobox', { name: 'Territorio' })).toHaveValue('EU27_NO');
+  await expect(page.getByRole('spinbutton', { name: 'Superficie de suelo llano' })).toBeVisible();
+  await expect(page.getByText(/mide suelo llano disponible, no altitud/).first()).toBeVisible();
   const map = page.getByTestId('region-map');
   const canvas = map.locator('canvas');
   await expect(canvas).toBeVisible();
@@ -15,7 +17,7 @@ test('calcula, explica, compara y recalcula las regiones españolas', async ({ p
 
   await page.getByRole('button', { name: 'Ejecutar análisis' }).click();
   const ranking = page.getByRole('list', { name: 'Ranking de regiones' });
-  await expect(ranking.getByRole('listitem')).toHaveCount(19);
+  await expect(ranking.getByRole('listitem')).toHaveCount(251);
   const score = ranking.locator('.score-chip').first();
   const previousTop = await ranking.getByRole('button').first().innerText();
   await expect(score).not.toHaveText('—');
@@ -23,6 +25,7 @@ test('calcula, explica, compara y recalcula las regiones españolas', async ({ p
   expect(pathsBefore).toEqual([]);
 
   await ranking.getByRole('button').first().click();
+  await expect(page.getByTestId('nuts3-drilldown')).toBeVisible();
   const detail = page.getByRole('region', { name: 'Detalle regional' });
   await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
   await expect(detail.getByText('Indicador simulado').first()).toBeVisible();
@@ -42,16 +45,22 @@ test('calcula, explica, compara y recalcula las regiones españolas', async ({ p
   await expect(ranking.getByRole('button').first()).not.toHaveText(previousTop);
 
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Territorio' }).selectOption('ES');
+  await page.getByRole('group', { name: 'Nivel NUTS en el mapa' }).getByRole('button', { name: 'NUTS 3' }).click();
+  await expect(page.getByRole('combobox', { name: 'Nivel NUTS' })).toHaveValue('3');
   await page.getByRole('spinbutton', { name: 'Capacidad eléctrica de demanda' }).fill('20');
+  await page.getByRole('spinbutton', { name: 'Superficie de suelo llano' }).fill('60');
   await page.getByRole('spinbutton', { name: 'Exposición regional a inundación' }).fill('0');
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
+  await expect(ranking.getByRole('listitem')).toHaveCount(59);
   await expect(ranking.getByText('Incompatible', { exact: true }).first()).toBeVisible();
   await expect(runtimeErrors).toEqual([]);
 });
 
-test('evalúa los otros dos perfiles y permite alternar vistas en móvil', async ({ page }) => {
+test('evalúa los otros dos perfiles en Noruega y permite alternar vistas en móvil', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.getByRole('combobox', { name: 'Territorio' }).selectOption('NO');
   await page.getByRole('combobox', { name: 'Instalación' }).selectOption('factory');
   await page.getByRole('button', { name: 'Ejecutar análisis' }).click();
   await expect(page.getByRole('list', { name: 'Ranking de regiones' })).toBeVisible();
@@ -59,7 +68,7 @@ test('evalúa los otros dos perfiles y permite alternar vistas en móvil', async
   await page.getByRole('combobox', { name: 'Sector' }).selectOption('tourism');
   await expect(page.getByRole('combobox', { name: 'Instalación' })).toHaveValue('theme_park');
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
-  await expect(page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('listitem')).toHaveCount(19);
+  await expect(page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('listitem')).toHaveCount(7);
   await page.getByRole('button', { name: 'Mapa', exact: true }).click();
   await expect(page.getByText(/Parque de atracciones · .*regiones con puntuación/)).toBeVisible();
   await expect(page.getByTestId('region-map').locator('canvas')).toBeVisible();

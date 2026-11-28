@@ -182,6 +182,20 @@
         "operationId": "territories_api_v1_territories_get",
         "parameters": [
           {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                2,
+                3
+              ],
+              "type": "integer",
+              "default": 2,
+              "title": "Level"
+            }
+          },
+          {
             "name": "snapshot_id",
             "in": "query",
             "required": false,
@@ -278,9 +292,11 @@
             "in": "query",
             "required": false,
             "schema": {
+              "enum": [
+                2,
+                3
+              ],
               "type": "integer",
-              "maximum": 2,
-              "minimum": 2,
               "default": 2,
               "title": "Level"
             }
@@ -373,6 +389,20 @@
               "maxLength": 80,
               "pattern": "^[A-Z]{2}(,[A-Z]{2})*$",
               "title": "Country"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                2,
+                3
+              ],
+              "type": "integer",
+              "default": 2,
+              "title": "Level"
             }
           },
           {
@@ -725,6 +755,15 @@
             ],
             "title": "Data Mode"
           },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
+          },
           "live": {
             "type": "boolean",
             "title": "Live",
@@ -740,6 +779,13 @@
               }
             ],
             "title": "Fetched At"
+          },
+          "subregion_results": {
+            "items": {
+              "$ref": "#/components/schemas/RegionResult"
+            },
+            "type": "array",
+            "title": "Subregion Results"
           },
           "ranking_method": {
             "type": "string",
@@ -952,6 +998,10 @@
             "type": "string",
             "title": "Label"
           },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
           "unit": {
             "type": "string",
             "title": "Unit"
@@ -989,6 +1039,7 @@
         "required": [
           "metric_id",
           "label",
+          "description",
           "unit",
           "operators",
           "scope",
@@ -1009,6 +1060,15 @@
             },
             "type": "array",
             "title": "Countries"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
           },
           "region_count": {
             "type": "integer",
@@ -1097,6 +1157,14 @@
             "type": "string",
             "title": "Unit"
           },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "maximize",
+              "minimize"
+            ],
+            "title": "Direction"
+          },
           "proxy": {
             "anyOf": [
               {
@@ -1117,6 +1185,7 @@
           "label",
           "description",
           "unit",
+          "direction",
           "proxy"
         ],
         "title": "CriterionView"
@@ -1225,6 +1294,15 @@
           "country_code": {
             "type": "string",
             "title": "Country Code"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
           }
         },
         "type": "object",
@@ -2055,14 +2133,16 @@
               "pattern": "^[A-Z]{2}$"
             },
             "type": "array",
-            "maxItems": 27,
+            "maxItems": 28,
             "minItems": 1,
             "title": "Countries"
           },
           "level": {
             "type": "integer",
-            "maximum": 2.0,
-            "minimum": 2.0,
+            "enum": [
+              2,
+              3
+            ],
             "title": "Level",
             "default": 2
           }

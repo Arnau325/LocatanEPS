@@ -6,7 +6,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
 MetricId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
-RegionId = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{2}$")]
+RegionId = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{2,3}$")]
+NutsLevel = Literal[2, 3]
 NonEmpty = Annotated[str, Field(min_length=1)]
 Nonnegative = Annotated[FiniteFloat, Field(ge=0, strict=True)]
 Fraction = Annotated[FiniteFloat, Field(ge=0, le=1, strict=True)]
@@ -35,7 +36,7 @@ class Region(Model):
     id: RegionId
     name: NonEmpty
     country_code: Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
-    level: Literal[2] = 2
+    level: NutsLevel = 2
     parent_id: str | None = None
     geography_version: str = "2024"
     area_km2: Nonnegative | None = None
@@ -133,12 +134,14 @@ class CriterionView(Criterion):
     label: str
     description: str
     unit: str
+    direction: Literal["maximize", "minimize"]
     proxy: str | None
 
 
 class ConstraintView(Model):
     metric_id: str
     label: str
+    description: str
     unit: str
     operators: list[Operator]
     scope: Scope

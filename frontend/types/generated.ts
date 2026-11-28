@@ -196,12 +196,20 @@ export interface components {
              */
             data_mode: "fixture" | "real";
             /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
+            /**
              * Live
              * @default false
              */
             live: boolean;
             /** Fetched At */
             fetched_at?: string | null;
+            /** Subregion Results */
+            subregion_results?: components["schemas"]["RegionResult"][];
             /**
              * Ranking Method
              * @default lower_bound_within_status_group
@@ -276,6 +284,8 @@ export interface components {
             metric_id: string;
             /** Label */
             label: string;
+            /** Description */
+            description: string;
             /** Unit */
             unit: string;
             /** Operators */
@@ -296,6 +306,12 @@ export interface components {
             profile_id: string;
             /** Countries */
             countries: string[];
+            /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
             /** Region Count */
             region_count: number;
             /** Eligible Regions */
@@ -333,6 +349,11 @@ export interface components {
             description: string;
             /** Unit */
             unit: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "maximize" | "minimize";
             /** Proxy */
             proxy: string | null;
         };
@@ -386,6 +407,12 @@ export interface components {
             name: string;
             /** Country Code */
             country_code: string;
+            /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
         };
         /** Health */
         Health: {
@@ -620,8 +647,9 @@ export interface components {
             /**
              * Level
              * @default 2
+             * @enum {integer}
              */
-            level: number;
+            level: 2 | 3;
         };
         /** TerritoryOption */
         TerritoryOption: {
@@ -791,6 +819,7 @@ export interface operations {
     territories_api_v1_territories_get: {
         parameters: {
             query?: {
+                level?: 2 | 3;
                 snapshot_id?: string | null;
             };
             header?: never;
@@ -841,7 +870,7 @@ export interface operations {
         parameters: {
             query?: {
                 country?: string | null;
-                level?: number;
+                level?: 2 | 3;
                 snapshot_id?: string | null;
             };
             header?: never;
@@ -893,6 +922,7 @@ export interface operations {
             query: {
                 profile_id: string;
                 country: string;
+                level?: 2 | 3;
                 snapshot_id?: string | null;
             };
             header?: never;

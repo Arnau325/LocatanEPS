@@ -11,7 +11,7 @@ make bootstrap
 make demo
 ```
 
-Abre [el dashboard en localhost](http://localhost:3000) o [la API interactiva](http://localhost:8000/docs). La demo funciona sin clave ni llamadas a Locatan. Incluye las 19 regiones NUTS 2 españolas con indicadores sintéticos y límites esquemáticos. Para usar límites oficiales en local, prepara antes la geografía con `make geography ARGS=--accept-gisco-terms` y reinicia. La cartografía GISCO tiene condiciones de uso no comercial y atribución. [Condiciones de GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units)
+Abre [el dashboard en localhost](http://localhost:3000) o [la API interactiva](http://localhost:8000/docs). La demo funciona sin clave ni llamadas a Locatan. Incluye las 251 regiones NUTS 2 de UE-27 y Noruega con indicadores sintéticos y límites esquemáticos. Para usar límites oficiales en local, prepara antes la geografía con `make geography ARGS=--accept-gisco-terms` y reinicia. La cartografía GISCO tiene condiciones de uso no comercial y atribución. [Condiciones de GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units)
 
 `make dev` usa la configuración del `.env` de la raíz y arranca API y frontend. `docker compose up --build` es la alternativa con contenedores. Solo se publican puertos de loopback en esa configuración.
 

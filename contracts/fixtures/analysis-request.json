@@ -12,6 +12,6 @@
   "constraints": [
     {"metric_id": "grid_demand_capacity_mw", "operator": "gte", "value": 20, "unit": "MW"}
   ],
-  "min_data_coverage": 0.8,
+  "min_data_coverage": 0.7,
   "snapshot_id": null
 }

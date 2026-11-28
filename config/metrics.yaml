@@ -1,8 +1,8 @@
 version: 1.0.0
 metrics:
   - id: flat_land_share_pct
-    label: Terreno de baja pendiente
-    description: Fracción del suelo regional con pendiente igual o inferior al 5 %.
+    label: Superficie de suelo llano
+    description: Porcentaje del territorio regional con pendiente suave (≤ 5 %); mide suelo llano disponible, no altitud.
     category: land
     unit: "%"
     direction: maximize
@@ -17,7 +17,7 @@ metrics:
     min_spatial_coverage: 0.7
     max_age_years: 10
     availability: fixture_only
-    proxy: Una proporción regional favorable no acredita superficie continua en una parcela.
+    proxy: Un alto porcentaje regional de suelo llano no acredita superficie continua en una parcela concreta.
   - id: flood_exposure_pct
     label: Exposición regional a inundación
     description: Fracción del territorio expuesta a inundación fluvial con periodo de retorno de 100 años.
