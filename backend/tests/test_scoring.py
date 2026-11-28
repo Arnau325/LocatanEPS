@@ -252,3 +252,29 @@ def test_add_profile_via_config_without_scoring_changes(tmp_path):
     assert isinstance(profile, Profile)
     assert profile_view(profile, config.metrics).criteria[0].unit == "km"
     assert evaluate([CATALONIA], [], profile, config.metrics)[0].status == "insufficient_data"
+
+
+@pytest.mark.parametrize(
+    ("status", "flags", "coverage", "score"),
+    [
+        ("out_of_coverage", ["outside_provider_coverage"], 1.0, 100.0),
+        ("licence_restricted", [], 1.0, 100.0),
+        ("failed", ["fetch_error_http_429"], 0.5, 50.0),
+        ("failed", ["cache_pending"], 0.5, 50.0),
+        ("absent", [], 0.5, 50.0),
+    ],
+)
+def test_live_score_reweights_only_confirmed_unavailable_criteria(status, flags, coverage, score):
+    weights = dict.fromkeys(BASE_WEIGHTS, 0) | {"flat_land_share_pct": 1, "substation_distance_km": 1}
+    result = analyze(
+        [
+            observation("flat_land_share_pct", 75, provider="locatan", quality_flags=[]),
+            observation("substation_distance_km", None, provider="locatan", status=status, quality_flags=flags),
+        ],
+        weights=weights,
+        free_locatan=True,
+    )[0]
+    assert result.data_coverage == pytest.approx(coverage)
+    assert result.score == pytest.approx(score)
+    metrics = {metric.metric_id: metric for metric in result.metrics}
+    assert metrics["substation_distance_km"].weight == pytest.approx(1 - coverage)

@@ -25,7 +25,7 @@ import httpx
 from dotenv import dotenv_values
 
 from app.application.contracts import AlternativePreset, RequirementProposal
-from app.domain.models import ConstraintInput
+from app.domain.models import ConstraintDefinition, ConstraintInput
 from app.domain.profiles import Registry, resolve_profile
 
 logger = logging.getLogger(__name__)
@@ -400,7 +400,6 @@ _METRIC_FOCUS_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("road_access_distance_km", ("autovia", "autopista", "carretera", "red viaria", "acceso viario")),
     ("airport_distance_km", ("aeropuerto", "vuelos", "conexion aerea", "terminal aerea", "carga aerea", "avion")),
     ("flood_exposure_pct", ("inundacion", "inundable", "riesgo fluvial")),
-    ("protected_land_share_pct", ("espacios protegidos", "zona protegida", "natura 2000", "proteccion ambiental")),
     ("mean_temperature_c", ("temperatura", "clima fresco", "clima frio", "free cooling")),
     ("rail_line_distance_km", ("ferrocarril", "via ferrea", "ferroviari")),
     ("port_distance_km", ("puerto maritimo", "puerto comercial", "cercania al puerto", "distancia a puertos")),
@@ -664,6 +663,8 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
             scored[key] = (prev_score + hits * sig.weight, prev_reason)
 
     mw_val, _ = _extract_power_mw(affirmative_text)
+    if "substation_distance_km" in _excluded_metrics(negated_text):
+        mw_val = None
 
     ranked_targets = sorted(scored.items(), key=lambda item: item[1][0], reverse=True)
 
@@ -800,13 +801,29 @@ def _resolve_gemini_credentials() -> tuple[str | None, str]:
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
     if (key is None or model is None) and "PYTEST_CURRENT_TEST" not in os.environ:
-        env_file = PROJECT_DIR / ".env"
-        if env_file.is_file():
-            local = dotenv_values(env_file)
-            if key is None:
-                key = local.get("GEMINI_API_KEY")
-            if model is None:
-                model = local.get("GEMINI_MODEL")
+        env_files = [PROJECT_DIR / ".env"]
+        marker = PROJECT_DIR / ".git"
+        if marker.is_file():
+            try:
+                prefix, separator, directory = marker.read_text(encoding="utf-8").strip().partition(":")
+                if prefix == "gitdir" and separator and directory.strip():
+                    git_dir = (PROJECT_DIR / directory.strip()).resolve()
+                    common_dir = (git_dir / "commondir").read_text(encoding="utf-8").strip()
+                    if common_dir:
+                        common = (git_dir / common_dir).resolve()
+                        if common.name == ".git":
+                            env_files.append(common.parent / ".env")
+            except OSError:
+                pass
+        for env_file in env_files:
+            if key is not None and model is not None:
+                break
+            if env_file.is_file():
+                local = dotenv_values(env_file)
+                if key is None:
+                    key = local.get("GEMINI_API_KEY")
+                if model is None:
+                    model = local.get("GEMINI_MODEL")
     clean_key = key.strip() if key else ""
     clean_model = (model or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
     return (clean_key or None), clean_model
@@ -825,6 +842,12 @@ def _catalog_prompt_context(registry: Registry) -> str:
         }
         for m in registry.metrics.values()
     ]
+    def constraint_summary(constraints: list[ConstraintDefinition]) -> list[dict[str, Any]]:
+        return [
+            {"metric_id": rule.metric_id, "operators": rule.operators, "unit": registry.metrics[rule.metric_id].unit}
+            for rule in constraints
+        ]
+
     catalog_summary: list[dict[str, Any]] = []
     for prof in registry.profiles.values():
         questions = [
@@ -844,27 +867,23 @@ def _catalog_prompt_context(registry: Registry) -> str:
             }
             for q in prof.questionnaire
         ]
-        allowed_constraints = [
-            {
-                "metric_id": c.metric_id,
-                "operators": list(c.operators),
-                "unit": registry.metrics[c.metric_id].unit,
-            }
-            for c in prof.allowed_constraints
-            if c.metric_id in registry.metrics
-        ]
         catalog_summary.append(
             {
                 "profile_id": prof.id,
                 "name": prof.name,
                 "sector": prof.sector,
                 "description": prof.description,
+                "default_subtype_id": prof.default_subtype_id,
                 "subtypes": [
-                    {"id": s.id, "name": s.name, "description": s.description}
-                    for s in prof.subtypes
+                    {
+                        "id": subtype.id, "name": subtype.name, "description": subtype.description,
+                        "criteria_metrics": [criterion.metric_id for criterion in subtype.criteria],
+                        "allowed_constraints": constraint_summary(subtype.allowed_constraints),
+                    }
+                    for subtype in prof.subtypes
                 ],
                 "questions": questions,
-                "allowed_constraints": allowed_constraints,
+                "allowed_constraints": constraint_summary(prof.allowed_constraints),
                 "criteria_metrics": [c.metric_id for c in prof.criteria],
             }
         )
@@ -929,6 +948,8 @@ def _try_gemini_parse(
         logger.warning("Fallback a NLU determinista (Gemini no disponible: %s)", type(exc).__name__)
         return None
 
+    if not isinstance(parsed, dict):
+        return None
     rec_pid = parsed.get("profile_id")
     if not isinstance(rec_pid, str) or rec_pid not in registry.profiles:
         return None
@@ -941,11 +962,40 @@ def _try_gemini_parse(
     if rec_sid is None and profile.default_subtype_id is not None and rec_pid != "custom":
         rec_sid = profile.default_subtype_id
 
+    affirmative, negated = _split_clauses(_normalize(description))
+    affirmative_text = " . ".join(affirmative)
+    negated_text = " . ".join(negated)
+    negated_set = _excluded_metrics(negated_text)
+    raw_negated = parsed.get("negated_metrics")
+    if isinstance(raw_negated, list):
+        negated_set.update(metric for metric in raw_negated if isinstance(metric, str) and metric in registry.metrics)
+    if negated_set & {"substation_distance_km", "nearby_grid_demand_capacity_mw"}:
+        negated_set.update({"substation_distance_km", "nearby_grid_demand_capacity_mw"})
+
+    focused = []
+    if any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS):
+        focused = [
+            metric for metric in _focused_metrics(affirmative_text, negated_text, registry.metrics)
+            if metric not in negated_set
+        ]
+    selected = next((subtype for subtype in profile.subtypes if subtype.id == rec_sid), profile)
+    selected_metrics = {criterion.metric_id for criterion in selected.criteria}
+    custom = registry.profiles.get("custom")
+    if custom and not set(focused) <= selected_metrics:
+        custom_metrics = {criterion.metric_id for criterion in custom.criteria}
+        if set(focused) <= custom_metrics:
+            profile, rec_sid, selected_metrics = custom, None, custom_metrics
+    focused = [metric for metric in focused if metric in selected_metrics]
+    changed_profile = profile.id != rec_pid
+
     # Validar cada respuesta sugerida por Gemini contra las reglas estrictas del cuestionario
     clean_answers: dict[str, str | float] = {}
     raw_answers = parsed.get("answers")
     if isinstance(raw_answers, dict):
-        q_map = {q.id: q for q in profile.questionnaire}
+        q_map = {
+            q.id: q for q in profile.questionnaire
+            if not q.applies_to_subtypes or rec_sid in q.applies_to_subtypes
+        }
         for q_id, val in raw_answers.items():
             q = q_map.get(q_id)
             if q is None:
@@ -981,21 +1031,9 @@ def _try_gemini_parse(
         if any(v > 0 for v in candidate_weights.values()):
             weights = candidate_weights
 
-    affirmative, negated = _split_clauses(_normalize(description))
-    affirmative_text = " . ".join(affirmative)
-    negated_text = " . ".join(negated)
-    negated_set = _excluded_metrics(negated_text)
-    raw_negated = parsed.get("negated_metrics")
-    if isinstance(raw_negated, list):
-        negated_set.update(metric for metric in raw_negated if isinstance(metric, str) and metric in registry.metrics)
-    if any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS):
-        focused = _focused_metrics(affirmative_text, negated_text, registry.metrics)
-        if focused and any(metric not in weights for metric in focused):
-            return None
-        focused = [metric for metric in focused if metric not in negated_set]
-        if focused:
-            share = round(100.0 / len(focused), 1)
-            weights = {key: share if key in focused else 0.0 for key in weights}
+    if focused:
+        share = round(100.0 / len(focused), 1)
+        weights = {key: share if key in focused else 0.0 for key in weights}
 
     # Combinar restricciones del cuestionario resuelto + umbrales propuestos por Gemini + umbrales cuantitativos locales
     allowed_ids = {c.metric_id: c for c in resolved.profile.allowed_constraints}
@@ -1021,9 +1059,8 @@ def _try_gemini_parse(
             ):
                 metric = registry.metrics[m_id]
                 bounded = min(metric.valid_max, max(metric.valid_min, float(val)))
-                constraints_map.setdefault(
-                    (m_id, op),
-                    ConstraintInput(metric_id=m_id, operator=op, value=bounded, unit=metric.unit),
+                constraints_map[(m_id, op)] = ConstraintInput(
+                    metric_id=m_id, operator=op, value=bounded, unit=metric.unit,
                 )
 
     for local_c in fallback.suggested_constraints:
@@ -1035,32 +1072,25 @@ def _try_gemini_parse(
 
     subtype_obj = next((s for s in profile.subtypes if s.id == rec_sid), None)
     conf = parsed.get("confidence")
-    if conf in {"high", "medium", "low"}:
+    if isinstance(conf, str) and conf in {"high", "medium", "low"}:
         confidence: Any = conf
     elif not isinstance(conf, bool) and isinstance(conf, (int, float)) and isfinite(conf):
         confidence = "high" if conf >= 0.75 else ("medium" if conf >= 0.45 else "low")
     else:
         confidence = fallback.confidence
 
-    needs = [str(x) for x in parsed.get("detected_needs", []) if isinstance(x, str) and x.strip()] or fallback.detected_needs
-    exclusions = list(
-        dict.fromkeys(
-            [
-                *[str(x) for x in parsed.get("exclusions_applied", []) if isinstance(x, str) and x.strip()],
-                *fallback.exclusions_applied,
-            ]
-        )
-    )
-    notices = list(
-        dict.fromkeys(
-            [
-                *[str(x) for x in parsed.get("unmeasurable_notices", []) if isinstance(x, str) and x.strip()],
-                *fallback.unmeasurable_notices,
-            ]
-        )
-    )
+    def messages(key: str) -> list[str]:
+        value = parsed.get(key)
+        return [item for item in value if isinstance(item, str) and item.strip()] if isinstance(value, list) else []
+
+    needs = messages("detected_needs") or fallback.detected_needs
+    exclusions = list(dict.fromkeys([*messages("exclusions_applied"), *fallback.exclusions_applied]))
+    notices = list(dict.fromkeys([*messages("unmeasurable_notices"), *fallback.unmeasurable_notices]))
     summary_str = parsed.get("summary")
     summary = summary_str.strip() if isinstance(summary_str, str) and len(summary_str.strip()) >= 10 else fallback.summary
+    if changed_profile:
+        labels = ", ".join(registry.metrics[metric].label for metric in focused)
+        summary = f"Modo libre permite evaluar conjuntamente las prioridades solicitadas: {labels}."
 
     # Filtrar alternativas para no repetir la elección principal de Gemini
     alts = [
@@ -1111,8 +1141,9 @@ def parse_requirements(
     http_client: httpx.Client | None = None,
 ) -> RequirementProposal:
     deterministic = _deterministic_parse(description, registry)
-    resolved_key = api_key if api_key is not None else _resolve_gemini_credentials()[0]
-    resolved_model = model or _resolve_gemini_credentials()[1]
+    configured_key, configured_model = _resolve_gemini_credentials() if api_key is None or model is None else (None, model)
+    resolved_key = api_key if api_key is not None else configured_key
+    resolved_model = model or configured_model
     if not resolved_key:
         return deterministic
 

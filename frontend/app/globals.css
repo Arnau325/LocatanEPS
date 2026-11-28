@@ -129,6 +129,13 @@ small { font-size: .75rem; }
 .panel-location { gap: 5px; color: var(--muted); font-size: .78rem; }
 .requirement-pill { align-self: flex-start; padding: 4px 7px; border-radius: 5px; background: #edf2f4; font-size: .75rem; font-weight: 700; }
 .detail-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.missing-data-notice { margin: 8px 0; color: var(--muted); font-size: .76rem; }
+.missing-data-notice summary { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; color: #a66508; cursor: pointer; list-style: none; }
+.missing-data-notice summary::-webkit-details-marker { display: none; }
+.missing-data-notice summary svg { fill: #fef3c7; }
+.missing-data-notice summary:hover, .missing-data-notice[open] summary { background: #fff8e8; }
+.missing-data-notice ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.missing-data-notice li + li { margin-top: 3px; }
 .detail-numbers dt, .interval, .detail-insight { color: var(--muted); font-size: .78rem; }
 .detail-numbers dd { margin: 4px 0 0; font-size: 1.38rem; font-weight: 720; line-height: 1; }
 .detail-numbers dd small { color: var(--muted); }

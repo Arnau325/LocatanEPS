@@ -43,12 +43,6 @@ criteria:
     rationale: Distancia mediana a aeródromos con código IATA (activar si aplica movilidad aérea o carga urgente).
     weight_justification: Inactivo por defecto (0 %) hasta que el analista le asigne peso.
     is_hypothesis: true
-  - metric_id: protected_land_share_pct
-    weight: 0
-    tier: secondary
-    rationale: Proporción de territorio bajo figuras de protección ambiental.
-    weight_justification: Inactivo por defecto (0 %).
-    is_hypothesis: true
   - metric_id: mean_temperature_c
     weight: 0
     tier: secondary
@@ -114,11 +108,6 @@ allowed_constraints:
     scope: region
     verification: regional_indicator
     rationale: Fracción máxima regional expuesta a inundación fluvial T100.
-  - metric_id: protected_land_share_pct
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Fracción máxima regional incluida en espacios protegidos.
 methodological_limitations:
   - Ninguna restricción ambiental ni de superficie renovable se aplica de oficio; solo actúan los umbrales que el usuario introduzca expresamente.
 warnings:

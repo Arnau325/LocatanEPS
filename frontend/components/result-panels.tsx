@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, ChevronRight, ClipboardCheck, Layers3, MapPin, X } from 'lucide-react';
+import { BarChart3, ChevronRight, ClipboardCheck, Layers3, MapPin, TriangleAlert, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, NutsLevel, Profile, Region, Subtype } from '../lib/api/client';
 import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
@@ -57,6 +57,22 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
   const chart = (detail?.metrics ?? []).filter((metric) => (metric.weight ?? 0) > 0 && metric.utility !== null && metric.utility !== undefined)
     .map((metric) => ({ name: metric.label, utility: Math.round((metric.utility ?? 0) * 100) }));
 
+  const missingByMetric = new Map<string, { status: string; reasons: string[] }>();
+  if (level === 3) {
+    for (const diagnostic of detail?.coverage_diagnostics ?? selected.coverage_diagnostics ?? []) {
+      const [metricId, status, reason] = diagnostic.split(':');
+      if (!metricId || !status || !reason || reason === 'cache_pending') continue;
+      const entry = missingByMetric.get(metricId) ?? { status, reasons: [] };
+      entry.reasons.push(reason);
+      missingByMetric.set(metricId, entry);
+    }
+  }
+  const missingCount = missingByMetric.size;
+  const labelsByMetric = new Map([
+    ...activeCriteria.map((metric) => [metric.metric_id, metric.label] as const),
+    ...(detail?.metrics ?? []).map((metric) => [metric.metric_id, metric.label] as const),
+  ]);
+
   return <section className="detail-panel" aria-label="Detalle regional">
     <div className="panel-heading">
       <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS {level}</div>
@@ -78,6 +94,19 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
         ? 'Hay pocos datos para puntuar esta región con suficiente confianza; se muestra sin puntuación.'
         : 'Hay pocos datos disponibles. La puntuación se ha ajustado a la baja y puede cambiar cuando llegue más información.'}
     </p>}
+    {missingCount > 0 && <details className="missing-data-notice">
+      <summary
+        aria-label={missingCount === 1 ? '1 indicador sin dato utilizable' : `${missingCount} indicadores sin dato utilizable`}
+        title="Datos sin valor utilizable"
+      >
+        <TriangleAlert size={14} aria-hidden="true" />
+      </summary>
+      <ul>
+        {[...missingByMetric].map(([metricId, { status, reasons }]) => <li key={metricId}>
+          <strong>{labelsByMetric.get(metricId) ?? metricId}</strong> · {coverageReason(status, reasons)}
+        </li>)}
+      </ul>
+    </details>}
     <p className="interval">Rango posible <strong>{format(selected.score_min)}–{format(selected.score_max)}</strong></p>
     <p className="muted">El rango recoge el efecto de los datos faltantes.</p>
     <button className="secondary-button" disabled={compared.length === 3 && !compared.includes(selected.region_id)}
@@ -118,7 +147,9 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       </div> : <p className="muted">Sin métricas puntuables.</p>}
       <h3>Indicadores y fuentes</h3>
       <ul className="detail-list">
-        {detail.metrics.filter((m) => m.weight > 0 || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id}>
+        {detail.metrics.filter((m) => m.weight > 0 || m.quality_flags.some((flag) => [
+          'outside_provider_coverage', 'outside_sample_coverage', 'free_tier_unavailable', 'licence_restricted',
+        ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id}>
           <strong>{metric.label}</strong>
           <span>{metric.raw_value == null
             ? `Sin dato utilizable · ${coverageReason(metric.status, metric.quality_flags)}`

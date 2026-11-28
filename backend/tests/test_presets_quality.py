@@ -341,3 +341,64 @@ def test_explicit_constraints_can_replace_questionnaire_constraints() -> None:
             f"/api/v1/analyses/{result['analysis_id']}/regions/{result['results'][0]['region_id']}"
         ).json()
         assert {constraint["metric_id"] for constraint in detail["constraints"]} == expected
+
+
+def test_hybrid_advisor_preserves_gemini_when_switching_to_current_custom_catalog() -> None:
+    import json
+
+    import httpx
+
+    from app.application.advisor import parse_requirements
+
+    def gemini(request: httpx.Request) -> httpx.Response:
+        prompt = json.loads(request.content)["systemInstruction"]["parts"][0]["text"]
+        catalog = json.loads(prompt.split("CATÁLOGO: ", 1)[1])
+        assert {metric["id"] for metric in catalog["metrics"]} == REGISTRY.metrics.keys()
+        center = next(profile for profile in catalog["profiles"] if profile["profile_id"] == "data_center")
+        subtype = next(item for item in center["subtypes"] if item["id"] == "hyperscale_ai")
+        assert "flat_land_share_pct" in subtype["criteria_metrics"]
+        assert subtype["allowed_constraints"]
+        proposal = {
+            "profile_id": "data_center",
+            "subtype_id": "hyperscale_ai",
+            "confidence": "high",
+            "weight_overrides": {"substation_distance_km": 95, "population_total": 100},
+            "constraints": [{"metric_id": "substation_distance_km", "operator": "lte", "value": 4}],
+            "detected_needs": None,
+            "unmeasurable_notices": ["La conexión ferroviaria requiere verificación."],
+        }
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(proposal)}]}}]})
+
+    with httpx.Client(transport=httpx.MockTransport(gemini)) as client:
+        result = parse_requirements(
+            "Centro de datos. Solo importa el terreno llano y la cercanía al puerto. Ignora la red eléctrica.",
+            REGISTRY, api_key="test-key", model="test-model", http_client=client,
+        )
+    assert result.engine == "gemini_hybrid"
+    assert result.recommended_profile_id == "custom"
+    assert result.recommended_subtype_id is None
+    assert {key: weight for key, weight in result.suggested_weights.items() if weight} == {
+        "flat_land_share_pct": 50, "port_distance_km": 50,
+    }
+    assert not result.suggested_constraints
+    assert "La conexión ferroviaria requiere verificación." in result.unmeasurable_notices
+
+
+def test_advisor_reads_gemini_configuration_from_primary_worktree(tmp_path: Path, monkeypatch) -> None:
+    from app.application import advisor
+
+    primary = tmp_path / "primary"
+    linked = tmp_path / "linked"
+    git_dir = primary / ".git" / "worktrees" / "linked"
+    git_dir.mkdir(parents=True)
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: ../primary/.git/worktrees/linked\n")
+    (git_dir / "commondir").write_text("../..\n")
+    (primary / ".env").write_text("GEMINI_API_KEY=shared-test-key\nGEMINI_MODEL=shared-test-model\n")
+    (linked / ".env").write_text("GEMINI_MODEL=local-test-model\n")
+    monkeypatch.setattr(advisor, "PROJECT_DIR", linked)
+    for key in ("PYTEST_CURRENT_TEST", "GEMINI_API_KEY", "GEMINI_MODEL"):
+        monkeypatch.delenv(key, raising=False)
+    assert advisor._resolve_gemini_credentials() == ("shared-test-key", "local-test-model")
+    monkeypatch.setenv("GEMINI_API_KEY", "process-test-key")
+    assert advisor._resolve_gemini_credentials() == ("process-test-key", "local-test-model")

@@ -36,24 +36,6 @@ metrics:
     max_age_years: 10
     availability: validated
     proxy: La exposición regional no determina el riesgo de inundación de una parcela.
-  - id: protected_land_share_pct
-    label: Superficie protegida
-    description: Fracción regional incluida en figuras de protección territorial comparables.
-    category: environment
-    unit: "%"
-    direction: minimize
-    valid_min: 0
-    valid_max: 100
-    utility_type: linear
-    utility_min: 0
-    utility_max: 60
-    aggregation: proportion_weighted_by_land_area
-    source_priority: [locatan]
-    scope: point_aggregated_to_nuts2
-    min_spatial_coverage: 0.7
-    max_age_years: 5
-    availability: validated
-    proxy: La proporción protegida no determina las condiciones legales para desarrollar una parcela.
   - id: airport_distance_km
     label: Distancia a aeropuertos
     description: Mediana ponderada de la distancia en línea recta a aeródromos cartografiados con código IATA.

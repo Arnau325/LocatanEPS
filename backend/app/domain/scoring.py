@@ -26,7 +26,7 @@ from app.domain.models import (
 )
 from app.explanation.deterministic import explain_region
 
-ALGORITHM_VERSION = "1.2.0"
+ALGORITHM_VERSION = "1.3.0"
 RANKING_METHOD = "lower_bound_within_status_group"
 DEFAULT_MIN_COVERAGE = 0.45
 COVERAGE_EPSILON = 1e-10
@@ -253,7 +253,7 @@ def evaluate(
     utilities = np.full(shape, np.nan)
     confidence = np.zeros(shape)
     statuses = []
-    available_weights = np.ones(len(regions))
+    eligible = np.ones(shape, dtype=bool)
     for row, region in enumerate(regions):
         row_statuses = []
         for column, metric in enumerate(definitions):
@@ -261,12 +261,12 @@ def evaluate(
             status = _observation_status(observation, metric, as_of)
             row_statuses.append(status)
             if free_locatan and observation is not None and (
-                observation.status == "unmapped"
-                or {"free_tier_unavailable", "outside_provider_coverage", "outside_sample_coverage"}.intersection(
-                    observation.quality_flags
-                )
+                status in {"unmapped", "licence_restricted"}
+                or status == "out_of_coverage" and {
+                    "outside_provider_coverage", "outside_sample_coverage",
+                }.intersection(observation.quality_flags)
             ):
-                available_weights[row] -= normalized_weights[column]
+                eligible[row, column] = False
             if status == "ok" and observation is not None and observation.value is not None:
                 utilities[row, column] = utility(observation.value, metric)
                 confidence[row, column] = 1.0
@@ -281,11 +281,16 @@ def evaluate(
         statuses.append(row_statuses)
 
     known = np.isfinite(utilities)
-    # Fixed gaps in the free catalog do not set the publication threshold.
-    # The score, displayed coverage and uncertainty still use the original weights.
-    publication_thresholds = min_data_coverage * np.clip(available_weights, 0, 1)
-    contributions = np.where(known, utilities, 0) * confidence * normalized_weights
-    coverages = np.clip(confidence @ normalized_weights, 0, 1)
+    # Reassign weight only for confirmed structural gaps. A lookup in progress or
+    # a transient failure remains part of the evidence expected for the region.
+    applicable_weights = eligible * normalized_weights
+    available_weights = applicable_weights.sum(axis=1)
+    effective_weights = np.divide(
+        applicable_weights, available_weights[:, None], out=np.zeros_like(applicable_weights),
+        where=available_weights[:, None] > 0,
+    )
+    contributions = np.where(known, utilities, 0) * confidence * effective_weights
+    coverages = np.clip((confidence * effective_weights).sum(axis=1), 0, 1)
     minima = np.clip(100 * contributions.sum(axis=1), 0, 100)
     maxima = np.clip(minima + 100 * (1 - coverages), 0, 100)
     provisional = np.divide(
@@ -298,7 +303,7 @@ def evaluate(
     ranked = []
     for row, region in enumerate(regions):
         coverage = float(coverages[row])
-        publish_threshold = float(publication_thresholds[row])
+        publish_threshold = min_data_coverage
         publish = coverage > 0 and coverage + COVERAGE_EPSILON >= publish_threshold
         # Missing criteria contribute no points. This is the conservative lower
         # bound already used for ranking, so low evidence reduces the displayed
@@ -306,7 +311,7 @@ def evaluate(
         score = float(minima[row]) if publish else None
         status: ResultStatus = "insufficient_data"
         if publish:
-            has_missing_weight = bool(np.any((confidence[row] < 1) & (normalized_weights > 0)))
+            has_missing_weight = bool(np.any((confidence[row] < 1) & (effective_weights[row] > 0)))
             status = "provisional" if has_missing_weight else "complete"
         checks = [
             _check_constraint(request, definition, metric, indexed.get((region.id, metric.id)), as_of)
@@ -319,19 +324,19 @@ def evaluate(
                 indexed.get((region.id, metric.id)),
                 statuses[row][column],
                 float(utilities[row, column]) if known[row, column] else None,
-                float(normalized_weights[column]),
+                float(effective_weights[row, column]),
                 float(100 * contributions[row, column]) if known[row, column] else None,
             )
             for column, metric in enumerate(definitions)
         ]
         explanations = explain_region(details, checks, coverage, publish_threshold)
         warnings = [check.explanation for check in checks if check.status != "pass"]
-        if np.any((confidence[row] > 0) & (confidence[row] < 1) & (normalized_weights > 0)):
+        if np.any((confidence[row] > 0) & (confidence[row] < 1) & (effective_weights[row] > 0)):
             warnings.append("La evidencia parcial o la menor confianza en las fuentes reducen los puntos.")
         if available_weights[row] < 1 - COVERAGE_EPSILON:
             warnings.append(
-                "La cobertura mínima para mostrar el resultado se calcula sobre los criterios accesibles en Locatan "
-                "gratis para esta región. Los criterios sin acceso mantienen su peso en la penalización."
+                "Los criterios con falta de cobertura confirmada o acceso restringido se excluyen de la puntuación "
+                "y la cobertura de esta región."
             )
         diagnostic_codes = {
             "absent", "out_of_coverage", "failed", "stale", "insufficient_coverage",
@@ -342,15 +347,19 @@ def evaluate(
             "cache_pending",
             "free_tier_unavailable", "outside_provider_coverage", "outside_sample_coverage", "mixed_sources_or_periods",
         }
+        diagnostics = [
+            detail for column, detail in enumerate(details)
+            if detail.utility is None and (not free_locatan or normalized_weights[column] > 0)
+        ]
         coverage_diagnostics = sorted({
             f"{detail.metric_id}:{detail.status}:{flag}"
-            for detail in details if detail.utility is None
+            for detail in diagnostics
             for flag in detail.quality_flags
             if flag in diagnostic_codes or flag.startswith("fetch_error_http_")
         })
         coverage_diagnostics.extend(
             f"{detail.metric_id}:{detail.status}:{detail.status}"
-            for detail in details if detail.utility is None and not any(
+            for detail in diagnostics if not any(
                 item.startswith(f"{detail.metric_id}:") for item in coverage_diagnostics
             )
         )
@@ -368,7 +377,10 @@ def evaluate(
             data_coverage=coverage,
             constraint_status=constraints_status,
             status=status,
-            missing_metrics=[detail.metric_id for detail in details if detail.utility is None],
+            missing_metrics=[
+                detail.metric_id for column, detail in enumerate(details)
+                if detail.utility is None and (not free_locatan or effective_weights[row, column] > 0)
+            ],
             warnings=warnings,
             coverage_diagnostics=coverage_diagnostics,
             metrics=details,

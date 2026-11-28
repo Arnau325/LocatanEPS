@@ -283,6 +283,8 @@ def aggregate_metric(
         reasons["invalid"] += reasons.pop("ok")
     if set(reasons) == {"stale"}:
         row = row.model_copy(update={"status": "stale"})
+    if set(reasons) == {"out_of_coverage", "licence_restricted"}:
+        row = row.model_copy(update={"status": "licence_restricted"})
     if row.status == "out_of_coverage" and set(reasons) == {"out_of_coverage"}:
         row.quality_flags.append("outside_sample_coverage")
     row.quality_flags.extend(sorted(reason for reason in reasons if reason != "ok"))

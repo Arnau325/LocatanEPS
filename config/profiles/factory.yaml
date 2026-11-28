@@ -71,12 +71,6 @@ allowed_constraints:
     verification: regional_indicator
     rationale: Limita la exposición regional a inundaciones fluviales.
     recommended_threshold: 12
-  - metric_id: protected_land_share_pct
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Aplicable en industrias pesadas o químicas con amplios perímetros de afección ambiental.
-    recommended_threshold: 40
 subtypes:
   - id: food_beverage
     name: Agroalimentaria y de bebidas
@@ -173,12 +167,6 @@ subtypes:
         rationale: Las rutas autorizadas ADR para cisternas requieren enlace directo a vías de gran capacidad evitando travesías urbanas.
         weight_justification: Peso relevante (20 %) para logística de graneles líquidos y sólidos.
         is_hypothesis: true
-      - metric_id: protected_land_share_pct
-        weight: 5
-        tier: secondary
-        rationale: Territorios con altísima proporción de suelo protegido reducen las bolsas viables para industria con perímetros de seguridad ambiental.
-        weight_justification: Peso complementario (5 %) como indicador de fricción de tramitación ambiental regional.
-        is_hypothesis: true
       - metric_id: flat_land_share_pct
         weight: 5
         tier: secondary
@@ -192,12 +180,6 @@ subtypes:
         verification: regional_indicator
         rationale: Criterio estricto frente a riesgo hidrológico en industria química.
         recommended_threshold: 8
-      - metric_id: protected_land_share_pct
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Evita regiones donde predominan figuras de protección incompatibles con industria pesada.
-        recommended_threshold: 35
       - metric_id: road_access_distance_km
         operators: [lte]
         scope: region

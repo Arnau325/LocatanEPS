@@ -71,12 +71,6 @@ allowed_constraints:
     verification: regional_indicator
     rationale: Protección de recintos de pública concurrencia masiva frente a avenidas.
     recommended_threshold: 10
-  - metric_id: protected_land_share_pct
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Reduce fricción urbanística frente a grandes desarrollos recreativos con impacto acústico/lumínico.
-    recommended_threshold: 40
 subtypes:
   - id: amusement_park
     name: Parque temático y de atracciones
@@ -134,12 +128,6 @@ subtypes:
         verification: regional_indicator
         rationale: Seguridad pública frente a riesgo de inundación.
         recommended_threshold: 10
-      - metric_id: protected_land_share_pct
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Compatibilidad territorial frente a impactos acústicos y paisajísticos de grandes estructuras.
-        recommended_threshold: 35
   - id: water_park
     name: Parque acuático
     description: Instalaciones recreativas acuáticas al aire libre o mixtas fuertemente condicionadas por la duración de la temporada cálida y soleada, el turismo estival y la disponibilidad regulatoria de agua.
@@ -192,12 +180,6 @@ subtypes:
         verification: regional_indicator
         rationale: Exclusión de cauces y ramblas inundables.
         recommended_threshold: 10
-      - metric_id: protected_land_share_pct
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Compatibilidad con ordenación del territorio litoral o natural.
-        recommended_threshold: 40
     warnings:
       - En regiones cálidas mediterráneas es imprescindible verificar ordenanzas autonómicas de sequía y viabilidad de circuitos cerrados de regeneración o aporte de agua desalada.
   - id: destination_resort
@@ -226,12 +208,6 @@ subtypes:
         rationale: Garantiza accesos cómodos para transfers, coches de alquiler y logística diaria de alimentación y lavandería.
         weight_justification: Peso relevante (15 %).
         is_hypothesis: true
-      - metric_id: protected_land_share_pct
-        weight: 5
-        tier: secondary
-        rationale: Aunque la cercanía a paisajes atractivos suma valor, una proporción regional muy elevada de suelo protegido limita severamente nuevas licencias hoteleras.
-        weight_justification: Peso prudencial bajo (5 %) por el carácter ambivalente paisaje vs. restricción urbanística.
-        is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
         operators: [lte]
@@ -251,12 +227,6 @@ subtypes:
         verification: regional_indicator
         rationale: Exclusión de zonas con riesgo de inundación para seguridad de huéspedes.
         recommended_threshold: 10
-      - metric_id: protected_land_share_pct
-        operators: [lte]
-        scope: region
-        verification: regional_indicator
-        rationale: Margen territorial fuera de figuras de protección estricta.
-        recommended_threshold: 45
 questionnaire:
   - id: visitor_origin_focus
     prompt: ¿Cuál es el público objetivo principal que sustentará la cuenta de resultados?
