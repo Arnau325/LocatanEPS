@@ -7,6 +7,8 @@ services:
       DATA_MODE: ${DATA_MODE:-fixture}
       DATA_DIR: /snapshots
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     volumes:
       - ${DATA_DIR:-./data/snapshots}:/snapshots:ro
     ports:

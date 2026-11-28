@@ -29,7 +29,7 @@ from app.domain.profiles import Registry, resolve_profile
 
 logger = logging.getLogger(__name__)
 PROJECT_DIR = Path(__file__).resolve().parents[3]
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -655,9 +655,12 @@ def _build_configuration_for_target(
             weights["airport_distance_km"] = 0.0
         constraints_by_key.pop(("airport_distance_km", "lte"), None)
 
-    if negates_solar and "solar_pv_potential_kwh_kwp" in weights:
-        if any(v > 0 for k, v in weights.items() if k != "solar_pv_potential_kwh_kwp"):
-            weights["solar_pv_potential_kwh_kwp"] = 0.0
+    if (
+        negates_solar
+        and "solar_pv_potential_kwh_kwp" in weights
+        and any(v > 0 for k, v in weights.items() if k != "solar_pv_potential_kwh_kwp")
+    ):
+        weights["solar_pv_potential_kwh_kwp"] = 0.0
 
     # Umbrales explícitos de distancia/tiempo o seguridad mencionados en el texto
     def _try_add_constraint(metric_id: str, op: str, val: float | None, note: str | None) -> None:
@@ -837,7 +840,7 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
 def _resolve_gemini_credentials() -> tuple[str | None, str]:
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL")
-    if key is None or model is None:
+    if (key is None or model is None) and "PYTEST_CURRENT_TEST" not in os.environ:
         env_file = PROJECT_DIR / ".env"
         if env_file.is_file():
             local = dotenv_values(env_file)
@@ -851,28 +854,65 @@ def _resolve_gemini_credentials() -> tuple[str | None, str]:
 
 
 def _catalog_prompt_context(registry: Registry) -> str:
+    metrics_summary = [
+        {
+            "id": m.id,
+            "label": m.label,
+            "unit": m.unit,
+            "direction": m.direction,
+            "scope": m.scope,
+            "min": m.valid_min,
+            "max": m.valid_max,
+        }
+        for m in registry.metrics.values()
+    ]
     catalog_summary: list[dict[str, Any]] = []
     for prof in registry.profiles.values():
         questions = [
             {
                 "id": q.id,
+                "prompt": q.prompt,
                 "type": q.question_type,
                 "unit": q.unit,
-                "options": [opt.id for opt in q.options] if q.question_type == "select" else None,
+                "min": q.min_value,
+                "max": q.max_value,
+                "options": (
+                    [{"id": opt.id, "label": opt.label} for opt in q.options]
+                    if q.question_type == "select"
+                    else None
+                ),
                 "applies_to_subtypes": q.applies_to_subtypes,
             }
             for q in prof.questionnaire
+        ]
+        allowed_constraints = [
+            {
+                "metric_id": c.metric_id,
+                "operators": list(c.operators),
+                "unit": registry.metrics[c.metric_id].unit,
+            }
+            for c in prof.allowed_constraints
+            if c.metric_id in registry.metrics
         ]
         catalog_summary.append(
             {
                 "profile_id": prof.id,
                 "name": prof.name,
                 "sector": prof.sector,
-                "subtypes": [{"id": s.id, "name": s.name, "description": s.description} for s in prof.subtypes],
+                "description": prof.description,
+                "subtypes": [
+                    {"id": s.id, "name": s.name, "description": s.description}
+                    for s in prof.subtypes
+                ],
                 "questions": questions,
+                "allowed_constraints": allowed_constraints,
+                "criteria_metrics": [c.metric_id for c in prof.criteria],
             }
         )
-    return json.dumps(catalog_summary, ensure_ascii=False)
+    return json.dumps(
+        {"metrics": metrics_summary, "profiles": catalog_summary},
+        ensure_ascii=False,
+    )
 
 
 def _try_gemini_parse(
@@ -885,16 +925,20 @@ def _try_gemini_parse(
     http_client: httpx.Client | None = None,
 ) -> RequirementProposal | None:
     system_instruction = (
-        "Eres el arquitecto de localización de SiteOptima. Analiza la descripción del proyecto del usuario "
-        "y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves: "
-        "profile_id (string del catálogo), subtype_id (string del catálogo o null si profile_id=='custom'), "
-        "confidence ('high'|'medium'|'low'), summary (string breve en español justificando la elección), "
-        "answers (objeto pregunta_id -> valor válido según el catálogo, convirtiendo unidades si hace falta), "
-        "detected_needs (array de strings breves en español), "
-        "exclusions_applied (array de strings con negaciones respetadas, ej. 'Sin consumo de agua'), "
-        "unmeasurable_notices (array de strings advirtiendo de factores pedidos por el usuario que no son medibles "
-        "regionalmente como ferrocarril, puerto marítimo, precio de suelo €/m², salarios o impuestos). "
-        "Respeta estrictamente las negaciones y NUNCA inventes IDs fuera del catálogo proporcionado.\n"
+        "Eres el arquitecto experto de localización territorial de SiteOptima. "
+        "Analiza la descripción en lenguaje natural del usuario y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves:\n"
+        "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom' solo si es multisectorial/atípico).\n"
+        "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'.\n"
+        "- confidence: string exacto entre 'high', 'medium' o 'low'.\n"
+        "- summary: string breve en español (1-2 frases) justificando técnicamente por qué encaja ese perfil/subtipo.\n"
+        "- answers: objeto {pregunta_id: valor} respondiendo las preguntas aplicables del cuestionario según lo descrito, convirtiendo unidades si hace falta (ej. GW/kW -> MW, m²/km² -> ha, l/s o m³/h -> m³/día).\n"
+        "- constraints: array opcional de objetos {\"metric_id\": str, \"operator\": \"lte\"|\"gte\", \"value\": number} para umbrales explícitos mencionados por el usuario (ej. tiempos en coche traducidos a km aprox. en road_access_distance_km / airport_distance_km / city_distance_km, o límites de flood_exposure_pct) usando solo allowed_constraints del perfil.\n"
+        "- negated_metrics: array de metric_id que el usuario excluye o niega explícitamente (ej. 'sin agua' -> 'water_stress_index', 'sin aeropuerto' -> 'airport_distance_km', 'sin placas solares' -> 'solar_pv_potential_kwh_kwp'; ojo: 'sin inundaciones' NO niega la métrica sino que exige baja inundabilidad).\n"
+        "- custom_weights: objeto opcional {metric_id: peso_0_a_100} SOLO si profile_id == 'custom' para repartir ~100 puntos entre los criterios mencionados.\n"
+        "- detected_needs: array de strings breves en español resumiendo requisitos e interpretaciones detectadas.\n"
+        "- exclusions_applied: array de strings explicando las negaciones respetadas.\n"
+        "- unmeasurable_notices: array de strings advirtiendo de factores pedidos por el usuario que NO existen en las métricas regionales (ej. ferrocarril/puerto seco, puerto marítimo, precio de suelo €/m², costes salariales, impuestos/subvenciones, gasoductos o latencia óptica en ms).\n"
+        "Respeta estrictamente las negaciones y NUNCA inventes IDs fuera del catálogo.\n"
         f"CATÁLOGO: {_catalog_prompt_context(registry)}"
     )
     payload = {
@@ -912,13 +956,13 @@ def _try_gemini_parse(
         if http_client is not None:
             response = http_client.post(url, headers=headers, json=payload)
         else:
-            with httpx.Client(timeout=8.0) as client:
+            with httpx.Client(timeout=10.0) as client:
                 response = client.post(url, headers=headers, json=payload)
         response.raise_for_status()
         body = response.json()
         raw_text = body["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(raw_text)
-    except Exception as exc:
+    except (httpx.HTTPError, json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.warning("Fallback a NLU determinista (Gemini no disponible: %s)", type(exc).__name__)
         return None
 
@@ -947,29 +991,92 @@ def _try_gemini_parse(
                 clean_answers[q_id] = val
             elif q.question_type == "number" and not isinstance(val, bool) and isinstance(val, (int, float)) and isfinite(val) and val > 0:
                 target_metric = registry.metrics.get(q.target_constraint_metric or "")
-                if target_metric:
-                    clean_answers[q_id] = min(target_metric.valid_max, max(target_metric.valid_min, float(val)))
+                min_b = q.min_value if q.min_value is not None else (target_metric.valid_min if target_metric else 0.0)
+                max_b = q.max_value if q.max_value is not None else (target_metric.valid_max if target_metric else float(val))
+                clean_answers[q_id] = min(max_b, max(min_b, float(val)))
 
     try:
         resolved = resolve_profile(profile, registry.metrics, subtype_id=rec_sid, answers=clean_answers)
     except ValueError:
         return None
 
-    # Combinar restricciones del cuestionario resuelto por Gemini con umbrales cuantitativos exactos del parser local si son compatibles
+    weights = {k: round(v, 1) for k, v in resolved.weights.items()}
+
+    # Si es Modo libre ('custom') y Gemini propuso pesos válidos, aplicarlos respetando el catálogo
+    raw_custom_weights = parsed.get("custom_weights")
+    if rec_pid == "custom" and isinstance(raw_custom_weights, dict):
+        candidate_weights = dict(weights)
+        for m_id, w_val in raw_custom_weights.items():
+            if m_id in candidate_weights and not isinstance(w_val, bool) and isinstance(w_val, (int, float)) and isfinite(w_val):
+                candidate_weights[m_id] = round(min(100.0, max(0.0, float(w_val))), 1)
+        if any(v > 0 for v in candidate_weights.values()):
+            weights = candidate_weights
+
+    # Combinar restricciones del cuestionario resuelto + umbrales propuestos por Gemini + umbrales cuantitativos locales
     allowed_ids = {c.metric_id: c for c in resolved.profile.allowed_constraints}
     constraints_map: dict[tuple[str, str], ConstraintInput] = {
         (c.metric_id, c.operator): c for c in resolved.derived_constraints
     }
+    raw_constraints = parsed.get("constraints")
+    if isinstance(raw_constraints, list):
+        for item in raw_constraints:
+            if not isinstance(item, dict):
+                continue
+            m_id = item.get("metric_id")
+            op = item.get("operator")
+            val = item.get("value")
+            if (
+                isinstance(m_id, str)
+                and m_id in allowed_ids
+                and isinstance(op, str)
+                and op in allowed_ids[m_id].operators
+                and not isinstance(val, bool)
+                and isinstance(val, (int, float))
+                and isfinite(val)
+            ):
+                metric = registry.metrics[m_id]
+                bounded = min(metric.valid_max, max(metric.valid_min, float(val)))
+                constraints_map.setdefault(
+                    (m_id, op),
+                    ConstraintInput(metric_id=m_id, operator=op, value=bounded, unit=metric.unit),
+                )
+
     for local_c in fallback.suggested_constraints:
         cdef = allowed_ids.get(local_c.metric_id)
         if cdef and local_c.operator in cdef.operators:
             constraints_map.setdefault((local_c.metric_id, local_c.operator), local_c)
 
+    # Respetar exclusiones/negaciones explícitas sobre pesos y restricciones sin dejar todos los pesos a 0
+    negated_set: set[str] = set()
+    raw_negated = parsed.get("negated_metrics")
+    if isinstance(raw_negated, list):
+        negated_set.update(str(m) for m in raw_negated if isinstance(m, str) and m in weights)
+    for m_id in negated_set:
+        if any(v > 0 for k, v in weights.items() if k != m_id):
+            weights[m_id] = 0.0
+        for op in ("lte", "gte"):
+            constraints_map.pop((m_id, op), None)
+        if m_id == "water_stress_index":
+            constraints_map.pop(("water_demand_m3_day", "gte"), None)
+
     subtype_obj = next((s for s in profile.subtypes if s.id == rec_sid), None)
     conf = parsed.get("confidence")
-    confidence: Any = conf if conf in {"high", "medium", "low"} else fallback.confidence
+    if conf in {"high", "medium", "low"}:
+        confidence: Any = conf
+    elif not isinstance(conf, bool) and isinstance(conf, (int, float)) and isfinite(conf):
+        confidence = "high" if conf >= 0.75 else ("medium" if conf >= 0.45 else "low")
+    else:
+        confidence = fallback.confidence
+
     needs = [str(x) for x in parsed.get("detected_needs", []) if isinstance(x, str) and x.strip()] or fallback.detected_needs
-    exclusions = [str(x) for x in parsed.get("exclusions_applied", []) if isinstance(x, str) and x.strip()] or fallback.exclusions_applied
+    exclusions = list(
+        dict.fromkeys(
+            [
+                *[str(x) for x in parsed.get("exclusions_applied", []) if isinstance(x, str) and x.strip()],
+                *fallback.exclusions_applied,
+            ]
+        )
+    )
     notices = list(
         dict.fromkeys(
             [
@@ -1014,7 +1121,7 @@ def _try_gemini_parse(
         exclusions_applied=exclusions[:5],
         unmeasurable_notices=notices[:6],
         suggested_answers=clean_answers,
-        suggested_weights={k: round(v, 1) for k, v in resolved.weights.items()},
+        suggested_weights=weights,
         suggested_constraints=list(constraints_map.values()),
         alternatives=alts[:2],
         warnings=list(dict.fromkeys(resolved.profile.warnings)),
