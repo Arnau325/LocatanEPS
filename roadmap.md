@@ -1,7 +1,7 @@
-# SiteOptima — Roadmap técnico y funcional
+# Plug&Place — Roadmap técnico y funcional
 
 > **Documento de trabajo del equipo · v1.0 · 28/11/2026**  
-> Nombre provisional: SiteOptima. Producto B2B de inteligencia geográfica para seleccionar regiones donde implantar nuevas instalaciones industriales y turísticas.  
+> Nombre: Plug&Place. Producto B2B de inteligencia geográfica para seleccionar regiones donde implantar nuevas instalaciones industriales y turísticas.
 > Estado: especificación inicial, no implementación. Los pesos, umbrales, plazos y tecnologías propuestos son decisiones revisables; los ejemplos de mediciones y respuestas internas son sintéticos.
 
 ## Índice
@@ -30,7 +30,7 @@
 
 ### 1.1 Problema
 
-Una empresa que quiere construir una fábrica, centro de datos, parque de atracciones u otra instalación necesita comparar mercados, accesibilidad, talento, suelo, energía y restricciones territoriales. La información está dispersa y no es directamente comparable. SiteOptima convierte esa información en una evaluación regional transparente y personalizada.
+Una empresa que quiere construir una fábrica, centro de datos, parque de atracciones u otra instalación necesita comparar mercados, accesibilidad, talento, suelo, energía y restricciones territoriales. La información está dispersa y no es directamente comparable. Plug&Place convierte esa información en una evaluación regional transparente y personalizada.
 
 **Propuesta de valor:** reducir el universo inicial de regiones candidatas y explicar por qué unas merecen un estudio más detallado. No sustituye la diligencia técnica, ambiental, legal o financiera de una implantación real.
 
@@ -582,7 +582,7 @@ Mostrar métrica cruda, unidad, peso, utilidad y contribución en puntos (`100*w
 
 ### 10.1 Endpoints internos v1
 
-Prefijo `/api/v1`. JSON salvo geometría y exportación. Los endpoints de esta tabla pertenecen a SiteOptima, no a Locatan.
+Prefijo `/api/v1`. JSON salvo geometría y exportación. Los endpoints de esta tabla pertenecen a Plug&Place, no a Locatan.
 
 | Método y ruta | Función | Prioridad |
 |---|---|---|

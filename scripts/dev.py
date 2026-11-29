@@ -1,4 +1,4 @@
-"""Run SiteOptima locally with root .env and isolate the frontend environment."""
+"""Run Plug&Place locally with root .env and isolate the frontend environment."""
 
 import os
 import signal

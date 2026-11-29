@@ -1034,7 +1034,7 @@ def _try_gemini_parse(
     http_client: httpx.Client | None = None,
 ) -> RequirementProposal | None:
     system_instruction = (
-        "Eres el arquitecto experto de localización territorial de SiteOptima. "
+        "Eres el arquitecto experto de localización territorial de Plug&Place. "
         "Analiza la descripción en lenguaje natural del usuario y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves:\n"
         "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom'). IMPORTANTE: elige 'custom' si el usuario exige ponderar indicadores que NO existen en criteria_metrics del perfil sectorial y están disponibles en Modo libre o si pide una combinación totalmente a medida.\n"
         "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'. Nota: cada subtipo tiene su propia lista de criteria_metrics.\n"

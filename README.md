@@ -1,6 +1,6 @@
-# SiteOptima
+# Plug&Place
 
-SiteOptima compara regiones NUTS 2 para orientar la búsqueda de ubicaciones para centros de datos, fábricas generalistas y parques de atracciones. El dashboard permite ajustar pesos y requisitos, consultar el mapa y el ranking, revisar cada indicador y comparar hasta tres regiones.
+Plug&Place compara regiones NUTS 2 para orientar la búsqueda de ubicaciones para centros de datos, fábricas generalistas y parques de atracciones. El dashboard permite ajustar pesos y requisitos, consultar el mapa y el ranking, revisar cada indicador y comparar hasta tres regiones.
 
 ## Arranque local
 

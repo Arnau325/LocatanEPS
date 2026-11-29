@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'SiteOptima · Análisis territorial',
+  title: 'Plug&Place · Análisis territorial',
   description: 'Compara regiones europeas para evaluar la ubicación de nuevas instalaciones.',
 };
 

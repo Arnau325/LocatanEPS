@@ -79,7 +79,7 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await worker
 
-    app = FastAPI(title="SiteOptima", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Plug&Place", version="1.0.0", lifespan=lifespan)
     app.add_exception_handler(UseCaseError, errors.use_case_error)
     app.add_exception_handler(SnapshotUnavailable, errors.snapshot_error)
     app.add_exception_handler(RequestValidationError, errors.validation_error)

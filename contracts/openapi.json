@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "SiteOptima",
+    "title": "Plug&Place",
     "version": "1.0.0"
   },
   "paths": {

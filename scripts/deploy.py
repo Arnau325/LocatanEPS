@@ -1,4 +1,4 @@
-"""Portable Docker Compose deployment helper for SiteOptima."""
+"""Portable Docker Compose deployment helper for Plug&Place."""
 
 from __future__ import annotations
 
@@ -140,7 +140,7 @@ def wait_for_http(url: str, label: str, timeout: int) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Despliega SiteOptima mediante Docker Compose en Windows, macOS o Linux.")
+    parser = argparse.ArgumentParser(description="Despliega Plug&Place mediante Docker Compose en Windows, macOS o Linux.")
     parser.add_argument("action", choices=("deploy", "stop", "status", "logs"), nargs="?", default="deploy")
     parser.add_argument("--timeout", type=int, default=120, help="Segundos máximos para esperar la aplicación (default: 120).")
     args = parser.parse_args()
@@ -161,7 +161,7 @@ def main() -> int:
 
         values = settings()
         api_port, web_port = validate_deployment_config(values)
-        print("Construyendo y desplegando SiteOptima…")
+        print("Construyendo y desplegando Plug&Place…")
         result = subprocess.run(
             [*command, "up", "--detach", "--build", "--remove-orphans"], cwd=ROOT, check=False,
         )

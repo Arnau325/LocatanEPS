@@ -483,7 +483,7 @@ export function Dashboard() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><Compass size={19} /></div>
-          <strong>SiteOptima</strong>
+          <strong>Plug&Place</strong>
         </div>
         <div className="topbar-meta">
           {mode === 'fixture' && (

@@ -229,7 +229,7 @@ def main() -> None:
                 "unit": metric.unit,
                 "status": "absent" if unknown else "ok",
                 "provider": "fixture",
-                "source": "Datos sintéticos de SiteOptima",
+                "source": "Datos sintéticos de Plug&Place",
                 "quality_flags": ["synthetic"],
                 "method_version": "1.0.0",
             }

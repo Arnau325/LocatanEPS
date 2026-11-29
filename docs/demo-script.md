@@ -1,4 +1,4 @@
-# Demo de SiteOptima
+# Demo de Plug&Place
 
 1. Ejecuta `make demo` y abre [el dashboard](http://localhost:3000). La franja superior identifica los indicadores simulados.
 2. Selecciona Centro de datos y España. Ejecuta el análisis con los pesos iniciales.

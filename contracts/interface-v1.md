@@ -1,4 +1,4 @@
-# SiteOptima API v1
+# Plug&Place API v1
 
 Prefijo `/api/v1`. Errores con `{error:{code,message,request_id}}`.
 

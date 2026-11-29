@@ -1,4 +1,4 @@
-"""SiteOptima offline data commands. Run from the project root."""
+"""Plug&Place offline data commands. Run from the project root."""
 
 import argparse
 import asyncio

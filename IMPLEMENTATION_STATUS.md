@@ -1,4 +1,4 @@
-# Estado de implementación de SiteOptima
+# Estado de implementación de Plug&Place
 
 ## Estado actual
 
