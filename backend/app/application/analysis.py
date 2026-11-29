@@ -41,6 +41,7 @@ class AnalysisService:
         self.repository = repository
         self.live = live
         self.scenarios = ScenarioStore()
+        self._territories_cache: dict[tuple[str, str, NutsLevel], list[TerritoryOption]] = {}
 
     def snapshot(self, snapshot_id: str | None = None) -> Snapshot:
         return self.repository.load(snapshot_id)
@@ -105,6 +106,9 @@ class AnalysisService:
 
     def territories(self, level: NutsLevel = 2, snapshot_id: str | None = None) -> list[TerritoryOption]:
         snapshot = self.snapshot(snapshot_id)
+        cache_key = (snapshot.manifest.snapshot_id, self.registry.version, level)
+        if not self.live and cache_key in self._territories_cache:
+            return self._territories_cache[cache_key]
         geometry = self.repository.geography(snapshot)
         counts = Counter(
             feature["properties"]["country_code"]
@@ -133,7 +137,7 @@ class AnalysisService:
             )
             for group_id, group_name, group_countries in TERRITORY_GROUPS
         ]
-        return [
+        result = [
             *groups,
             *(
                 TerritoryOption(
@@ -147,6 +151,9 @@ class AnalysisService:
                 if counts[country]
             ),
         ]
+        if not self.live:
+            self._territories_cache[cache_key] = result
+        return result
 
     def regions(
         self, countries: list[str] | None = None, level: NutsLevel = 2, snapshot_id: str | None = None
@@ -180,10 +187,16 @@ class AnalysisService:
         level: NutsLevel = 2,
         snapshot_id: str | None = None,
         subtype_id: str | None = None,
+        sustainability_enabled: bool = True,
     ) -> Coverage:
         base_profile = self.get_profile(profile_id)
         try:
-            resolved = resolve_profile(base_profile, self.registry.metrics, subtype_id=subtype_id)
+            resolved = resolve_profile(
+                base_profile,
+                self.registry.metrics,
+                subtype_id=subtype_id,
+                sustainability_enabled=sustainability_enabled,
+            )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
         profile = resolved.profile
@@ -200,6 +213,7 @@ class AnalysisService:
         return Coverage(
             profile_id=profile_id,
             subtype_id=subtype_id,
+            sustainability_enabled=sustainability_enabled,
             countries=countries,
             level=level,
             region_count=len(items),
@@ -234,6 +248,7 @@ class AnalysisService:
                 self.registry.metrics,
                 subtype_id=request.subtype_id,
                 answers=request.answers,
+                sustainability_enabled=request.sustainability_enabled,
             )
         except ValueError as exc:
             raise UseCaseError(422, "INVALID_ANALYSIS", str(exc)) from exc
@@ -309,13 +324,25 @@ class AnalysisService:
             weights = resolved.weights
         weights = dict(sorted(weights.items()))
         score_level: NutsLevel = 3 if live_observations is not None else level
+        separate_nuts3 = False
         if live_observations is None and level == 2:
             weighted_metrics = {metric_id for metric_id, weight in weights.items() if weight > 0}
             requested_metrics = weighted_metrics | {rule.metric_id for rule in constraints}
+            nuts2_ids = {
+                region.id for region in snapshot.regions
+                if region.country_code in countries and region.level == 2
+            }
             nuts3_ids = {
                 region.id for region in snapshot.regions
                 if region.country_code in countries and region.level == 3
             }
+            has_nuts2_observations = any(
+                item.region_id in nuts2_ids
+                and item.metric_id in requested_metrics
+                and item.status == "ok"
+                and item.value is not None
+                for item in snapshot.observations
+            )
             has_nuts3_observations = any(
                 item.region_id in nuts3_ids
                 and item.metric_id in requested_metrics
@@ -323,8 +350,10 @@ class AnalysisService:
                 and item.value is not None
                 for item in snapshot.observations
             )
-            if has_nuts3_observations:
+            if has_nuts3_observations and not has_nuts2_observations:
                 score_level = 3
+            elif has_nuts3_observations and has_nuts2_observations:
+                separate_nuts3 = True
         regions = [
             region for region in snapshot.regions
             if region.country_code in countries and region.level == score_level
@@ -335,6 +364,7 @@ class AnalysisService:
             if item.region_id in region_ids and item.metric_id in self.registry.metrics
         ]
         now = datetime.now(UTC)
+        as_of_date = now.date() if live_observations is not None else snapshot.manifest.created_at.date()
         try:
             details = evaluate(
                 regions,
@@ -344,7 +374,7 @@ class AnalysisService:
                 weights=weights,
                 constraints=constraints,
                 min_data_coverage=request.min_data_coverage,
-                as_of=now.date() if live_observations is not None else snapshot.manifest.created_at.date(),
+                as_of=as_of_date,
                 free_locatan=live_observations is not None,
             )
         except ValueError as exc:
@@ -358,6 +388,28 @@ class AnalysisService:
                 if region.country_code in countries and region.level == 2
             ]
             details = _aggregate_nuts3_to_nuts2(parents, details)
+        elif separate_nuts3:
+            nuts3_regions = [
+                region for region in snapshot.regions
+                if region.country_code in countries and region.level == 3
+            ]
+            nuts3_ids_set = {region.id for region in nuts3_regions}
+            nuts3_obs = [
+                item for item in snapshot.observations
+                if item.region_id in nuts3_ids_set and item.metric_id in self.registry.metrics
+            ]
+            child_details = evaluate(
+                nuts3_regions,
+                nuts3_obs,
+                profile,
+                self.registry.metrics,
+                weights=weights,
+                constraints=constraints,
+                min_data_coverage=request.min_data_coverage,
+                as_of=as_of_date,
+                free_locatan=False,
+            )
+            subregion_results = [RegionResult.model_validate(item, from_attributes=True) for item in child_details]
         if snapshot.manifest.data_mode == "real":
             details = _rank_details(details)
             child_details = _rank_details(child_details)
@@ -371,6 +423,7 @@ class AnalysisService:
             snapshot_id=snapshot.manifest.snapshot_id,
             profile_id=profile.id,
             subtype_id=request.subtype_id,
+            sustainability_enabled=request.sustainability_enabled,
             profile_version=profile.version,
             algorithm_version=ALGORITHM_VERSION,
             data_mode=snapshot.manifest.data_mode,
@@ -437,6 +490,11 @@ def _aggregate_nuts3_to_nuts2(
         scored = [child for child in children if child.score is not None]
         if scored:
             score = fmean(child.score for child in scored if child.score is not None)
+            op_scores = [child.operational_score for child in scored if child.operational_score is not None]
+            sust_scores = [child.sustainability_score for child in scored if child.sustainability_score is not None]
+            operational_score = fmean(op_scores) if op_scores else None
+            sustainability_score = fmean(sust_scores) if sust_scores else None
+            sustainability_weight = fmean(child.sustainability_weight for child in scored)
             constraint_status = (
                 "incompatible" if any(child.constraint_status == "incompatible" for child in scored)
                 else "unverified" if len(scored) != len(children)
@@ -450,6 +508,9 @@ def _aggregate_nuts3_to_nuts2(
             )
         else:
             score = None
+            operational_score = None
+            sustainability_score = None
+            sustainability_weight = 0.0
             constraint_status = "unverified"
             status = "insufficient_data"
 
@@ -502,6 +563,9 @@ def _aggregate_nuts3_to_nuts2(
             country_code=parent.country_code,
             rank=0,
             score=score,
+            operational_score=operational_score,
+            sustainability_score=sustainability_score,
+            sustainability_weight=sustainability_weight,
             score_min=fmean(child.score_min for child in children) if children else 0.0,
             score_max=fmean(child.score_max for child in children) if children else 0.0,
             data_coverage=mean_coverage,

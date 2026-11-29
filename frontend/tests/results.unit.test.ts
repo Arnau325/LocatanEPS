@@ -4,6 +4,7 @@ import type { Region } from '../lib/api/client';
 
 const result: Region = {
   region_id: 'ES51', name: 'Cataluña', country_code: 'ES', rank: 1, score: 75,
+  operational_score: 76, sustainability_score: 70.3, sustainability_weight: 0.175,
   score_min: 75, score_max: 75, data_coverage: 1, constraint_status: 'compatible',
   status: 'complete', missing_metrics: [], warnings: [],
 };

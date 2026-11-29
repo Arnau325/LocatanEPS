@@ -4,10 +4,18 @@ import hashlib
 import json
 import tempfile
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
-from fcntl import LOCK_EX, flock
 from pathlib import Path
 from typing import Any, Literal
+
+try:
+    from fcntl import LOCK_EX, flock
+except ImportError:  # pragma: no cover - Windows fallback
+    LOCK_EX = 0
+    flock = None
+    import msvcrt
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -19,6 +27,22 @@ from app.domain.scoring import DEFAULT_MIN_COVERAGE, observation_is_valid
 from app.geo.nuts import GEOGRAPHY_SOURCE, write_json
 from app.infrastructure.repositories import CHECKED_FILES, file_digest, validate_content
 from app.ports.snapshots import Snapshot, SnapshotManifest
+
+
+@contextmanager
+def _exclusive_lock(lock_path: Path) -> Iterator[None]:
+    with lock_path.open("a+") as lock:
+        if flock is not None:
+            flock(lock, LOCK_EX)
+            yield
+        else:  # pragma: no cover - Windows fallback
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def prepare_coverage(
@@ -192,8 +216,7 @@ def build_snapshot(
                 raise ValueError("El snapshot existente está incompleto o corrupto.") from None
     if publish:
         pointer = "current.json" if mode == "real" else "fixture-current.json"
-        with (data_dir / f".{pointer}.lock").open("a") as lock:
-            flock(lock, LOCK_EX)
+        with _exclusive_lock(data_dir / f".{pointer}.lock"):
             if has_ranking or (diagnostic and mode == "real" and not (data_dir / pointer).exists()):
                 point_snapshot(data_dir, pointer, snapshot_id)
     return manifest

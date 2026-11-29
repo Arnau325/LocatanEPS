@@ -307,6 +307,9 @@ _TARGET_SIGNALS: tuple[_TargetSignal, ...] = (
         "destination_resort",
         (
             "resort",
+            "hotel",
+            "cadena hotelera",
+            "eco-hotel",
             "complejo hotelero",
             "hotel vacacional",
             "hotel de lujo",
@@ -316,7 +319,7 @@ _TARGET_SIGNALS: tuple[_TargetSignal, ...] = (
             "destino vacacional",
         ),
         2.3,
-        "Complejo alojativo vacacional orientado a destinos consolidados con acceso aeroportuario.",
+        "Complejo hotelero o resort vacacional orientado a destinos consolidados con acceso aeroportuario.",
     ),
     _TargetSignal(
         "theme_park",
@@ -363,6 +366,25 @@ _UNMEASURABLE_PATTERNS: tuple[tuple[tuple[str, ...], str], ...] = (
         ("milisegundos", " ms ", "ixp", "cable submarino", "fibra oscura"),
         "Latencia óptica exacta (ms) y rutas de fibra oscura: el indicador regional mide banda ancha general; auditar trazados de carriers Tier-1 hacia IXP.",
     ),
+    (
+        ("hectarea", " ha ", " m2", "metros cuadrados"),
+        "Superficie continua de parcela: el indicador regional mide proporción de suelo llano; la disponibilidad de fincas continuas con esa superficie requiere verificación urbanística local.",
+    ),
+)
+
+_SUSTAINABILITY_DISABLE_TERMS: tuple[str, ...] = (
+    "sostenibilidad",
+    "criterios sostenibles",
+    "criterios ambientales",
+    "factor ambiental",
+    "factores ambientales",
+    "medio ambiente",
+    "medioambiental",
+    "energias renovables",
+    "energia renovable",
+    "criterios verdes",
+    "transicion verde",
+    "esg",
 )
 
 _NEGATION_PREFIXES: tuple[str, ...] = (
@@ -383,12 +405,19 @@ _NEGATION_PREFIXES: tuple[str, ...] = (
     "omite ",
     "omitir ",
     "omitiendo ",
+    "desactiva ",
+    "desactivar ",
+    "desactivando ",
     "cero consumo ",
     "nulo consumo ",
     "bajo consumo de ",
     "independiente de ",
     "da igual ",
     "no importa ",
+    "no me importa ",
+    "no interesa ",
+    "no me interesa ",
+    "no nos interesa ",
     "irrelevante ",
 )
 
@@ -449,7 +478,7 @@ def _split_clauses(normalized: str) -> tuple[list[str], list[str]]:
             continue
         # Subdividir si dentro de una frase aparece " sin <algo>", " no necesita <algo>" o " ignora/descarta/omite <algo>"
         subparts = re.split(
-            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua|subestacion|red))|(?:no\s+(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*|import\w*))|(?:ignor\w*\s+)|(?:descart\w*\s+)|(?:omit\w*\s+)|(?:prescind\w*\s+))",
+            r"\b(?=(?:sin\s+(?:consumo|uso|necesidad|dependencia|requerir|placas|aeropuerto|agua|subestacion|red|sostenibilidad|criterios|energias?|medio\s+ambiente))|(?:no\s+(?:me\s+|nos\s+)?(?:necesit\w*|requier\w*|precis\w*|us\w*|consum\w*|depend\w*|import\w*|interes\w*|convien\w*))|(?:ignor\w*\s+)|(?:descart\w*\s+)|(?:omit\w*\s+)|(?:prescind\w*\s+)|(?:desactiv\w*\s+))",
             chunk,
         )
         for part in subparts:
@@ -533,21 +562,41 @@ def _extract_distance_limit(text: str, target_words: str, km_per_min: float = 1.
     return None, None
 
 
+def _negates_sustainability(negated_text: str, full_norm: str) -> bool:
+    if any(term in negated_text for term in _SUSTAINABILITY_DISABLE_TERMS):
+        return True
+    return bool(
+        re.search(
+            r"\b(?:desactiv\w*|apag\w*|quit\w*)\s+(?:la\s+|los\s+)?(?:sostenibilidad|criterios\s+ambientales|energias?\s+renovables?)\b",
+            full_norm,
+        )
+    )
+
+
 def _build_configuration_for_target(
     profile_id: str,
     subtype_id: str | None,
     affirmative_text: str,
     negated_text: str,
     registry: Registry,
-) -> tuple[dict[str, str | float], dict[str, float], list[ConstraintInput], list[str], list[str]]:
+    *,
+    full_norm: str = "",
+) -> tuple[bool, dict[str, str | float], dict[str, float], list[ConstraintInput], list[str], list[str]]:
     profile = registry.profiles[profile_id]
     answers: dict[str, str | float] = {}
     needs: list[str] = []
     exclusions: list[str] = []
 
+    sustainability_enabled = not _negates_sustainability(negated_text, full_norm or f"{affirmative_text} {negated_text}")
     negates_airport = any(k in negated_text for k in ("aeropuerto", "vuelos", "carga aerea", "avion"))
     negates_solar = any(k in negated_text for k in ("solar", "fotovoltaic", "autoconsumo", "placas"))
+    negates_water = "agua" in negated_text
     negated_metrics = _excluded_metrics(negated_text)
+    if negates_water:
+        negated_metrics.update({"domestic_water_use_per_capita", "annual_water_use_m3", "surface_water_distance_km"})
+        exclusions.append("Sin consumo relevante de agua: se excluyen penalizaciones hídricas adicionales.")
+    if not sustainability_enabled:
+        exclusions.append("Criterios transversales de sostenibilidad y renovables desactivados (100 % peso operativo).")
     if negates_airport:
         exclusions.append("Sin dependencia aeroportuaria: se excluyen los criterios y umbrales de aeropuertos.")
     if "substation_distance_km" in negated_metrics:
@@ -555,6 +604,11 @@ def _build_configuration_for_target(
     if "road_access_distance_km" in negated_metrics:
         exclusions.append("Red viaria excluida.")
 
+    mw_val, mw_note = (
+        (None, None)
+        if "substation_distance_km" in negated_metrics
+        else _extract_power_mw(affirmative_text)
+    )
     road_km, road_note = _extract_distance_limit(affirmative_text, r"autovia|autopista|carretera|via principal", 1.0)
     air_km, air_note = (
         (None, None)
@@ -562,8 +616,27 @@ def _build_configuration_for_target(
         else _extract_distance_limit(affirmative_text, r"aeropuerto|terminal aerea", 1.1)
     )
 
-    has_solar = not negates_solar and any(
-        k in affirmative_text for k in ("solar", "fotovoltaic", "autoconsumo", "ppa local", "ppa fisico", "cubierta solar")
+    has_renewables = sustainability_enabled and not negates_solar and any(
+        k in affirmative_text
+        for k in (
+            "solar",
+            "fotovoltaic",
+            "autoconsumo",
+            "ppa local",
+            "ppa fisico",
+            "ppa renovable",
+            "cubierta solar",
+            "energia renovable",
+            "energias renovables",
+            "100% renovable",
+            "100 % renovable",
+            "net zero",
+            "descarboniz",
+            "eolica",
+        )
+    )
+    has_rail = sustainability_enabled and "rail_line_distance_km" not in negated_metrics and any(
+        k in affirmative_text for k in ("ferrocarril", "ferroviari", "intermodal", "tren de mercancias", "autopista ferroviaria")
     )
     has_jit = any(
         k in affirmative_text for k in ("just in time", "just-in-time", "jit", "secuenciado", "alta rotacion", "salida directa a autovia")
@@ -576,19 +649,57 @@ def _build_configuration_for_target(
         k in affirmative_text for k in ("cero riesgo de inundacion", "sin riesgo de inundacion", "fuera de zona inundable", "evitar inundaciones")
     )
 
-    if profile_id == "data_center" and has_solar:
-        answers["energy_sourcing"] = "onsite_solar_ppa"
-        needs.append("La generación solar colindante aumenta la prioridad del suelo llano.")
+    if profile_id == "data_center":
+        if mw_val is not None:
+            answers["power_capacity_mw"] = min(1000.0, max(1.0, mw_val))
+            if mw_note:
+                needs.append(mw_note)
+        if negates_water:
+            answers["cooling_technology"] = "closed_loop_dry"
+        elif any(k in affirmative_text for k in ("torres evaporativas", "evaporativ", "adiabatic")):
+            answers["cooling_technology"] = "evaporative_towers"
+            needs.append("Refrigeración evaporativa/adiabática con mayor sensibilidad a presión hídrica.")
+        if has_renewables:
+            answers["energy_sourcing"] = "onsite_solar_ppa"
+            needs.append("Suministro renovable local / PPA físico refuerza recurso renovable y suelo llano.")
     elif profile_id == "factory":
+        if mw_val is not None:
+            answers["power_demand_mw"] = min(500.0, max(1.0, mw_val))
+            if mw_note:
+                needs.append(mw_note)
         if has_jit:
             answers["logistics_urgency"] = "just_in_time_corridor"
             needs.append("Cadena logística Just-in-Time con prioridad a las vías principales.")
         elif has_air:
             answers["logistics_urgency"] = "international_air_freight"
             needs.append("Conexión aeroportuaria para componentes críticos o equipos globales.")
-    elif profile_id == "logistics_hub" and has_air:
-        answers["air_cargo_integration"] = "express_air_hub"
-        needs.append("Operativa vinculada a carga aérea o paquetería exprés.")
+        elif has_rail:
+            answers["logistics_urgency"] = "intermodal_rail_corridor"
+            needs.append("Priorización de corredor intermodal ferroviario de bajas emisiones.")
+        if has_renewables:
+            answers["industrial_decarbonization"] = "electrified_renewable_process"
+            needs.append("Proceso electrificado con refuerzo de generación renovable regional.")
+    elif profile_id == "logistics_hub":
+        if mw_val is not None:
+            answers["fleet_and_automation_mw"] = min(200.0, max(1.0, mw_val))
+            if mw_note:
+                needs.append(mw_note)
+        if has_air:
+            answers["air_cargo_integration"] = "express_air_hub"
+            needs.append("Operativa vinculada a carga aérea o paquetería exprés.")
+        if has_rail:
+            answers["intermodal_strategy"] = "rail_first_corridor"
+            needs.append("Estrategia intermodal con refuerzo del acceso ferroviario.")
+    elif profile_id == "rd_center":
+        if (mw_val is not None and mw_val >= 5) or any(
+            k in affirmative_text for k in ("cluster gpu", "planta piloto", "bancos de ensayo", "sala limpia", "sala blanca")
+        ):
+            answers["compute_or_pilot_load"] = "high_power_pilot"
+            needs.append("Infraestructura experimental de media tensión y suministro renovable reforzado.")
+        if any(k in affirmative_text for k in ("campus propio", "campus independiente", "nueva construccion")):
+            answers["campus_format"] = "greenfield_campus"
+        if air_km is not None and air_km <= 60:
+            answers["international_connectivity"] = "strict_airport_60km"
     elif profile_id == "theme_park":
         if has_air:
             answers["visitor_origin_focus"] = "international_fly_in"
@@ -596,9 +707,17 @@ def _build_configuration_for_target(
             needs.append("Público vacacional con llegada aérea.")
         elif any(k in affirmative_text for k in ("familiar", "escolar", "pase anual", "residentes", "excursion de dia")):
             answers["visitor_origin_focus"] = "resident_day_trip"
-            needs.append("Público de proximidad con prioridad al acceso por carretera.")
+            needs.append("Público de proximidad con prioridad al acceso viario y ferroviario.")
+        if not negates_water and any(k in affirmative_text for k in ("piscinas de olas", "laguna", "spa", "parque acuatico")):
+            answers["water_and_landscape_footprint"] = "high_water_amenity"
 
-    resolved = resolve_profile(profile, registry.metrics, subtype_id=subtype_id, answers=answers)
+    resolved = resolve_profile(
+        profile,
+        registry.metrics,
+        subtype_id=subtype_id,
+        answers=answers,
+        sustainability_enabled=sustainability_enabled,
+    )
     weights = dict(resolved.weights)
     constraints_by_key: dict[tuple[str, str], ConstraintInput] = {
         (c.metric_id, c.operator): c for c in resolved.derived_constraints
@@ -613,6 +732,9 @@ def _build_configuration_for_target(
         if has_exclusive_focus:
             labels = ", ".join(registry.metrics[key].label for key in focused_metrics)
             needs.append(f"Prioridad exclusiva aplicada sobre {labels}.")
+    elif sustainability_enabled:
+        needs.append("Cuota transversal de sostenibilidad y energías renovables activa (17,5 % base).")
+
     # Umbrales explícitos de distancia/tiempo o seguridad mencionados en el texto
     def _try_add_constraint(metric_id: str, op: str, val: float | None, note: str | None) -> None:
         if val is None or metric_id not in allowed_map:
@@ -634,6 +756,7 @@ def _build_configuration_for_target(
 
     _apply_exclusions(weights, constraints_by_key, negated_metrics)
     return (
+        sustainability_enabled,
         answers,
         {k: round(v, 1) for k, v in weights.items()},
         list(constraints_by_key.values()),
@@ -703,8 +826,8 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
     subtype_obj = next((s for s in profile.subtypes if s.id == subtype_id), None)
     subtype_name = subtype_obj.name if subtype_obj else None
 
-    answers, weights, constraints, needs, exclusions = _build_configuration_for_target(
-        profile_id, subtype_id, affirmative_text, negated_text, registry
+    sustainability_enabled, answers, weights, constraints, needs, exclusions = _build_configuration_for_target(
+        profile_id, subtype_id, affirmative_text, negated_text, registry, full_norm=norm
     )
 
     if not needs:
@@ -729,8 +852,8 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
         seen_targets.add((alt_pid, alt_sid))
         alt_profile = registry.profiles[alt_pid]
         alt_sub_obj = next((s for s in alt_profile.subtypes if s.id == alt_sid), None)
-        alt_ans, alt_weights, alt_constraints, _, _ = _build_configuration_for_target(
-            alt_pid, alt_sid, affirmative_text, negated_text, registry
+        alt_sust, alt_ans, alt_weights, alt_constraints, _, _ = _build_configuration_for_target(
+            alt_pid, alt_sid, affirmative_text, negated_text, registry, full_norm=norm
         )
         alternatives.append(
             AlternativePreset(
@@ -740,6 +863,7 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
                 subtype_name=alt_sub_obj.name if alt_sub_obj else None,
                 sector=alt_profile.sector,
                 fit_reason=alt_reason,
+                suggested_sustainability_enabled=alt_sust,
                 suggested_answers=alt_ans,
                 suggested_weights=alt_weights,
                 suggested_constraints=alt_constraints,
@@ -751,8 +875,8 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
     # Si solo hubo 1 candidato pero el perfil tiene otros subtipos, ofrecer el subtipo hermano más relevante o Modo libre
     if not alternatives and profile_id != "custom" and "custom" in registry.profiles:
         custom_prof = registry.profiles["custom"]
-        c_ans, c_weights, c_constraints, _, _ = _build_configuration_for_target(
-            "custom", None, affirmative_text, negated_text, registry
+        c_sust, c_ans, c_weights, c_constraints, _, _ = _build_configuration_for_target(
+            "custom", None, affirmative_text, negated_text, registry, full_norm=norm
         )
         alternatives.append(
             AlternativePreset(
@@ -761,7 +885,8 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
                 subtype_id=None,
                 subtype_name=None,
                 sector=custom_prof.sector,
-                fit_reason="Configuración abierta para personalizar libremente los 15 indicadores del catálogo.",
+                fit_reason="Configuración abierta para personalizar libremente los 17 indicadores del catálogo.",
+                suggested_sustainability_enabled=c_sust,
                 suggested_answers=c_ans,
                 suggested_weights=c_weights,
                 suggested_constraints=c_constraints,
@@ -774,7 +899,13 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
         f"Revisa la previsualización o alterna entre sugerencias antes de cargar en el configurador."
     )
 
-    resolved_base = resolve_profile(profile, registry.metrics, subtype_id=subtype_id, answers=answers)
+    resolved_base = resolve_profile(
+        profile,
+        registry.metrics,
+        subtype_id=subtype_id,
+        answers=answers,
+        sustainability_enabled=sustainability_enabled,
+    )
     warnings = list(dict.fromkeys(resolved_base.profile.warnings))
 
     return RequirementProposal(
@@ -786,6 +917,7 @@ def _deterministic_parse(description: str, registry: Registry) -> RequirementPro
         detected_sector=profile.sector,
         confidence=confidence,
         summary=summary,
+        suggested_sustainability_enabled=sustainability_enabled,
         detected_needs=needs,
         exclusions_applied=exclusions,
         unmeasurable_notices=unmeasurable_notices,
@@ -907,6 +1039,7 @@ def _try_gemini_parse(
         "Analiza la descripción en lenguaje natural del usuario y devuelve EXCLUSIVAMENTE un objeto JSON válido con las claves:\n"
         "- profile_id: string con el ID exacto de un perfil del catálogo ('data_center', 'factory', 'logistics_hub', 'rd_center', 'theme_park' o 'custom'). IMPORTANTE: elige 'custom' si el usuario exige ponderar indicadores que NO existen en criteria_metrics del perfil sectorial y están disponibles en Modo libre o si pide una combinación totalmente a medida.\n"
         "- subtype_id: string con el ID exacto de un subtipo válido de ese perfil, o null si profile_id == 'custom'. Nota: cada subtipo tiene su propia lista de criteria_metrics.\n"
+        "- sustainability_enabled: boolean (true por defecto, manteniendo la cuota transversal del 17,5 % de sostenibilidad y renovables; pon false SOLO si el usuario pide expresamente ignorar o desactivar la sostenibilidad, el medio ambiente o las energías renovables).\n"
         "- confidence: string exacto entre 'high', 'medium' o 'low'.\n"
         "- summary: string breve en español que justifique el perfil, subtipo y pesos.\n"
         "- answers: objeto {pregunta_id: valor} con respuestas válidas del cuestionario aplicable.\n"
@@ -966,11 +1099,19 @@ def _try_gemini_parse(
     affirmative_text = " . ".join(affirmative)
     negated_text = " . ".join(negated)
     negated_set = _excluded_metrics(negated_text)
+    if "agua" in negated_text:
+        negated_set.update({"domestic_water_use_per_capita", "annual_water_use_m3", "surface_water_distance_km"})
     raw_negated = parsed.get("negated_metrics")
     if isinstance(raw_negated, list):
         negated_set.update(metric for metric in raw_negated if isinstance(metric, str) and metric in registry.metrics)
     if negated_set & {"substation_distance_km", "nearby_grid_demand_capacity_mw"}:
         negated_set.update({"substation_distance_km", "nearby_grid_demand_capacity_mw"})
+
+    raw_sust = parsed.get("sustainability_enabled")
+    sustainability_enabled = (
+        (raw_sust if isinstance(raw_sust, bool) else True)
+        and fallback.suggested_sustainability_enabled
+    )
 
     focused = []
     if any(marker in affirmative_text for marker in _EXCLUSIVE_FOCUS_MARKERS):
@@ -1009,7 +1150,13 @@ def _try_gemini_parse(
                 clean_answers[q_id] = min(max_b, max(min_b, float(val)))
 
     try:
-        resolved = resolve_profile(profile, registry.metrics, subtype_id=rec_sid, answers=clean_answers)
+        resolved = resolve_profile(
+            profile,
+            registry.metrics,
+            subtype_id=rec_sid,
+            answers=clean_answers,
+            sustainability_enabled=sustainability_enabled,
+        )
     except ValueError:
         return None
 
@@ -1106,6 +1253,7 @@ def _try_gemini_parse(
                 subtype_name=fallback.recommended_subtype_name,
                 sector=fallback.detected_sector,
                 fit_reason="Alternativa detectada por análisis léxico directo.",
+                suggested_sustainability_enabled=fallback.suggested_sustainability_enabled,
                 suggested_answers=fallback.suggested_answers,
                 suggested_weights=fallback.suggested_weights,
                 suggested_constraints=fallback.suggested_constraints,
@@ -1121,6 +1269,7 @@ def _try_gemini_parse(
         detected_sector=profile.sector,
         confidence=confidence,
         summary=summary,
+        suggested_sustainability_enabled=sustainability_enabled,
         detected_needs=needs[:8],
         exclusions_applied=exclusions[:5],
         unmeasurable_notices=notices[:6],

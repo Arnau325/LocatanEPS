@@ -1,50 +1,87 @@
 id: theme_park
 sector: tourism
 name: Ocio y turismo de gran formato
-description: Evaluación regional para grandes equipamientos recreativos y vacacionales, diferenciando parques temáticos, parques acuáticos y resorts integrados de destino.
-version: 2.0.0
+description: Evaluación regional para grandes equipamientos recreativos, hoteles y resorts vacacionales, diferenciando parques temáticos, parques acuáticos y complejos hoteleros integrados con sostenibilidad turística.
+version: 2.1.0
 default_subtype_id: amusement_park
 business_objective: >-
-  Identificar regiones con combinación óptima entre mercado visitante (demanda familiar residente y/o flujo turístico
-  consolidado), accesibilidad terrestre y aérea de alta capacidad, condiciones climáticas e hídricas compatibles con el
-  formato de ocio, y disponibilidad de suelo apto fuera de áreas protegidas o inundables.
+  Identificar regiones con combinación óptima entre accesibilidad terrestre y aérea, tracción alojativa, topografía
+  apta y seguridad frente a inundaciones (82,5 % operativo), integrando de serie un 17,5 % de movilidad turística en
+  ferrocarril, no artificialización de entornos naturales vírgenes, gestión hídrica responsable y energías renovables.
 operational_needs:
-  - Masa crítica de visitantes potenciales sumando área de influencia residente (excursión de día) y turistas alojados en el destino.
-  - Accesibilidad fluida mediante autopistas/autovías (y transporte público/aeropuerto en destinos vacacionales) capaz de absorber picos horarios de miles de asistentes.
-  - Condiciones climáticas acordes a la operatividad al aire libre y disponibilidad hídrica garantizada en instalaciones acuáticas o ajardinadas.
-  - Grandes parcelas con topografía manejable, viabilidad urbanística recreativa/hotelera y seguridad frente a avenidas fluviales.
+  - Accesibilidad fluida mediante autopistas/autovías y aeropuertos comerciales capaz de absorber picos de miles de visitantes o huéspedes.
+  - Entorno con tracción turística demostrada y oferta complementaria de alojamiento y servicios receptivos.
+  - Grandes parcelas con topografía manejable, viabilidad urbanística recreativa/hotelera y seguridad frente a avenidas fluviales T100.
 essential_requirements:
-  - Superficie continua suficiente para atracciones/alojamiento, zonas de servicio, aparcamientos y futuras expansiones temáticas (ha, verificación local).
+  - Superficie continua suficiente para atracciones/alojamiento, zonas de servicio y aparcamientos (ha, verificación local).
   - Compatibilidad con figuras de protección ambiental y exclusión estricta de zonas inundables de riesgo para el público.
-  - Viabilidad de suministro de agua y saneamiento cuando el recinto incorpore grandes láminas de agua o plazas hoteleras.
+  - Viabilidad de suministro de agua y saneamiento cuando el complejo incorpore láminas de agua o plazas hoteleras.
 key_preferences:
-  - Elevado volumen anual de pernoctaciones turísticas y/o alta población joven y familiar en el entorno regional.
-  - Corta distancia a enlaces de vías rápidas y aeropuertos comerciales con tráfico internacional.
-  - Alta insolación estival y baja presión hídrica especialmente en parques acuáticos exteriores.
+  - Corta distancia a enlaces de vías rápidas, estaciones ferroviarias de viajeros y aeropuertos comerciales.
+  - Baja presión hídrica comarcal, regeneración de destinos maduros y potencial de autoconsumo renovable.
 criteria:
   - metric_id: road_access_distance_km
-    weight: 20
+    weight: 32.5
     tier: primary
-    rationale: El vehículo familiar y el autocar discrecional constituyen el modo mayoritario de llegada en ocio regional y nacional.
-    weight_justification: Hipótesis inicial alta (20 %) por la necesidad de enlaces directos de gran capacidad sin congestión secundaria.
-    is_hypothesis: true
-  - metric_id: airport_distance_km
-    weight: 10
-    tier: secondary
-    rationale: Amplía el radio de captación hacia visitantes nacionales e internacionales de estancia corta y paquetes vacacionales.
-    weight_justification: Peso moderado (10 %) en el perfil base, que se eleva al 25 % en resorts de destino internacional.
+    pillar: operational
+    rationale: El vehículo familiar, el transfer y el autocar discrecional constituyen el modo mayoritario de acceso en ocio y turismo regional.
+    weight_justification: Hipótesis operativa alta (32,5 %) por la necesidad de enlaces directos de gran capacidad sin congestión secundaria.
     is_hypothesis: true
   - metric_id: flat_land_share_pct
-    weight: 15
+    weight: 24.0
     tier: primary
-    rationale: Cimentaciones de grandes atracciones, accesibilidad peatonal universal (PMR) y extensos aparcamientos requieren terreno suave.
-    weight_justification: Peso significativo (15 %) por la gran huella superficial de recintos recreativos.
+    pillar: operational
+    rationale: Cimentaciones de instalaciones recreativas/hoteleras, accesibilidad peatonal universal (PMR) y aparcamientos requieren terreno suave.
+    weight_justification: Peso operativo significativo (24,0 %) por la gran huella superficial de estos complejos.
+    is_hypothesis: true
+  - metric_id: airport_distance_km
+    weight: 16.0
+    tier: secondary
+    pillar: operational
+    rationale: Amplía el radio de captación hacia visitantes nacionales e internacionales de estancia corta y paquetes vacacionales.
+    weight_justification: Peso operativo relevante (16,0 %) en el perfil base, máximo en resorts y hoteles de destino.
     is_hypothesis: true
   - metric_id: flood_exposure_pct
-    weight: 5
+    weight: 10.0
     tier: secondary
-    rationale: Penaliza territorios propensos a inundación en instalaciones con alta concentración simultánea de público.
-    weight_justification: Peso base contenido (5 %) porque el riesgo hidrológico se controla principalmente como restricción eliminatoria en parcela.
+    pillar: operational
+    rationale: Penaliza territorios propensos a inundación T100 en instalaciones con alta concentración simultánea de público y huéspedes.
+    weight_justification: Peso operativo preventivo (10,0 %; suma operativa = 82,5 %).
+    is_hypothesis: true
+  - metric_id: tourist_dwellings_typical_count
+    weight: 0.0
+    tier: secondary
+    pillar: operational
+    rationale: Aproxima la consolidación turística alojativa del entorno en las zonas con cobertura estadística detallada.
+    weight_justification: Peso inicial 0 % en el perfil base; activo en parques acuáticos y resorts vacacionales.
+    is_hypothesis: true
+  - metric_id: rail_line_distance_km
+    weight: 5.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Fomenta la llegada de visitantes y turistas mediante ferrocarril de cercanías, regional o alta velocidad reduciendo la huella del transporte.
+    weight_justification: Principal criterio sostenible en turismo y ocio (5,5 % de 17,5 %), donde el desplazamiento del cliente domina las emisiones.
+    is_hypothesis: true
+  - metric_id: built_up_land_share_pct
+    weight: 4.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Prioriza la regeneración de entornos turísticos o periurbanos ya antropizados frente a la urbanización de costa o suelo natural virgen.
+    weight_justification: Ponderación de protección territorial y paisajística (4,5 %).
+    is_hypothesis: true
+  - metric_id: domestic_water_use_per_capita
+    weight: 4.0
+    tier: secondary
+    pillar: sustainability
+    rationale: Favorece destinos con menor presión hídrica per cápita para evitar tensiones ambientales por piscinas, riego y consumo hotelero.
+    weight_justification: Ponderación de sostenibilidad hídrica (4,0 %).
+    is_hypothesis: true
+  - metric_id: wind_capacity_factor_pct
+    weight: 3.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Aproxima el potencial de suministro eléctrico renovable regional para climatización hotelera, bombeo y atracciones cero emisiones.
+    weight_justification: Ponderación energética renovable (3,5 %; suma sostenible = 17,5 %).
     is_hypothesis: true
 allowed_constraints:
   - metric_id: airport_distance_km
@@ -63,45 +100,89 @@ allowed_constraints:
     operators: [gte]
     scope: region
     verification: regional_indicator
-    rationale: Descarta comarcas abruptas donde resulte inviable explanar decenas de hectáreas continuas.
+    rationale: Descarta comarcas abruptas donde resulte inviable explanar hectáreas continuas.
     recommended_threshold: 20
   - metric_id: flood_exposure_pct
     operators: [lte]
     scope: region
     verification: regional_indicator
-    rationale: Protección de recintos de pública concurrencia masiva frente a avenidas.
+    rationale: Protección de recintos de pública concurrencia masiva frente a avenidas T100.
     recommended_threshold: 10
 subtypes:
   - id: amusement_park
     name: Parque temático y de atracciones
-    description: Grandes parques secos o mixtos de operación anual o temporada amplia (8–12 meses), sustentados conjuntamente por mercado familiar metropolitano, visitas escolares y turismo receptor.
-    business_objective: Maximizar el potencial combinado de visitantes residentes de día y turistas alojados con excelente acceso por autopista y grandes explanadas para expansión de áreas temáticas.
+    description: Grandes parques secos o mixtos de operación anual o temporada amplia (8–12 meses), sustentados por excelente acceso viario/ferroviario, grandes explanadas y energía limpia.
+    business_objective: Maximizar accesibilidad por autopista y aeropuerto junto con grandes plataformas llanas y seguras (82,5 %), potenciando llegada en tren, suelo antropizado, renovables y resiliencia T500 (17,5 %).
     operational_needs:
-      - Área de captación demográfica potente a menos de 60–90 minutos por carretera para sostener desestacionalización (Halloween, Navidad, campañas escolares).
-      - Planta hotelera regional o turística complementaria para visitantes de fin de semana.
-      - Parcelas extensas (30–100+ ha) y llanas, alejadas de suelos protegidos y con acometida eléctrica robusta para grandes atracciones mecánicas.
+      - Conectividad viaria de alta capacidad capaz de absorber y evacuar miles de vehículos en puntas horarias.
+      - Parcelas extensas (30–100+ ha) y llanas con acometida eléctrica robusta para grandes atracciones mecánicas.
     essential_requirements:
-      - Gran superficie continua urbanizable y conexión viaria de alta capacidad capaz de evacuar miles de vehículos en cierre nocturno.
+      - Gran superficie continua urbanizable y conexión viaria de alta capacidad fuera de zonas inundables.
     key_preferences:
-      - Alta población joven/familiar (0–19 años), cercanía a ciudades principales y volumen consolidado de pernoctaciones.
+      - Enlace inmediato a autovías, apoyo aeroportuario y acceso ferroviario directo para público joven y familiar.
     criteria:
       - metric_id: road_access_distance_km
-        weight: 20
+        weight: 35.0
         tier: primary
-        rationale: Más del 70–80 % del público regional acude en automóvil o autocar; requiere enlace inmediato a autovía/autopista.
-        weight_justification: Peso muy alto (20 %) crítico para el área de influencia real en minutos de conducción.
+        pillar: operational
+        rationale: La mayoría del público regional acude en automóvil o autocar; requiere enlace inmediato a autovía/autopista.
+        weight_justification: Peso operativo principal (35,0 %) crítico para el área de influencia real en minutos de conducción.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 15
+        weight: 25.5
         tier: primary
-        rationale: Estructuras de montañas rusas, viales peatonales sin barreras y grandes playas de parking exigen suelo llano.
-        weight_justification: Peso significativo (15 %) por la elevada ocupación superficial del formato.
+        pillar: operational
+        rationale: Estructuras de montañas rusas, viales peatonales sin barreras y áreas temáticas exigen suelo llano.
+        weight_justification: Peso operativo muy alto (25,5 %) por la elevada ocupación superficial del formato.
         is_hypothesis: true
       - metric_id: airport_distance_km
-        weight: 10
+        weight: 12.0
         tier: secondary
+        pillar: operational
         rationale: Impulsa la conversión del parque en destino de escapada corta nacional e internacional.
-        weight_justification: Peso secundario (10 %).
+        weight_justification: Peso operativo secundario (12,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 10.0
+        tier: secondary
+        pillar: operational
+        rationale: Salvaguarda la seguridad de decenas de miles de visitantes diarios frente a eventos de inundación T100.
+        weight_justification: Peso operativo preventivo (10,0 %; suma operativa = 82,5 %).
+        is_hypothesis: true
+      - metric_id: domestic_water_use_per_capita
+        weight: 0.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Se activa cuando el parque incorpora zonas acuáticas complementarias o extensas láminas ornamentales.
+        weight_justification: Peso inicial 0 % en parque seco; activable mediante el cuestionario hídrico.
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 6.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Una estación ferroviaria próxima descongestiona autovías y reduce drásticamente la huella de carbono por visitante.
+        weight_justification: Criterio líder de sostenibilidad en parques temáticos (6,0 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 5.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Favorece implantaciones en coronas periurbanas ya transformadas evitando fragmentar hábitats naturales.
+        weight_justification: Ponderación de responsabilidad territorial (5,0 %).
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 4.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Respalda contratos de energía renovable para alimentar atracciones mecánicas, iluminación espectacular y restauración.
+        weight_justification: Ponderación de energía renovable (4,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_500y_pct
+        weight: 2.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Evalúa la resiliencia climática a largo plazo (T500) en recintos exteriores masivos.
+        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
@@ -126,40 +207,83 @@ subtypes:
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Seguridad pública frente a riesgo de inundación.
+        rationale: Seguridad pública frente a riesgo de inundación T100.
         recommended_threshold: 10
   - id: water_park
     name: Parque acuático
-    description: Instalaciones recreativas acuáticas al aire libre o mixtas fuertemente condicionadas por la duración de la temporada cálida y soleada, el turismo estival y la disponibilidad regulatoria de agua.
-    business_objective: Localizar destinos con alta tracción turística vacacional y excelente insolación estival que a la vez cuenten con seguridad hídrica suficiente para operar piscinas y atracciones hidráulicas sin cierres por sequía.
+    description: Instalaciones recreativas acuáticas al aire libre o mixtas fuertemente condicionadas por la tracción turística vacacional, la accesibilidad viaria y la gestión ejemplar del ciclo del agua.
+    business_objective: Localizar destinos con accesibilidad viaria, topografía apta y tracción turística (82,5 %) que cuenten con menor tensión hídrica comarcal, suelo antropizado, energía renovable y seguridad climática T500 (17,5 %).
     operational_needs:
-      - Clima cálido y alta insolación para extender el calendario operativo rentable (mayo–septiembre/octubre en recintos exteriores).
-      - Elevada concentración de turistas veraniegos y población joven cercana.
-      - Garantía de suministro hídrico y sistemas avanzados de filtración/recirculación para compensar pérdidas por evaporación y salpicadura.
-      - Accesibilidad viaria directa desde zonas costeras/turísticas y áreas urbanas.
+      - Concentración de visitantes vacacionales y residentes a menos de 30–60 minutos por carretera.
+      - Sistemas avanzados de filtración y recirculación cerrada para compensar pérdidas por evaporación.
     essential_requirements:
       - Viabilidad legal y técnica de llenado y reposición hídrica (agua de red, desalada o regenerada autorizada según uso).
-      - Ausencia de riesgo de inundación y parcela apta para vasos de piscinas y circuitos de bombeo.
+      - Ausencia estricta de riesgo de inundación en cauces o ramblas.
     key_preferences:
-      - Alto volumen de pernoctaciones turísticas, elevada irradiación solar y bajo índice de estrés hídrico regional.
+      - Buena accesibilidad desde corredores turísticos, terreno suave y baja presión hídrica comarcal.
     criteria:
       - metric_id: road_access_distance_km
-        weight: 15
+        weight: 36.5
         tier: primary
-        rationale: Permite captar excursiones diarias desde núcleos turísticos cercanos y áreas urbanas en un radio de 30–60 minutos.
-        weight_justification: Peso relevante (15 %).
+        pillar: operational
+        rationale: Permite captar excursiones diarias desde núcleos turísticos cercanos y áreas urbanas.
+        weight_justification: Peso operativo principal (36,5 %).
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 10
+        weight: 24.0
         tier: secondary
-        rationale: Playas de piscina de olas, ríos lentos y zonas de hamacas requieren plataforma llana, aunque los toboganes admiten cierta pendiente natural.
-        weight_justification: Peso moderado (10 %) al requerir menor extensión total (6–15 ha) que un parque temático.
+        pillar: operational
+        rationale: Playas de piscina de olas, ríos lentos y zonas de estancia requieren plataforma horizontal cómoda.
+        weight_justification: Peso operativo significativo (24,0 %).
+        is_hypothesis: true
+      - metric_id: tourist_dwellings_typical_count
+        weight: 12.0
+        tier: secondary
+        pillar: operational
+        rationale: Refleja la densidad de oferta alojativa vacacional próxima que alimenta la asistencia estival diaria.
+        weight_justification: Peso operativo turístico (12,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 10.0
+        tier: primary
+        pillar: operational
+        rationale: Evita ubicar vasos hidráulicos y público en llanuras de inundación o ramblas activas (T100).
+        weight_justification: Peso operativo preventivo (10,0 %; suma operativa = 82,5 %).
         is_hypothesis: true
       - metric_id: airport_distance_km
-        weight: 0
+        weight: 0.0
         tier: secondary
-        rationale: El visitante acuático no vuela expresamente por el parque salvo cuando está integrado en un destino turístico aéreo.
+        pillar: operational
+        rationale: El visitante acuático no vuela expresamente por el parque salvo cuando está integrado en un destino aéreo.
         weight_justification: Peso inicial 0 %, activable en el cuestionario si se orienta a destino internacional aéreo.
+        is_hypothesis: true
+      - metric_id: domestic_water_use_per_capita
+        weight: 6.5
+        tier: secondary
+        pillar: sustainability
+        rationale: En ocio acuático es prioritario evitar comarcas con alta tensión de consumo hídrico para prevenir cierres regulatorios en sequía.
+        weight_justification: Criterio sostenible prioritario del subtipo acuático (6,5 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Prioriza suelos turísticos ya urbanizados evitando degradar dunas, humedales o litoral natural.
+        weight_justification: Ponderación de protección de suelo litoral/natural (4,5 %).
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 3.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Contribuye a alimentar con electricidad renovable los equipos continuos de bombeo, impulsión y depuración.
+        weight_justification: Ponderación energética renovable (3,5 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_500y_pct
+        weight: 3.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Refuerza la resiliencia frente a episodios torrenciales extremos (DANA / T500).
+        weight_justification: Ponderación de adaptación climática (3,0 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
@@ -174,39 +298,96 @@ subtypes:
         verification: regional_indicator
         rationale: Accesibilidad viaria desde corredores costeros o metropolitanos.
         recommended_threshold: 20
+      - metric_id: flat_land_share_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Proporción mínima regional de suelo llano.
+        recommended_threshold: 20
       - metric_id: flood_exposure_pct
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Exclusión de cauces y ramblas inundables.
+        rationale: Exclusión de cauces y ramblas inundables T100.
         recommended_threshold: 10
     warnings:
       - En regiones cálidas mediterráneas es imprescindible verificar ordenanzas autonómicas de sequía y viabilidad de circuitos cerrados de regeneración o aporte de agua desalada.
   - id: destination_resort
-    name: Resort vacacional integrado
-    description: Complejos hoteleros vacacionales, eco-resorts o destinos integrados de ocio y alojamiento orientados a estancias de varios días y clientela nacional e internacional.
-    business_objective: Priorizar destinos con demanda turística demostrada, conectividad aeroportuaria directa, calidad ambiental y seguridad de suministros hídricos y digitales.
+    name: Hotel / Resort vacacional integrado
+    description: Complejos hoteleros vacacionales, eco-resorts o destinos integrados de alojamiento y ocio orientados a estancias de varios días con estándares ESG de hospitalidad sostenible.
+    business_objective: Priorizar destinos con excelente conectividad aeroportuaria, acceso viario, tracción turística y seguridad hidrológica (82,5 %), integrando eficiencia hídrica, llegada ferroviaria, regeneración de suelo y renovables (17,5 %).
     operational_needs:
       - Conexión ágil con aeropuertos comerciales con rutas internacionales regulares y vías principales de acceso.
       - Entorno con fuerte atractivo turístico consolidado y servicios receptivos.
-      - Abastecimiento fiable de agua potable, saneamiento y banda ancha de alta capacidad para huéspedes y eventos corporativos (MICE).
+      - Abastecimiento fiable de agua potable, saneamiento y energía para habitaciones, restauración, spa y eventos (MICE).
     essential_requirements:
-      - Suelo urbanizable de uso turístico/hotelero fuera de dominio público protegido y sin riesgo de inundación.
+      - Suelo urbanizable de uso hotelero/turístico fuera de dominio público protegido y sin riesgo de inundación.
       - Conectividad aérea razonable y garantía hídrica local.
     key_preferences:
-      - Elevadas pernoctaciones regionales y corta distancia a aeropuertos.
+      - Corta distancia a aeropuertos, consolidación turística y desempeño ambiental destacable para certificaciones hoteleras verdes.
     criteria:
       - metric_id: airport_distance_km
-        weight: 25
+        weight: 36.5
         tier: primary
-        rationale: El turista vacacional de poder adquisitivo medio-alto penaliza traslados terrestres largos desde el aeropuerto de llegada.
-        weight_justification: Peso muy alto (25 %) frente al 10 % de un parque de día.
+        pillar: operational
+        rationale: El huésped vacacional e internacional de estancia media penaliza traslados terrestres largos desde el aeropuerto.
+        weight_justification: Peso operativo máximo (36,5 %) diferencial en complejos hoteleros y resorts de destino.
         is_hypothesis: true
       - metric_id: road_access_distance_km
-        weight: 15
+        weight: 22.0
         tier: primary
-        rationale: Garantiza accesos cómodos para transfers, coches de alquiler y logística diaria de alimentación y lavandería.
-        weight_justification: Peso relevante (15 %).
+        pillar: operational
+        rationale: Garantiza accesos cómodos para transfers, turismo de proximidad y logística diaria de suministros hoteleros.
+        weight_justification: Peso operativo relevante (22,0 %).
+        is_hypothesis: true
+      - metric_id: tourist_dwellings_typical_count
+        weight: 14.0
+        tier: secondary
+        pillar: operational
+        rationale: Indica presencia de ecosistema turístico receptor consolidado en los ámbitos cubiertos.
+        weight_justification: Peso operativo de tracción turística (14,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_pct
+        weight: 10.0
+        tier: secondary
+        pillar: operational
+        rationale: Garantiza seguridad física de huéspedes e instalaciones hoteleras en planta baja frente a avenidas T100.
+        weight_justification: Peso operativo preventivo (10,0 %; suma operativa = 82,5 %).
+        is_hypothesis: true
+      - metric_id: flat_land_share_pct
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: La arquitectura hotelera y de resort se adapta bien a topografías suaves o escalonadas con vistas.
+        weight_justification: Peso inicial 0 %, activable si incluye grandes equipamientos deportivos horizontales.
+        is_hypothesis: true
+      - metric_id: domestic_water_use_per_capita
+        weight: 5.0
+        tier: secondary
+        pillar: sustainability
+        rationale: El consumo por plaza hotelera exige ubicar el resort en territorios con gestión hídrica equilibrada y baja presión per cápita.
+        weight_justification: Principal criterio sostenible hotelero (5,0 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Permite captar turismo internacional y MICE en tren de alta velocidad reduciendo la huella de carbono del huésped.
+        weight_justification: Ponderación de movilidad turística limpia (4,5 %).
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Impulsa la reconversión y recualificación de zonas turísticas maduras en lugar de consumir paisaje natural virgen.
+        weight_justification: Ponderación de regeneración territorial (4,5 %).
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 3.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Facilita cubrir la demanda de climatización, lavandería y ACS mediante aerotermia alimentada con electricidad renovable regional.
+        weight_justification: Ponderación de transición energética hotelera (3,5 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
@@ -225,31 +406,40 @@ subtypes:
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Exclusión de zonas con riesgo de inundación para seguridad de huéspedes.
+        rationale: Exclusión de zonas con riesgo de inundación T100 para seguridad de huéspedes.
         recommended_threshold: 10
+      - metric_id: flat_land_share_pct
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Disponibilidad mínima de terreno suave si el resort incluye campos deportivos o lagunas.
+        recommended_threshold: 15
 questionnaire:
   - id: visitor_origin_focus
     prompt: ¿Cuál es el público objetivo principal que sustentará la cuenta de resultados?
-    impact_explanation: Ajusta el peso o los umbrales de los indicadores disponibles para este perfil.
+    impact_explanation: Ajusta el peso de accesos viarios o aeroportuarios e impone tope de transfer si depende de llegada aérea.
     question_type: select
     default_option_id: balanced_mix
     options:
-    - id: balanced_mix
-      label: Mix equilibrado según el subtipo seleccionado
-      description: Conserva los pesos iniciales del subtipo.
-    - id: resident_day_trip
-      label: Visitante regional de día, familias residentes y pases anuales
-      weight_deltas:
-        road_access_distance_km: 5
-    - id: international_fly_in
-      label: Destino vacacional nacional/internacional con llegada aérea
-      weight_deltas:
-        airport_distance_km: 15
-      constraints:
-      - metric_id: airport_distance_km
-        operator: lte
-        value: 60
-        unit: km
+      - id: balanced_mix
+        label: Mix equilibrado según el subtipo seleccionado
+        description: Conserva los pesos iniciales del subtipo.
+      - id: resident_day_trip
+        label: Visitante regional de día, familias residentes y escapadas terrestres
+        description: Incrementa la prioridad de cercanía a autovías (+6 pt) y ferrocarril (+3 pt).
+        weight_deltas:
+          road_access_distance_km: 6
+          rail_line_distance_km: 3
+      - id: international_fly_in
+        label: Destino vacacional nacional/internacional con llegada aérea
+        description: Eleva el peso aeroportuario (+13 pt) y fija un máximo regional de 60 km al aeropuerto.
+        weight_deltas:
+          airport_distance_km: 13
+        constraints:
+          - metric_id: airport_distance_km
+            operator: lte
+            value: 60
+            unit: km
   - id: max_airport_transfer
     prompt: ¿Deseas fijar una distancia máxima estricta a aeropuertos comerciales?
     help_text: Filtra regiones cuya mediana territorial al aeropuerto supere el umbral indicado.
@@ -259,7 +449,7 @@ questionnaire:
     options:
       - id: no_strict_limit
         label: Sin umbral eliminatorio (evaluar solo mediante puntuación)
-        description: No excluye regiones interiores con buena masa demográfica por lejanía al aeropuerto.
+        description: No excluye regiones interiores bien conectadas por tren o autovía.
       - id: under_60_km
         label: Máximo 60 km de mediana regional a aeropuerto comercial
         description: Enfoque exigente para traslados inferiores a ~45–60 minutos.
@@ -276,8 +466,37 @@ questionnaire:
             operator: lte
             value: 100
             unit: km
+  - id: water_and_landscape_footprint
+    prompt: ¿Incluye el proyecto grandes láminas de agua, spa extensivo o paisajismo regado?
+    impact_explanation: Incrementa la sensibilidad hacia comarcas con menor presión hídrica doméstica (+5 pt).
+    question_type: select
+    default_option_id: moderate_water
+    options:
+      - id: moderate_water
+        label: Consumo hídrico contenido / xerojardinería autóctona
+        description: Mantiene la ponderación hídrica base del subtipo.
+      - id: high_water_amenity
+        label: Sí, grandes piscinas/lagunas o alta dotación acuática
+        description: Sube la exigencia sobre presión hídrica comarcal y añade aviso de reutilización de aguas grises/regeneradas.
+        weight_deltas:
+          domestic_water_use_per_capita: 5
+        warnings:
+          - Proyectar sistema de reutilización de aguas grises, recogida pluvial y/o suministro de agua regenerada certificada.
+unmeasurable_indicators:
+  - name: Área de captación por isócronas reales de conducción (30/60/90 min) y competencia directa
+    why_relevant: Determina la demanda potencial efectiva de visitantes de día y la tasa de ocupación hotelera previsible.
+    why_unmeasurable: La distancia regional en línea recta a carreteras no sustituye el cálculo de población dentro de tiempos reales de viaje ni el análisis de recintos competidores.
+    recommended_verification: Elaborar estudio específico de mercado e isócronas viarias/ferroviarias sobre la parcela candidata.
+  - name: Deslindes de Costas, Red Natura 2000 y planeamiento urbanístico turístico/hotelero
+    why_relevant: Condiciona radicalmente la edificabilidad permitida, alturas máximas y viabilidad legal de implantación.
+    why_unmeasurable: Las figuras de protección ambiental y servidumbres litorales requieren intersección cartográfica exacta a escala parcelaria (1:1.000).
+    recommended_verification: Solicitar cédula urbanística municipal y cruzar el polígono de la parcela con cartografía oficial de espacios naturales protegidos y dominio público marítimo-terrestre.
+  - name: Insolación estival local, confort térmico y certificaciones de turismo sostenible (Biosphere / Green Key)
+    why_relevant: Condiciona la duración en meses de la temporada exterior y el posicionamiento ante turoperadores europeos con criterios ESG.
+    why_unmeasurable: Las series microclimáticas mensuales de confort turístico y el potencial solar fotovoltaico de cubierta requieren datos locales del emplazamiento.
+    recommended_verification: Analizar series meteorológicas horarias de la estación más cercana y dimensionar autoconsumo solar térmico/fotovoltaico en proyecto.
 methodological_limitations:
-  - Se utiliza población de 0 a 19 años (y no población total simultáneamente) para evitar doble penalización/premio demográfico, asumiendo su correlación con hogares familiares.
-  - En parques acuáticos se emplea el potencial solar anual como proxy disponible de insolación; una futura fase debería incorporar temperaturas medias de mayo a septiembre.
+  - Los indicadores turísticos locales tienen mayor profundidad estadística en ámbitos urbanos/catalanes; en el resto de Europa el motor evalúa con los indicadores de accesibilidad, relieve y sostenibilidad disponibles.
+  - El 17,5 % sostenible favorece destinos conectados por tren y con menor huella hídrica y de suelo sin penalizar destinos turísticos consolidados de primer nivel.
 warnings:
-  - La demanda de visitantes (estudio de isócronas y competencia), la disponibilidad de agua y el planeamiento urbanístico requieren verificación específica en el emplazamiento.
+  - La demanda de visitantes (estudio de isócronas y competencia), los derechos de agua, la afección a espacios protegidos y el planeamiento urbanístico requieren verificación específica en el emplazamiento.

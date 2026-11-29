@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Layers, RotateCcw, ShieldBan, SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Layers, Leaf, RotateCcw, ShieldBan, SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react';
 import { api, type AlternativePreset, type ConstraintDef, type Coverage, type NutsLevel, type Profile, type ProfileQuestion, type RequirementProposal, type Territory } from '../lib/api/client';
 import type { AnswerDraft, ConstraintDraft, EffectiveConfiguration } from '../lib/presets';
-import { percent } from '../lib/results';
+import { format, percent } from '../lib/results';
 
 const operatorLabel = { gte: 'mín. ≥', lte: 'máx. ≤' };
 const directionLabel = { maximize: '↑ Más es mejor', minimize: '↓ Menos es mejor' };
@@ -19,12 +19,12 @@ const confidenceLabels: Record<RequirementProposal['confidence'], string> = {
 };
 
 const advisorExamples = [
-  'Planta alimentaria láctea con 1500 m3/día de agua, cadena de frío y salida directa a autovía',
-  'Centro de datos hyperscale de 0.08 GW en 15 ha sin consumo de agua ni aeropuerto cercano, a menos de 20 minutos de autovía',
-  'Hub logístico de última milla urbana con reparto capilar en furgonetas eléctricas y cubierta solar',
-  'Centro de I+D biotecnológico con laboratorio experimental, agua ultrapura y aeropuerto a menos de 60 km',
-  'Parque acuático familiar con piscinas de olas en destino turístico soleado',
-  'Nave de manufactura avanzada de baterías de 40 MW con acceso ferroviario y suelo barato',
+  'Planta alimentaria láctea con cadena de frío, energía renovable y salida directa a autovía',
+  'Centro de datos hyperscale de 0.08 GW sin consumo de agua ni aeropuerto cercano, a menos de 20 minutos de autovía',
+  'Hotel y resort vacacional sostenible con acceso en tren y aeropuerto a menos de 60 km',
+  'Hub logístico de distribución con corredor ferroviario intermodal y 10 MW para camiones eléctricos',
+  'Centro de I+D biotecnológico con laboratorio experimental y aeropuerto cercano',
+  'Fábrica de envases junto a autopista, ignora la sostenibilidad y las energías renovables',
 ];
 
 function QuestionField({ question, value, onChange }: {
@@ -121,6 +121,7 @@ function ConstraintField({ item, value, isManual, isFromQuestionnaire, change, r
 export type ProposalSelection = {
   profileId: string;
   subtypeId: string | null;
+  sustainabilityEnabled: boolean;
   answers: Record<string, string | number>;
   weights: Record<string, number>;
   constraints: RequirementProposal['suggested_constraints'];
@@ -130,6 +131,7 @@ type Props = {
   profiles: Profile[];
   profile: Profile;
   subtypeId: string | null;
+  sustainabilityEnabled: boolean;
   answers: AnswerDraft;
   manualWeights: Record<string, number>;
   manualConstraints: ConstraintDraft;
@@ -145,6 +147,7 @@ type Props = {
   hasAnalysis: boolean;
   pickProfile: (profile: Profile) => void;
   pickSubtype: (subtypeId: string | null) => void;
+  toggleSustainability: (enabled: boolean) => void;
   pickTerritory: (id: string) => void;
   pickLevel: (level: NutsLevel) => void;
   updateAnswer: (questionId: string, value: string) => void;
@@ -159,9 +162,9 @@ type Props = {
 };
 
 export function Configurator({
-  profiles, profile, subtypeId, answers, manualWeights, manualConstraints, effective,
+  profiles, profile, subtypeId, sustainabilityEnabled, answers, manualWeights, manualConstraints, effective,
   territory, territories, level, coverage, coverageLoading, canAnalyze, live, busy, hasAnalysis,
-  pickProfile, pickSubtype, pickTerritory, pickLevel, updateAnswer, resetAnswers,
+  pickProfile, pickSubtype, toggleSustainability, pickTerritory, pickLevel, updateAnswer, resetAnswers,
   setManualWeight, clearManualWeight, setManualConstraint, clearManualConstraint,
   resetAllManualOverrides, applyProposal, run,
 }: Props) {
@@ -216,6 +219,9 @@ export function Configurator({
   const previewSubtypeId = activeAlternative ? (activeAlternative.subtype_id ?? null) : (proposal?.recommended_subtype_id ?? null);
   const previewSubtypeName = activeAlternative ? (activeAlternative.subtype_name ?? null) : (proposal?.recommended_subtype_name ?? null);
   const previewSector = activeAlternative ? activeAlternative.sector : proposal?.detected_sector ?? '';
+  const previewSustainabilityEnabled = activeAlternative
+    ? (activeAlternative.suggested_sustainability_enabled ?? true)
+    : (proposal?.suggested_sustainability_enabled ?? true);
   const previewWeights = activeAlternative ? (activeAlternative.suggested_weights ?? {}) : (proposal?.suggested_weights ?? {});
   const previewConstraints = activeAlternative ? (activeAlternative.suggested_constraints ?? []) : (proposal?.suggested_constraints ?? []);
   const previewAnswers = activeAlternative ? (activeAlternative.suggested_answers ?? {}) : (proposal?.suggested_answers ?? {});
@@ -285,6 +291,9 @@ export function Configurator({
 
               <div className="proposal-header">
                 <span className="proposal-badge">{sectorNames[previewSector] ?? previewSector}</span>
+                <span className={`proposal-sust-badge ${previewSustainabilityEnabled ? 'on' : 'off'}`}>
+                  <Leaf size={11} /> {previewSustainabilityEnabled ? 'Sostenibilidad activa' : 'Sostenibilidad OFF'}
+                </span>
                 <strong>
                   {previewProfileName}
                   {previewSubtypeName ? ` · ${previewSubtypeName}` : ''}
@@ -390,6 +399,7 @@ export function Configurator({
                   applyProposal({
                     profileId: previewProfileId,
                     subtypeId: previewSubtypeId,
+                    sustainabilityEnabled: previewSustainabilityEnabled,
                     answers: previewAnswers,
                     weights: previewWeights,
                     constraints: previewConstraints,
@@ -454,6 +464,39 @@ export function Configurator({
             {coverage?.warnings.length ? <ul className="muted inline-warnings">{coverage.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
           </div>
 
+          <div className={`sustainability-card ${sustainabilityEnabled ? 'enabled' : 'disabled'}`}>
+            <div className="sustainability-head">
+              <div className="sustainability-title">
+                <Leaf size={15} />
+                <strong>Sostenibilidad y renovables</strong>
+                <span className={`sust-status-pill ${effective.sustainabilitySharePct > 0 ? 'on' : 'off'}`}>
+                  {effective.sustainabilitySharePct > 0
+                    ? `${format(effective.sustainabilitySharePct, 1)} % del peso`
+                    : '0 % · OFF'}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={sustainabilityEnabled}
+                aria-label="Incluir criterios de sostenibilidad y energías renovables"
+                className={`sust-switch ${sustainabilityEnabled ? 'on' : 'off'}`}
+                onClick={() => toggleSustainability(!sustainabilityEnabled)}
+              >
+                <span className="sust-switch-knob" />
+              </button>
+            </div>
+            <div className="sust-balance-bar" aria-hidden="true">
+              <span className="sust-bar-op" style={{ width: `${Math.max(0, Math.min(100, effective.operationalSharePct))}%` }} />
+              <span className="sust-bar-green" style={{ width: `${Math.max(0, Math.min(100, effective.sustainabilitySharePct))}%` }} />
+            </div>
+            <small className="sustainability-hint">
+              {sustainabilityEnabled
+                ? `Equilibrio ${format(effective.operationalSharePct, 1)} % operativa / ${format(effective.sustainabilitySharePct, 1)} % sostenibilidad (eólica, suelo responsable, intermodalidad y clima) sin opacar ubicaciones top.`
+                : 'Desactivado: el 100 % de la puntuación evalúa exclusivamente factores operativos y de negocio.'}
+            </small>
+          </div>
+
           {applicableQuestions.length > 0 && (
             <section className="config-section guided-section" aria-label="Cuestionario sectorial">
               <div className="section-head">
@@ -513,6 +556,9 @@ export function Configurator({
                       <div className="rationale-head">
                         <strong>{item.label}</strong>
                         <span className="rationale-tags">
+                          {item.pillar === 'sustainability' && (
+                            <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>
+                          )}
                           <span className={`tier-badge ${item.tier ?? 'primary'}`}>
                             {item.tier === 'secondary' ? 'Secundario' : 'Relevante'}
                           </span>
@@ -612,7 +658,7 @@ export function Configurator({
                     </button>
                   )}
                 </div>
-                {model.criteria.map(({ metric_id, label, description, rationale, direction, weight }) => {
+                {model.criteria.map(({ metric_id, label, description, rationale, direction, weight, pillar }) => {
                   const currentWeight = effective.weights[metric_id] ?? 0;
                   const isManual = Object.prototype.hasOwnProperty.call(manualWeights, metric_id);
                   const maxSlider = Math.max(100, weight, currentWeight);
@@ -620,6 +666,9 @@ export function Configurator({
                     <label className="slider" key={metric_id} title={description}>
                       <span className="field-title">
                         {label}
+                        {pillar === 'sustainability' && (
+                          <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>
+                        )}
                         {isManual && (
                           <span className="origin-badge manual">
                             Ajustado manualmente

@@ -42,6 +42,7 @@ class Registry:
 class ResolvedProfileConfig:
     profile: Profile
     subtype_id: str | None
+    sustainability_enabled: bool
     weights: dict[str, float]
     derived_constraints: list[ConstraintInput]
     extra_warnings: list[str]
@@ -57,6 +58,8 @@ def _validate_criteria_and_constraints(
         metric = metrics.get(criterion.metric_id)
         if metric is None or metric.scope == "site":
             raise ValueError(f"Criterio regional inválido en {owner_label}: {criterion.metric_id}")
+    if not any(c.weight > 0 and c.pillar == "operational" for c in criteria):
+        raise ValueError(f"{owner_label} debe tener al menos un criterio operativo con peso positivo.")
     for constraint in allowed_constraints:
         metric = metrics.get(constraint.metric_id)
         if metric is None or (metric.scope == "site" and constraint.scope != "site"):
@@ -148,6 +151,7 @@ def resolve_profile(
     *,
     subtype_id: str | None = None,
     answers: Mapping[str, AnswerValue] | None = None,
+    sustainability_enabled: bool = True,
 ) -> ResolvedProfileConfig:
     """Materializa determinísticamente subtipo y respuestas en un Profile estándar para scoring."""
     active_criteria = list(profile.criteria)
@@ -226,6 +230,11 @@ def resolve_profile(
                                 weights[m_id] = max(0.0, weights[m_id] + float(delta))
                         extra_warnings.extend(rule.warnings)
 
+    if not sustainability_enabled:
+        for criterion in active_criteria:
+            if criterion.pillar == "sustainability":
+                weights[criterion.metric_id] = 0.0
+
     if not any(value > 0 for value in weights.values()):
         raise ValueError("La configuración resultante debe conservar al menos un criterio con peso positivo.")
 
@@ -243,6 +252,7 @@ def resolve_profile(
     return ResolvedProfileConfig(
         profile=effective_profile,
         subtype_id=subtype_id,
+        sustainability_enabled=sustainability_enabled,
         weights=weights,
         derived_constraints=list(derived_by_key.values()),
         extra_warnings=list(dict.fromkeys(extra_warnings)),
@@ -258,6 +268,7 @@ def _criterion_views(criteria: Sequence[Criterion], metrics: Mapping[str, Metric
                 metric_id=metric.id,
                 weight=criterion.weight,
                 tier=criterion.tier,
+                pillar=criterion.pillar,
                 rationale=criterion.rationale,
                 weight_justification=criterion.weight_justification,
                 is_hypothesis=criterion.is_hypothesis,

@@ -1,56 +1,95 @@
 id: factory
 sector: industrial
 name: Planta industrial
-description: Evaluación regional especializada para instalaciones manufactureras y de proceso, diferenciando agroalimentación, química, manufactura avanzada y ensamblaje ligero.
-version: 2.0.0
+description: Evaluación regional especializada para instalaciones manufactureras y de proceso (agroalimentaria, química, manufactura avanzada y ensamblaje ligero) con criterios integrados de transición energética y ambiental.
+version: 2.1.0
 default_subtype_id: advanced_manufacturing
 business_objective: >-
-  Preseleccionar regiones europeas cuya dotación de transporte de mercancías, recursos hídricos y energéticos,
-  mercado laboral cualificado u operativo, topografía industrial y seguridad frente a riesgos naturales se ajuste
-  al proceso productivo específico de la planta.
+  Preseleccionar regiones europeas cuya dotación logística, energética, laboral, topográfica y de seguridad hidrológica
+  se ajuste al proceso productivo (82,5 % operativo), incorporando de serie un 17,5 % de criterios de energía renovable,
+  transporte intermodal bajo en carbono, reutilización de suelo industrial (brownfield) y resiliencia hídrica/climática.
 operational_needs:
   - Conexión eficiente a corredores viarios de alta capacidad para abastecimiento de insumos y expedición de producto terminado.
   - Disponibilidad de mano de obra acorde a la complejidad tecnológica del proceso (operarios de planta, mantenimiento y/o ingeniería).
-  - Suministro garantizado de electricidad industrial y, en industrias de proceso o alimentarias, caudal constante de agua y capacidad de depuración.
-  - Suelo industrial llano, sin riesgo de inundación y con margen de ampliación para nuevas líneas o almacenes reguladores.
+  - Suministro garantizado de electricidad industrial y, en industrias de proceso o alimentarias, caudal constante de agua y depuración.
+  - Suelo industrial llano, sin riesgo de inundación (T100) y con margen de ampliación para nuevas líneas o almacenes reguladores.
 essential_requirements:
   - Superficie continua de parcela industrial clasificada y apta para la actividad (ha, verificación local).
   - Potencia eléctrica y caudal hídrico industrial garantizados en acometida según demanda del proceso.
   - Exclusión de llanuras de inundación y compatibilidad ambiental/urbanística según peligrosidad o emisiones.
 key_preferences:
   - Cercanía a enlaces de autovía/autopista para reducir tiempos de tránsito y costes logísticos recurrentes.
-  - Adecuación entre el perfil formativo regional y la intensidad tecnológica de la fábrica.
-  - Baja presión hídrica regional en procesos húmedos y cercanía a subestaciones en procesos electrointensivos.
+  - Acceso a generación renovable regional, corredores ferroviarios/portuarios intermodales y polígonos ya consolidados.
 criteria:
-  - metric_id: substation_distance_km
-    weight: 15
-    tier: primary
-    rationale: Aproxima la facilidad de acometida eléctrica en media/alta tensión para maquinaria motriz, frío o calor industrial.
-    weight_justification: Hipótesis equilibrada (15 %) para el perfil generalista; sube en química/avanzada y baja en ensamblaje ligero.
-    is_hypothesis: true
   - metric_id: road_access_distance_km
-    weight: 25
+    weight: 27.5
     tier: primary
-    rationale: El transporte pesado por carretera articula la práctica totalidad del flujo diario de materias primas y expediciones en Europa.
-    weight_justification: Peso troncal (25 %) transversal a la industria manufacturera.
+    pillar: operational
+    rationale: El transporte pesado por carretera articula la mayor parte del flujo diario de materias primas y expediciones en Europa.
+    weight_justification: Peso operativo troncal (27,5 %) transversal a la industria manufacturera.
     is_hypothesis: true
-  - metric_id: airport_distance_km
-    weight: 5
-    tier: secondary
-    rationale: Facilita desplazamientos técnicos corporativos, auditorías de clientes y envíos urgentes de repuestos críticos.
-    weight_justification: Peso secundario (5 %) salvo en industrias integradas en cadenas globales de alto valor añadido.
-    is_hypothesis: true
-  - metric_id: flat_land_share_pct
-    weight: 10
-    tier: secondary
-    rationale: Las plantas productivas modernas de flujo horizontal y patios de maniobra de tráileres requieren pendientes mínimas.
-    weight_justification: Peso moderado (10 %) como indicador de disponibilidad topográfica regional.
+  - metric_id: substation_distance_km
+    weight: 18.0
+    tier: primary
+    pillar: operational
+    rationale: Aproxima la facilidad de acometida eléctrica en media/alta tensión para maquinaria motriz, frío o calor industrial.
+    weight_justification: Hipótesis operativa relevante (18,0 %) para el perfil manufacturero generalista.
     is_hypothesis: true
   - metric_id: flood_exposure_pct
-    weight: 15
+    weight: 15.0
     tier: primary
-    rationale: Reduce el riesgo de paralización de líneas productivas, pérdida de stocks y siniestralidad ambiental por avenidas.
-    weight_justification: Peso relevante (15 %) por el elevado coste de reposición de maquinaria fija en planta baja.
+    pillar: operational
+    rationale: Reduce el riesgo de paralización de líneas productivas, pérdida de stocks y siniestralidad por avenidas fluviales T100.
+    weight_justification: Peso operativo preventivo (15,0 %) por el elevado coste de reposición de maquinaria fija en planta baja.
+    is_hypothesis: true
+  - metric_id: flat_land_share_pct
+    weight: 14.0
+    tier: secondary
+    pillar: operational
+    rationale: Las plantas productivas modernas de flujo horizontal y patios de maniobra de tráileres requieren pendientes mínimas.
+    weight_justification: Peso operativo moderado (14,0 %) como indicador de disponibilidad topográfica regional.
+    is_hypothesis: true
+  - metric_id: airport_distance_km
+    weight: 8.0
+    tier: secondary
+    pillar: operational
+    rationale: Facilita desplazamientos técnicos corporativos, auditorías de clientes y envíos urgentes de repuestos críticos.
+    weight_justification: Peso operativo secundario (8,0 %; suma operativa = 82,5 %).
+    is_hypothesis: true
+  - metric_id: nearby_grid_demand_capacity_mw
+    weight: 0.0
+    tier: secondary
+    pillar: operational
+    rationale: Capacidad eléctrica firme publicada en el nodo cercano para cribado de procesos electrointensivos.
+    weight_justification: Peso inicial 0 %, activable al especificar potencia industrial elevada en el cuestionario.
+    is_hypothesis: true
+  - metric_id: wind_capacity_factor_pct
+    weight: 5.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Favorece territorios con alto potencial renovable para electrificar calor industrial y reducir emisiones de Alcance 2 vía PPAs.
+    weight_justification: Criterio principal del bloque sostenible industrial (5,5 % de 17,5 %).
+    is_hypothesis: true
+  - metric_id: rail_line_distance_km
+    weight: 4.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Permite derivar flujos de aprovisionamiento y expedición de larga distancia al ferrocarril reduciendo emisiones de Alcance 3.
+    weight_justification: Ponderación de logística intermodal descarbonizada (4,5 %).
+    is_hypothesis: true
+  - metric_id: built_up_land_share_pct
+    weight: 4.5
+    tier: secondary
+    pillar: sustainability
+    rationale: Prioriza la regeneración de tejidos industriales consolidados (brownfield) frente a la ocupación de suelo natural o agrícola.
+    weight_justification: Ponderación de responsabilidad territorial (4,5 %).
+    is_hypothesis: true
+  - metric_id: flood_exposure_500y_pct
+    weight: 3.0
+    tier: secondary
+    pillar: sustainability
+    rationale: Incorpora adaptación climática de largo plazo frente a crecidas extremas T500 para proteger activos y evitar vertidos accidentales.
+    weight_justification: Ponderación de resiliencia climática (3,0 %; suma sostenible = 17,5 %).
     is_hypothesis: true
 allowed_constraints:
   - metric_id: road_access_distance_km
@@ -69,48 +108,104 @@ allowed_constraints:
     operators: [lte]
     scope: region
     verification: regional_indicator
-    rationale: Limita la exposición regional a inundaciones fluviales.
+    rationale: Limita la exposición regional a inundaciones fluviales T100.
     recommended_threshold: 12
+  - metric_id: nearby_grid_demand_capacity_mw
+    operators: [gte]
+    scope: region
+    verification: regional_indicator
+    rationale: Capacidad mínima publicada en el nodo eléctrico más cercano.
+    recommended_threshold: 15
+  - metric_id: airport_distance_km
+    operators: [lte]
+    scope: region
+    verification: regional_indicator
+    rationale: Distancia máxima a aeropuerto comercial para soporte técnico y carga urgente.
+    recommended_threshold: 80
 subtypes:
   - id: food_beverage
     name: Agroalimentaria y de bebidas
-    description: Plantas de transformación alimentaria, lácteas, cárnicas, conservas o embotelladoras con alto consumo de agua potable, cadena de frío y rotación diaria de transporte por carretera.
-    business_objective: Asegurar disponibilidad hídrica sostenible, conexión viaria ágil para perecederos, fuerza laboral operativa y suelo llano para naves higiénicas y depuración.
+    description: Plantas de transformación alimentaria, lácteas, cárnicas, conservas o embotelladoras con alto uso higiénico de agua, cadena de frío y rotación diaria de transporte.
+    business_objective: Asegurar conexión viaria ágil para perecederos, plataforma horizontal higiénica y fiabilidad eléctrica/hidrológica (82,5 %), junto con menor presión hídrica comarcal, energía limpia e intermodalidad (17,5 %).
     operational_needs:
       - Suministro abundante y regular de agua de calidad sanitaria para formulación, cocción/enfriamiento y limpieza CIP.
       - Acceso directo a autovías para recepción diaria de materias primas agrarias y distribución refrigerada con vida útil corta.
       - Suministro eléctrico fiable para cámaras frigoríficas, túneles de congelación y líneas de envasado.
-      - Disponibilidad de operarios de línea en varios turnos y técnicos electromecánicos/calidad alimentaria.
     essential_requirements:
       - Concesión o acometida de agua garantizada y capacidad de estación depuradora de aguas residuales industriales (EDARI).
       - Exclusión estricta de zonas inundables por seguridad sanitaria y alimentaria.
     key_preferences:
-      - Cuencas con bajo índice de estrés hídrico para evitar recortes de producción en periodos de sequía.
-      - Corta distancia a vías principales y amplia población regional activa.
+      - Entornos con menor consumo hídrico per cápita, corta distancia a vías principales y energía renovable para frío industrial.
     criteria:
       - metric_id: road_access_distance_km
-        weight: 25
+        weight: 32.5
         tier: primary
-        rationale: Los productos frescos y refrigerados dependen de ventanas horarias estrictas de transporte por camión hacia plataformas de gran distribución.
-        weight_justification: Peso máximo compartido (25 %) por el volumen diario de entradas y salidas en tráiler.
+        pillar: operational
+        rationale: Los productos frescos y refrigerados dependen de ventanas horarias estrictas de transporte por camión hacia gran distribución.
+        weight_justification: Peso operativo dominante (32,5 %) por el volumen diario de entradas y salidas en tráiler.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 15
+        weight: 20.0
         tier: primary
-        rationale: Las plantas alimentarias operan en cota única por higiene y flujo de carretillas, requiriendo además espacio exterior para silos, muelles y EDARI.
-        weight_justification: Peso significativo (15 %) por los requisitos geométricos de implantación higiénica.
+        pillar: operational
+        rationale: Las plantas alimentarias operan en cota única por higiene y flujo interno, requiriendo espacio para silos, muelles y EDARI.
+        weight_justification: Peso operativo significativo (20,0 %) por los requisitos geométricos de implantación higiénica.
         is_hypothesis: true
       - metric_id: substation_distance_km
-        weight: 10
+        weight: 15.0
         tier: secondary
-        rationale: La generación continua de frío industrial y aire comprimido supone una demanda eléctrica constante y sensible a cortes.
-        weight_justification: Peso moderado (10 %); crítico en fiabilidad aunque de menor potencia unitaria que la industria pesada.
+        pillar: operational
+        rationale: La generación continua de frío industrial, vapor eléctrico y aire comprimido exige suministro estable en media tensión.
+        weight_justification: Peso operativo moderado (15,0 %).
         is_hypothesis: true
       - metric_id: flood_exposure_pct
-        weight: 10
+        weight: 15.0
         tier: primary
-        rationale: Cualquier anegamiento contamina instalaciones higiénicas y obliga a paradas prolongadas de recertificación sanitaria.
-        weight_justification: Peso preventivo (10 %).
+        pillar: operational
+        rationale: Cualquier anegamiento contamina instalaciones sanitarias y obliga a paradas prolongadas de recertificación alimentaria.
+        weight_justification: Peso operativo preventivo (15,0 %; suma operativa = 82,5 %).
+        is_hypothesis: true
+      - metric_id: airport_distance_km
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Activable si la planta exporta productos gourmet perecederos de alto valor por vía aérea.
+        weight_justification: Peso inicial 0 % activable mediante el cuestionario logístico.
+        is_hypothesis: true
+      - metric_id: nearby_grid_demand_capacity_mw
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Capacidad eléctrica publicada del nodo cercano para electrificación de calderas y frío.
+        weight_justification: Peso inicial 0 % activable por umbral de potencia.
+        is_hypothesis: true
+      - metric_id: domestic_water_use_per_capita
+        weight: 5.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Favorece comarcas con menor presión de demanda doméstica de agua para asegurar convivencia sostenible del recurso hídrico.
+        weight_justification: Principal criterio sostenible del subtipo alimentario (5,5 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Respalda la descarbonización del consumo eléctrico continuo de cámaras frigoríficas y bombas de calor industriales.
+        weight_justification: Ponderación de energía renovable regional (4,5 %).
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 4.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Prioriza polígonos ya urbanizados evitando destruir suelo agrícola fértil del entorno.
+        weight_justification: Ponderación de protección de suelo agrario/natural (4,0 %).
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 3.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Facilita el abastecimiento ferroviario de materias primas a granel (cereales, azúcar, envases) con menor huella de CO2.
+        weight_justification: Ponderación de transporte intermodal limpio (3,5 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km
@@ -129,49 +224,114 @@ subtypes:
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Tope de exposición regional a inundación fluvial.
+        rationale: Tope de exposición regional a inundación fluvial T100.
+        recommended_threshold: 10
+      - metric_id: nearby_grid_demand_capacity_mw
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Potencia mínima disponible en nodo cercano.
         recommended_threshold: 10
     warnings:
       - Verificar en el polígono concreto los límites de carga contaminante admisible (DQO/DBO5) en el colector industrial o cauce receptor.
   - id: chemical_process
     name: Química y procesos continuos
-    description: Plantas químicas, materiales básicos, gases industriales o electroquímica de operación ininterrumpida 24/7 con altos requisitos energéticos, de seguridad ambiental y personal técnico especializado.
-    business_objective: Identificar regiones con fuerte infraestructura eléctrica, baja exposición a inundaciones y espacios naturales sensibles, buena conexión logística pesada y capital humano técnico.
+    description: Plantas químicas, materiales básicos, gases industriales o electroquímica de operación ininterrumpida 24/7 con altos requisitos energéticos, de seguridad ambiental y descarbonización.
+    business_objective: Identificar regiones con fuerte infraestructura eléctrica, baja exposición hidrológica, corredores ADR y capital técnico (82,5 %), potenciando electrificación renovable, ferrocarril/puerto y resiliencia T500 (17,5 %).
     operational_needs:
-      - Potencia eléctrica elevada y de alta fiabilidad para procesos continuos donde una parada no programada daña reactores o lotes.
-      - Estricta seguridad hidrológica y separación respecto a espacios ecológicos protegidos y zonas residenciales (Directiva Seveso III).
-      - Corredores seguros para transporte de materias primas y productos químicos (normativa ADR).
-      - Ingenieros químicos, operadores de sala de control y especialistas en prevención y medio ambiente.
+      - Potencia eléctrica elevada y muy fiable para procesos continuos 24/7 donde una parada daña reactores o lotes.
+      - Estricta seguridad hidrológica y compatibilidad con normativa de accidentes graves (Directiva Seveso III).
+      - Corredores seguros para transporte de materias primas y productos químicos (ADR).
+      - Ingenieros químicos, operadores de sala de control y especialistas ambientales.
     essential_requirements:
       - Suelo calificado para industria pesada/química con Autorización Ambiental Integrada (AAI) viable.
       - Mínima exposición a inundación fluvial y potencia en alta/media tensión verificada.
     key_preferences:
-      - Cercanía a subestaciones eléctricas y red viaria principal.
-      - Moderado o bajo estrés hídrico para circuitos de enfriamiento y agua desmineralizada.
+      - Cercanía a subestaciones eléctricas, red viaria principal, terminales ferroviarias/portuarias y alto potencial renovable.
     criteria:
       - metric_id: substation_distance_km
-        weight: 25
+        weight: 28.5
         tier: primary
-        rationale: La industria química moderna y electrificada requiere subestaciones cercanas de alta capacidad y tensión estable.
-        weight_justification: Hipótesis principal (25 %) por la intensidad energética de procesos continuos 24/7.
+        pillar: operational
+        rationale: La industria química electrificada requiere subestaciones cercanas de alta capacidad y tensión muy estable.
+        weight_justification: Hipótesis operativa principal (28,5 %) por la intensidad energética continua 24/7.
         is_hypothesis: true
       - metric_id: flood_exposure_pct
-        weight: 20
+        weight: 22.0
         tier: primary
-        rationale: Una inundación en parques de almacenamiento químico conlleva grave riesgo de accidente mayor y responsabilidad ambiental.
-        weight_justification: Peso muy elevado (20 %) acorde a los criterios aseguradores y regulatorios (Seveso III).
+        pillar: operational
+        rationale: Una inundación en parques de almacenamiento químico conlleva grave riesgo de accidente mayor (Seveso III).
+        weight_justification: Peso operativo muy elevado (22,0 %) acorde a exigencias aseguradoras y regulatorias.
         is_hypothesis: true
       - metric_id: road_access_distance_km
-        weight: 20
+        weight: 20.0
         tier: primary
+        pillar: operational
         rationale: Las rutas autorizadas ADR para cisternas requieren enlace directo a vías de gran capacidad evitando travesías urbanas.
-        weight_justification: Peso relevante (20 %) para logística de graneles líquidos y sólidos.
+        weight_justification: Peso operativo relevante (20,0 %) para logística terrestre segura.
+        is_hypothesis: true
+      - metric_id: higher_education_15_plus_pct
+        weight: 7.0
+        tier: secondary
+        pillar: operational
+        rationale: Aporta disponibilidad regional de titulados en química, ingeniería de procesos y seguridad industrial.
+        weight_justification: Peso operativo complementario (7,0 %).
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 5
+        weight: 5.0
         tier: secondary
+        pillar: operational
         rationale: Facilita el diseño estanco de cubetos de retención, parques de tanques y racks de tuberías.
-        weight_justification: Peso auxiliar (5 %).
+        weight_justification: Peso operativo auxiliar (5,0 %; suma operativa = 82,5 %).
+        is_hypothesis: true
+      - metric_id: airport_distance_km
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Activable únicamente cuando se requieren desplazamientos aéreos frecuentes de ingeniería corporativa.
+        weight_justification: Peso inicial 0 %.
+        is_hypothesis: true
+      - metric_id: nearby_grid_demand_capacity_mw
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Capacidad eléctrica firme del nodo cercano para procesos electroquímicos o electrólisis.
+        weight_justification: Peso inicial 0 % activable mediante el cuestionario de potencia.
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 6.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Clave para descarbonizar procesos electroquímicos, calor industrial eléctrico e integración de moléculas verdes.
+        weight_justification: Criterio principal de sostenibilidad en industria química (6,0 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 4.0
+        tier: secondary
+        pillar: sustainability
+        rationale: El transporte ferroviario de mercancías químicas reduce drásticamente emisiones y siniestralidad vial frente al camión.
+        weight_justification: Ponderación de intermodalidad ferroviaria limpia y segura (4,0 %).
+        is_hypothesis: true
+      - metric_id: port_distance_km
+        weight: 3.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Aproxima el acceso a hubs portuarios para graneles líquidos y corredores marítimos energéticos de menor huella por tonelada-km.
+        weight_justification: Ponderación de intermodalidad marítima (3,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_500y_pct
+        weight: 2.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Refuerza la prevención de contaminación accidental bajo escenarios climáticos extremos de 500 años.
+        weight_justification: Ponderación de adaptación climática (2,5 %).
+        is_hypothesis: true
+      - metric_id: annual_water_use_m3
+        weight: 2.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Favorece demarcaciones con menor volumen extractivo acumulado para asegurar sostenibilidad en torres de enfriamiento.
+        weight_justification: Ponderación ambiental hídrica (2,0 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: flood_exposure_pct
@@ -186,52 +346,104 @@ subtypes:
         verification: regional_indicator
         rationale: Proximidad a ejes principales compatibles con transporte ADR.
         recommended_threshold: 20
+      - metric_id: nearby_grid_demand_capacity_mw
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Capacidad mínima publicada en nodo eléctrico cercano.
+        recommended_threshold: 25
     warnings:
-      - Comprobar compatibilidad con normativa Seveso III, distancias mínimas a núcleos habitados y disponibilidad de polígono químico especializado (sinergias de utilities/vapor).
+      - Comprobar compatibilidad con normativa Seveso III, distancias mínimas a núcleos habitados y disponibilidad de polígono químico especializado.
   - id: advanced_manufacturing
     name: Manufactura avanzada, automoción y electrónica
-    description: Fábricas altamente automatizadas (componentes de automoción, baterías, bienes de equipo, electrónica o dispositivos médicos) intensivas en talento técnico, capital, energía y cadenas Just-in-Time.
-    business_objective: Combinar masa crítica de talento técnico superior, logística terrestre y aérea de alta fiabilidad, suministro eléctrico robusto y grandes parcelas llanas para plantas integradas.
+    description: Fábricas altamente automatizadas (componentes de automoción, baterías, bienes de equipo, electrónica o dispositivos médicos) intensivas en ingeniería, energía limpia y cadenas Just-in-Time.
+    business_objective: Combinar logística terrestre y aérea fiable, suministro eléctrico, talento técnico y grandes parcelas llanas (82,5 %) con baja huella eléctrica de carbono, ferrocarril y suelo industrial responsable (17,5 %).
     operational_needs:
       - Ecosistema profundo de ingenieros y técnicos especialistas en robótica, mecatrónica y control de calidad.
-      - Integración fluida en corredores viarios europeos (Just-in-Time) y cercanía a aeropuertos para componentes críticos y equipos globales.
+      - Integración fluida en corredores viarios europeos (Just-in-Time) y cercanía a aeropuertos para componentes críticos.
       - Alta potencia eléctrica y calidad de suministro sin huecos de tensión para salas limpias y líneas robotizadas.
-      - Grandes plataformas llanas que permitan integrar nave principal y parque de proveedores colindante.
     essential_requirements:
       - Potencia eléctrica firme (15–100+ MW en gigafactorías) y parcela industrial de gran formato.
       - Conectividad viaria inmediata y baja exposición a riesgos naturales.
     key_preferences:
-      - Regiones con alto nivel de educación superior e infraestructura energética cercana.
+      - Regiones con alto nivel de educación superior, infraestructura energética cercana y mix renovable competitivo para huella de producto.
     criteria:
       - metric_id: road_access_distance_km
-        weight: 20
+        weight: 20.5
         tier: primary
+        pillar: operational
         rationale: Sustenta entregas secuenciadas (JIS/JIT) de proveedores Tier-1/Tier-2 y expedición continental sin rupturas.
-        weight_justification: Peso elevado (20 %) indispensable en cadenas industriales integradas.
+        weight_justification: Peso operativo elevado (20,5 %) indispensable en cadenas industriales integradas.
         is_hypothesis: true
       - metric_id: substation_distance_km
-        weight: 20
+        weight: 20.0
         tier: primary
-        rationale: Líneas robotizadas, salas secas/limpias, tratamientos térmicos y formación de celdas demandan acometidas eléctricas potentes.
-        weight_justification: Peso relevante (20 %), que se incrementa automáticamente si el proyecto supera los 30 MW.
+        pillar: operational
+        rationale: Líneas robotizadas, salas secas/limpias y tratamientos térmicos demandan acometidas eléctricas potentes.
+        weight_justification: Peso operativo relevante (20,0 %).
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 15
+        weight: 14.0
         tier: primary
+        pillar: operational
         rationale: Facilita implantar naves de cientos de metros de longitud con tolerancias estrictas de solera.
-        weight_justification: Peso significativo (15 %) por el tamaño medio de parcela del subsector.
+        weight_justification: Peso operativo significativo (14,0 %) por el tamaño medio de parcela del subsector.
+        is_hypothesis: true
+      - metric_id: higher_education_15_plus_pct
+        weight: 10.0
+        tier: primary
+        pillar: operational
+        rationale: Refleja la base de capital humano técnico e ingeniería necesaria para plantas altamente automatizadas.
+        weight_justification: Peso operativo diferencial (10,0 %).
         is_hypothesis: true
       - metric_id: flood_exposure_pct
-        weight: 10
+        weight: 10.0
         tier: primary
-        rationale: Protege equipamiento productivo de muy alta inversión por metro cuadrado frente a paradas por inundación.
-        weight_justification: Peso preventivo (10 %).
+        pillar: operational
+        rationale: Protege equipamiento productivo de altísima inversión por metro cuadrado frente a paradas por inundación T100.
+        weight_justification: Peso operativo preventivo (10,0 %).
         is_hypothesis: true
       - metric_id: airport_distance_km
-        weight: 10
+        weight: 8.0
         tier: secondary
+        pillar: operational
         rationale: Crítico para puesta en marcha con tecnólogos internacionales de fabricantes de maquinaria y flete aéreo urgente.
-        weight_justification: Peso superior al resto de fábricas (10 %) por su inserción en redes globales de ingeniería.
+        weight_justification: Peso operativo complementario (8,0 %; suma operativa = 82,5 %).
+        is_hypothesis: true
+      - metric_id: nearby_grid_demand_capacity_mw
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Capacidad eléctrica publicada del nodo cercano para gigafactorías y plantas electrointensivas.
+        weight_justification: Peso inicial 0 %, activable al indicar potencia en MW en el cuestionario.
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 6.5
+        tier: secondary
+        pillar: sustainability
+        rationale: El Pasaporte Europeo de Baterías y los OEM exigen baja huella de carbono eléctrica verificable mediante renovables regionales.
+        weight_justification: Principal criterio sostenible del subtipo (6,5 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Permite expedición ferroviaria de vehículos, componentes pesados y materias primas con bajas emisiones.
+        weight_justification: Ponderación de logística ferroviaria sostenible (4,5 %).
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 4.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Fomenta la reindustrialización sobre suelos ya antropizados evitando sellar nuevos ecosistemas.
+        weight_justification: Ponderación de circularidad de suelo (4,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_500y_pct
+        weight: 2.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Evalúa la resiliencia climática de largo plazo (T500) de cadenas de suministro estratégicas.
+        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km
@@ -250,50 +462,101 @@ subtypes:
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Límite máximo de exposición regional a inundación.
+        rationale: Límite máximo de exposición regional a inundación T100.
         recommended_threshold: 10
+      - metric_id: nearby_grid_demand_capacity_mw
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Capacidad eléctrica mínima publicada en nodo cercano.
+        recommended_threshold: 30
+      - metric_id: airport_distance_km
+        operators: [lte]
+        scope: region
+        verification: regional_indicator
+        rationale: Distancia máxima a aeropuerto con conexiones internacionales.
+        recommended_threshold: 70
   - id: light_assembly
     name: Ensamblaje ligero y bienes de consumo
-    description: Plantas de montaje final, confección industrial, mobiliario, packaging o ensamblaje mecánico/eléctrico ligero con consumos moderados de energía/agua y fuerte orientación logística y laboral.
-    business_objective: Optimizar costes y tiempos de distribución por carretera asegurando abundante oferta laboral y cercanía a nodos urbanos y mercados de consumo.
+    description: Plantas de montaje final, confección industrial, mobiliario, packaging o ensamblaje mecánico/eléctrico ligero con fuerte orientación logística y reaprovechamiento de polígonos consolidados.
+    business_objective: Optimizar costes y tiempos de distribución por carretera en suelos industriales llanos y seguros (82,5 %), priorizando naves existentes (brownfield), ferrocarril y energía renovable (17,5 %).
     operational_needs:
       - Enlace viario inmediato para alta rotación de camiones de componentes y producto terminado.
-      - Bolsa amplia de trabajadores de ensamblaje, logística interna y supervisión, con fácil acceso desde núcleos urbanos.
-      - Naves modulares estándar en polígonos bien comunicados y con conectividad digital empresarial.
+      - Naves modulares estándar en polígonos bien comunicados y seguros frente a avenidas.
     essential_requirements:
       - Parcela o nave industrial llana bien conectada a autovía y sin riesgo de inundación.
     key_preferences:
-      - Alta accesibilidad viaria, población regional suficiente y proximidad a ciudades medias/grandes.
+      - Alta accesibilidad viaria, topografía suave e implantación sobre polígonos industriales ya consolidados.
     criteria:
       - metric_id: road_access_distance_km
-        weight: 30
+        weight: 42.5
         tier: primary
+        pillar: operational
         rationale: En manufactura ligera de márgenes ajustados, el coste y tiempo de transporte terrestre hacia clientes marca la competitividad.
-        weight_justification: Hipótesis principal (30 %) al ser la logística viaria el factor operativo dominante.
+        weight_justification: Hipótesis operativa principal (42,5 %) al ser la logística viaria el factor dominante.
         is_hypothesis: true
       - metric_id: flat_land_share_pct
-        weight: 15
+        weight: 25.0
         tier: secondary
+        pillar: operational
         rationale: Favorece la disponibilidad de polígonos industriales llanos para naves logístico-productivas.
-        weight_justification: Peso moderado (15 %).
+        weight_justification: Peso operativo relevante (25,0 %).
         is_hypothesis: true
       - metric_id: flood_exposure_pct
-        weight: 10
+        weight: 15.0
         tier: secondary
+        pillar: operational
         rationale: Evita siniestros sobre materias primas almacenadas y producto acabado listo para expedición.
-        weight_justification: Peso preventivo (10 %).
+        weight_justification: Peso operativo preventivo (15,0 %; suma operativa = 82,5 %).
         is_hypothesis: true
       - metric_id: airport_distance_km
-        weight: 0
+        weight: 0.0
         tier: secondary
+        pillar: operational
         rationale: Relevante solo si la planta exporta mercancía urgente por vía aérea.
-        weight_justification: Peso inicial 0 % activable mediante la pregunta de urgencia logística.
+        weight_justification: Peso inicial 0 % activable mediante la pregunta de modelo logístico.
         is_hypothesis: true
       - metric_id: substation_distance_km
-        weight: 0
+        weight: 0.0
         tier: secondary
-        rationale: Las plantas de montaje ligero suelen bastarse con acometidas estándar de polígono industrial salvo que superen umbrales altos de potencia.
+        pillar: operational
+        rationale: Las plantas de montaje ligero suelen bastarse con acometidas estándar salvo que superen umbrales altos de potencia.
         weight_justification: Peso inicial 0 %, activable si se solicita potencia elevada.
+        is_hypothesis: true
+      - metric_id: nearby_grid_demand_capacity_mw
+        weight: 0.0
+        tier: secondary
+        pillar: operational
+        rationale: Capacidad eléctrica publicada del nodo cercano.
+        weight_justification: Peso inicial 0 % activable por potencia.
+        is_hypothesis: true
+      - metric_id: built_up_land_share_pct
+        weight: 6.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Prioriza el alquiler o rehabilitación de naves existentes en polígonos consolidados evitando nuevo consumo de suelo.
+        weight_justification: Criterio líder de sostenibilidad en manufactura ligera (6,5 % de 17,5 %).
+        is_hypothesis: true
+      - metric_id: rail_line_distance_km
+        weight: 4.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Favorece el acceso en transporte público ferroviario de la plantilla y corredores intermodales de distribución.
+        weight_justification: Ponderación de movilidad y logística limpia (4,5 %).
+        is_hypothesis: true
+      - metric_id: wind_capacity_factor_pct
+        weight: 4.0
+        tier: secondary
+        pillar: sustainability
+        rationale: Impulsa el abastecimiento eléctrico renovable regional para envases y bienes de consumo con sello bajo en carbono.
+        weight_justification: Ponderación energética renovable (4,0 %).
+        is_hypothesis: true
+      - metric_id: flood_exposure_500y_pct
+        weight: 2.5
+        tier: secondary
+        pillar: sustainability
+        rationale: Añade resiliencia climática de largo plazo (T500) para continuidad de suministro.
+        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km
@@ -312,19 +575,25 @@ subtypes:
         operators: [lte]
         scope: region
         verification: regional_indicator
-        rationale: Límite regional de superficie inundable.
+        rationale: Límite regional de superficie inundable T100.
         recommended_threshold: 15
+      - metric_id: nearby_grid_demand_capacity_mw
+        operators: [gte]
+        scope: region
+        verification: regional_indicator
+        rationale: Potencia mínima disponible en nodo cercano.
+        recommended_threshold: 5
 questionnaire:
   - id: logistics_urgency
     prompt: ¿Cuál es el modelo logístico predominante de abastecimiento y expedición?
-    help_text: Ajusta la exigencia sobre corredores de alta capacidad o conectividad aeroportuaria.
-    impact_explanation: Las cadenas Just-in-Time refuerzan autopistas (+10 pt y tope ≤ 15 km); la exportación urgente pondera cercanía aeroportuaria (+10 pt).
+    help_text: Ajusta la exigencia sobre corredores viarios, conectividad aérea o intermodalidad ferroviaria.
+    impact_explanation: Just-in-Time refuerza autovías (+10 pt y ≤ 15 km); carga aérea pondera aeropuertos (+10 pt); intermodal refuerza ferrocarril (+6 pt).
     question_type: select
     default_option_id: standard_road
     options:
       - id: standard_road
         label: Transporte regional/continental estándar con stock regulador
-        description: Mantiene los pesos logísticos base del subtipo industrial seleccionado.
+        description: Mantiene los pesos logísticos e intermodales base del subtipo industrial seleccionado.
       - id: just_in_time_corridor
         label: Secuenciado Just-in-Time / alta frecuencia diaria de tráileres
         description: Prioriza enlace inmediato a red viaria principal y fija umbral regional máximo de 15 km.
@@ -342,9 +611,59 @@ questionnaire:
           airport_distance_km: 10
         warnings:
           - Verificar existencia de terminal de carga aérea y despacho aduanero ágil en el aeropuerto de referencia.
+      - id: intermodal_rail_corridor
+        label: Corredor intermodal descarbonizado (ferrocarril / autopista ferroviaria)
+        description: Incrementa el peso de cercanía a líneas ferroviarias principales para reducir huella logística.
+        weight_deltas:
+          rail_line_distance_km: 6
+        warnings:
+          - Confirmar capacidad de carga en terminal intermodal de mercancías o viabilidad de apartadero ferroviario.
+  - id: power_demand_mw
+    prompt: Demanda eléctrica industrial firme estimada
+    help_text: Aplica un filtro sobre capacidad de nodo cercano y refuerza infraestructura eléctrica en plantas ≥ 25 MW.
+    impact_explanation: Fija requisito ≥ MW y, desde 25 MW, añade +10 pt a cercanía de subestaciones y +8 pt a capacidad de nodo.
+    question_type: number
+    target_constraint_metric: nearby_grid_demand_capacity_mw
+    target_operator: gte
+    unit: MW
+    min_value: 1
+    max_value: 500
+    placeholder: Ej. 15
+    threshold_rules:
+      - min_value: 25
+        weight_deltas:
+          substation_distance_km: 10
+          nearby_grid_demand_capacity_mw: 8
+  - id: industrial_decarbonization
+    prompt: ¿Qué estrategia energética aplicará el proceso térmico y motriz de la planta?
+    impact_explanation: La electrificación con renovables locales refuerza el recurso eólico regional y la proximidad a subestaciones.
+    question_type: select
+    default_option_id: standard_mix
+    options:
+      - id: standard_mix
+        label: Suministro industrial convencional con mejora progresiva de eficiencia
+        description: Mantiene el peso sostenible estándar del 17,5 % integrado en el subtipo.
+      - id: electrified_renewable_process
+        label: Proceso 100 % electrificado con PPA renovable / autoconsumo industrial
+        description: Refuerza el factor de capacidad renovable (+5 pt) y el acceso a subestaciones (+5 pt).
+        weight_deltas:
+          wind_capacity_factor_pct: 5
+          substation_distance_km: 5
+unmeasurable_indicators:
+  - name: Clasificación urbanística de suelo industrial (pesado/nocivo) y Autorización Ambiental Integrada (AAI)
+    why_relevant: Condiciona legalmente si el proceso productivo puede implantarse y qué límites de emisión atmosférica, ruido y vertido rigen.
+    why_unmeasurable: El planeamiento urbanístico municipal no está armonizado en una capa paneuropea consultable de forma homogénea.
+    recommended_verification: Revisar ordenanzas del polígono industrial preseleccionado y consultar al órgano ambiental autonómico/regional.
+  - name: Concesión de caudal hídrico industrial y capacidad de depuración (EDARI)
+    why_relevant: Imprescindible en agroalimentación, papelera y química húmeda para garantizar operación continua sin recortes por sequía.
+    why_unmeasurable: Los indicadores regionales reflejan presión o distancia al agua, no derechos concesionales ni cupos sobrantes de depuradoras locales.
+    recommended_verification: Solicitar informe de disponibilidad de suministro y permiso de vertido al organismo de cuenca y entidad gestora del polígono.
+  - name: Disponibilidad de PPAs renovables industriales, biometano o red de hidrógeno/gas
+    why_relevant: Determinante para descarbonizar calor de alta temperatura (> 400 °C) y estabilizar costes energéticos a largo plazo.
+    why_unmeasurable: Las condiciones bilaterales de PPAs y la red de ductos locales de gases renovables requieren consulta directa a operadores.
+    recommended_verification: Contrastar con comercializadoras renovables, operadores gasistas (TSO) y comunidades energéticas del polígono industrial.
 methodological_limitations:
-  - Un indicador favorable de suelo llano regional no implica existencia de suelo urbanizado calificado para uso industrial pesado o nocivo-peligroso.
-  - No se combinan población total y educación superior con pesos altos simultáneos en un mismo subtipo sin justificación para evitar sesgar hacia capitales administrativas sin suelo industrial.
-  - Las ponderaciones por subtipo constituyen modelos de referencia iniciales que deben ajustarse a la estructura real de costes del proyecto.
+  - Un indicador favorable de suelo llano o artificializado regional no implica disponibilidad inmediata de parcelas industriales urbanizadas de gran formato.
+  - El peso sostenible del 17,5 % actúa de forma equilibrada sin imponer vetos automáticos; puede desactivarse cuando se requiera evaluar únicamente factores operativos puros.
 warnings:
-  - Los permisos ambientales (AAI), las acometidas de agua/gas/electricidad y la disponibilidad de personal de oficio requieren estudio local específico.
+  - Los permisos ambientales (AAI), las acometidas de agua/electricidad, el acceso ferroviario efectivo de mercancías y la disponibilidad de personal de oficio requieren estudio local específico.

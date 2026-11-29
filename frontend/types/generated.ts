@@ -209,6 +209,11 @@ export interface components {
             sector: string;
             /** Fit Reason */
             fit_reason: string;
+            /**
+             * Suggested Sustainability Enabled
+             * @default true
+             */
+            suggested_sustainability_enabled: boolean;
             /** Suggested Answers */
             suggested_answers?: {
                 [key: string]: string | number;
@@ -230,6 +235,11 @@ export interface components {
             profile_id: string;
             /** Subtype Id */
             subtype_id?: string | null;
+            /**
+             * Sustainability Enabled
+             * @default true
+             */
+            sustainability_enabled: boolean;
             /** Profile Version */
             profile_version: string;
             /** Algorithm Version */
@@ -269,6 +279,11 @@ export interface components {
             profile_id: string;
             /** Subtype Id */
             subtype_id?: string | null;
+            /**
+             * Sustainability Enabled
+             * @default true
+             */
+            sustainability_enabled: boolean;
             /** Answers */
             answers?: {
                 [key: string]: number | string;
@@ -365,6 +380,11 @@ export interface components {
             profile_id: string;
             /** Subtype Id */
             subtype_id?: string | null;
+            /**
+             * Sustainability Enabled
+             * @default true
+             */
+            sustainability_enabled: boolean;
             /** Countries */
             countries: string[];
             /**
@@ -410,6 +430,12 @@ export interface components {
              * @enum {string}
              */
             tier: "primary" | "secondary";
+            /**
+             * Pillar
+             * @default operational
+             * @enum {string}
+             */
+            pillar: "operational" | "sustainability";
             /** Rationale */
             rationale?: string | null;
             /** Weight Justification */
@@ -560,6 +586,12 @@ export interface components {
             quality_flags: string[];
             /** Proxy */
             proxy: string | null;
+            /**
+             * Pillar
+             * @default operational
+             * @enum {string}
+             */
+            pillar: "operational" | "sustainability";
             /** Utility */
             utility: number | null;
             /** Weight */
@@ -735,6 +767,15 @@ export interface components {
             rank: number;
             /** Score */
             score: number | null;
+            /** Operational Score */
+            operational_score?: number | null;
+            /** Sustainability Score */
+            sustainability_score?: number | null;
+            /**
+             * Sustainability Weight
+             * @default 0
+             */
+            sustainability_weight: number;
             /** Score Min */
             score_min: number;
             /** Score Max */
@@ -776,6 +817,15 @@ export interface components {
             rank: number;
             /** Score */
             score: number | null;
+            /** Operational Score */
+            operational_score?: number | null;
+            /** Sustainability Score */
+            sustainability_score?: number | null;
+            /**
+             * Sustainability Weight
+             * @default 0
+             */
+            sustainability_weight: number;
             /** Score Min */
             score_min: number;
             /** Score Max */
@@ -829,6 +879,11 @@ export interface components {
             confidence: "high" | "medium" | "low";
             /** Summary */
             summary: string;
+            /**
+             * Suggested Sustainability Enabled
+             * @default true
+             */
+            suggested_sustainability_enabled: boolean;
             /** Detected Needs */
             detected_needs: string[];
             /** Exclusions Applied */
@@ -1194,6 +1249,7 @@ export interface operations {
                 level?: number;
                 snapshot_id?: string | null;
                 subtype_id?: string | null;
+                sustainability_enabled?: boolean;
             };
             header?: never;
             path?: never;

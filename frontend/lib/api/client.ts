@@ -19,6 +19,7 @@ export type Detail = Schemas['RegionDetail'];
 export type RequirementProposal = Schemas['RequirementProposal'];
 export type AlternativePreset = Schemas['AlternativePreset'];
 export type NutsLevel = 2 | 3;
+export type MapColorMode = 'global' | 'sustainability';
 
 const base = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
 const fixtureOnly = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -48,8 +49,21 @@ export const api = {
     }
     return snapshot;
   },
-  coverage: (profile: string, countries: string[], level: NutsLevel, subtypeId: string | null, signal: AbortSignal, snapshotId?: string) => {
-    const params = new URLSearchParams({ profile_id: profile, country: countries.join(','), level: String(level) });
+  coverage: (
+    profile: string,
+    countries: string[],
+    level: NutsLevel,
+    subtypeId: string | null,
+    signal: AbortSignal,
+    snapshotId?: string,
+    sustainabilityEnabled = true,
+  ) => {
+    const params = new URLSearchParams({
+      profile_id: profile,
+      country: countries.join(','),
+      level: String(level),
+      sustainability_enabled: String(sustainabilityEnabled),
+    });
     if (subtypeId) params.set('subtype_id', subtypeId);
     if (snapshotId) params.set('snapshot_id', snapshotId);
     return request<Coverage>(`/coverage?${params}`, { signal });

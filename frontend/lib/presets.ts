@@ -16,6 +16,9 @@ export type ActivePresetModel = {
 
 export type EffectiveConfiguration = {
   model: ActivePresetModel;
+  sustainabilityEnabled: boolean;
+  operationalSharePct: number;
+  sustainabilitySharePct: number;
   applicableQuestions: ProfileQuestion[];
   questionnaireWeights: Record<string, number>;
   questionnaireConstraints: Record<string, { operator: 'gte' | 'lte'; value: number; unit: string }>;
@@ -77,6 +80,7 @@ export function resolveEffectiveConfiguration(
   answers: AnswerDraft,
   manualWeights: Record<string, number>,
   manualConstraints: ConstraintDraft,
+  sustainabilityEnabled = true,
 ): EffectiveConfiguration {
   const model = resolveActiveModel(profile, subtypeId);
   const questions = applicableQuestions(profile, subtypeId);
@@ -154,12 +158,29 @@ export function resolveEffectiveConfiguration(
     }
   }
 
+  if (!sustainabilityEnabled) {
+    for (const item of model.criteria) {
+      if ((item.pillar ?? 'operational') === 'sustainability') {
+        questionnaireWeights[item.metric_id] = 0;
+      }
+    }
+  }
+
   const weights: Record<string, number> = {};
+  let totalWeight = 0;
+  let sustWeight = 0;
   for (const item of model.criteria) {
-    weights[item.metric_id] = item.metric_id in manualWeights
+    const resolvedWeight = item.metric_id in manualWeights
       ? manualWeights[item.metric_id]
       : questionnaireWeights[item.metric_id];
+    weights[item.metric_id] = resolvedWeight;
+    totalWeight += resolvedWeight;
+    if ((item.pillar ?? 'operational') === 'sustainability') {
+      sustWeight += resolvedWeight;
+    }
   }
+  const sustainabilitySharePct = totalWeight > 0 ? (sustWeight / totalWeight) * 100 : 0;
+  const operationalSharePct = totalWeight > 0 ? ((totalWeight - sustWeight) / totalWeight) * 100 : 0;
 
   const constraintValues: Record<string, string> = {};
   const constraintsPayload: NonNullable<AnalysisRequest['constraints']> = [];
@@ -191,6 +212,9 @@ export function resolveEffectiveConfiguration(
 
   return {
     model,
+    sustainabilityEnabled,
+    operationalSharePct,
+    sustainabilitySharePct,
     applicableQuestions: questions,
     questionnaireWeights,
     questionnaireConstraints,

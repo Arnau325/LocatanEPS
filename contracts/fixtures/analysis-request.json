@@ -1,11 +1,18 @@
 {
   "profile_id": "data_center",
+  "sustainability_enabled": true,
   "territory": {"countries": ["ES"], "level": 2},
   "weights": {
-    "substation_distance_km": 30,
-    "road_access_distance_km": 10,
-    "flat_land_share_pct": 10,
-    "flood_exposure_pct": 15
+    "substation_distance_km": 37.5,
+    "flood_exposure_pct": 18.5,
+    "flat_land_share_pct": 14.0,
+    "road_access_distance_km": 12.5,
+    "nearby_grid_demand_capacity_mw": 0.0,
+    "mean_temperature_c": 0.0,
+    "wind_capacity_factor_pct": 7.5,
+    "built_up_land_share_pct": 4.0,
+    "flood_exposure_500y_pct": 3.5,
+    "domestic_water_use_per_capita": 2.5
   },
   "constraints": [
     {"metric_id": "flat_land_share_pct", "operator": "gte", "value": 20, "unit": "%"}

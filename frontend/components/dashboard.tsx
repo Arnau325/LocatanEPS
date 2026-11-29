@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
-import { api, type Analysis, type Coverage, type Detail, type Geography, type NutsLevel, type Profile, type Snapshot, type Territory } from '../lib/api/client';
+import { api, type Analysis, type Coverage, type Detail, type Geography, type MapColorMode, type NutsLevel, type Profile, type Snapshot, type Territory } from '../lib/api/client';
 import { defaultAnswers, resolveEffectiveConfiguration, type AnswerDraft, type ConstraintDraft } from '../lib/presets';
 import { coverageReason, percent, toggleRegion } from '../lib/results';
 import { Configurator, type ProposalSelection } from './configurator';
@@ -23,12 +23,14 @@ export function Dashboard() {
   const [attempt, setAttempt] = useState(0);
   const [profileId, setProfileId] = useState('');
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
+  const [sustainabilityEnabled, setSustainabilityEnabled] = useState(true);
   const [answers, setAnswers] = useState<AnswerDraft>({});
   const [manualWeights, setManualWeights] = useState<Record<string, number>>({});
   const [manualConstraints, setManualConstraints] = useState<ConstraintDraft>({});
   const [territoryId, setTerritoryId] = useState('');
   const [level, setLevel] = useState<NutsLevel>(2);
   const [mapLevel, setMapLevel] = useState<NutsLevel>();
+  const [mapColorMode, setMapColorMode] = useState<MapColorMode>('global');
   const [coverageState, setCoverageState] = useState<{ key: string; value?: Coverage; error?: string }>();
   const [analysis, setAnalysis] = useState<Analysis>();
   const [liveRefreshError, setLiveRefreshError] = useState('');
@@ -114,12 +116,14 @@ export function Dashboard() {
 
   const effective = useMemo(
     () => profile
-      ? resolveEffectiveConfiguration(profile, subtypeId, answers, manualWeights, manualConstraints)
+      ? resolveEffectiveConfiguration(profile, subtypeId, answers, manualWeights, manualConstraints, sustainabilityEnabled)
       : undefined,
-    [profile, subtypeId, answers, manualWeights, manualConstraints],
+    [profile, subtypeId, answers, manualWeights, manualConstraints, sustainabilityEnabled],
   );
 
-  const coverageKey = profile && territory && snapshotId ? `${snapshotId}/${profile.id}/${subtypeId ?? 'base'}/${territory.id}/${level}` : '';
+  const coverageKey = profile && territory && snapshotId
+    ? `${snapshotId}/${profile.id}/${subtypeId ?? 'base'}/${sustainabilityEnabled ? 's1' : 's0'}/${territory.id}/${level}`
+    : '';
   const coverage = coverageState?.key === coverageKey ? coverageState.value : undefined;
   const coverageError = coverageState?.key === coverageKey ? coverageState.error : undefined;
   const live = catalog?.snapshot.live === true;
@@ -135,11 +139,11 @@ export function Dashboard() {
     if (live || !profile || !territory || !snapshotId) return;
     const controller = new AbortController();
     const { signal } = controller;
-    api.coverage(profile.id, territory.countries, level, subtypeId, signal, snapshotId)
+    api.coverage(profile.id, territory.countries, level, subtypeId, signal, snapshotId, sustainabilityEnabled)
       .then((value) => { if (!signal.aborted) setCoverageState({ key: coverageKey, value }); })
       .catch((reason: unknown) => { if (!signal.aborted) setCoverageState({ key: coverageKey, error: message(reason) }); });
     return () => controller.abort();
-  }, [coverageKey, level, profile, subtypeId, territory, snapshotId, live]);
+  }, [coverageKey, level, profile, subtypeId, sustainabilityEnabled, territory, snapshotId, live]);
 
   const analyzedLevel = analysis?.level ?? 2;
   const scopeChanged = Boolean(analysis && (territoryId !== analyzedTerritoryId || level !== analyzedLevel));
@@ -269,6 +273,22 @@ export function Dashboard() {
     setManualConstraints({});
   }
 
+  function toggleSustainability(nextEnabled: boolean) {
+    cancelAnalysis();
+    setSustainabilityEnabled(nextEnabled);
+    if (!nextEnabled) setMapColorMode('global');
+    if (effective) {
+      const sustIds = new Set(
+        effective.model.criteria.filter((c) => c.pillar === 'sustainability').map((c) => c.metric_id),
+      );
+      setManualWeights((prev) => {
+        const copy = { ...prev };
+        for (const id of sustIds) delete copy[id];
+        return copy;
+      });
+    }
+  }
+
   function applyProposal(selection: ProposalSelection) {
     if (!catalog) return;
     const targetProfile = catalog.profiles.find((item) => item.id === selection.profileId);
@@ -279,7 +299,14 @@ export function Dashboard() {
     for (const [k, v] of Object.entries(selection.answers ?? {})) {
       baseAns[k] = String(v);
     }
-    const baseline = resolveEffectiveConfiguration(targetProfile, targetSubtype, baseAns, {}, {});
+    const baseline = resolveEffectiveConfiguration(
+      targetProfile,
+      targetSubtype,
+      baseAns,
+      {},
+      {},
+      selection.sustainabilityEnabled,
+    );
 
     const nextManualWeights: Record<string, number> = {};
     for (const [mId, wVal] of Object.entries(selection.weights)) {
@@ -304,6 +331,8 @@ export function Dashboard() {
 
     setProfileId(targetProfile.id);
     setSubtypeId(targetSubtype);
+    setSustainabilityEnabled(selection.sustainabilityEnabled);
+    if (!selection.sustainabilityEnabled) setMapColorMode('global');
     setAnswers(baseAns);
     setManualWeights(nextManualWeights);
     setManualConstraints(nextManualConstraints);
@@ -339,6 +368,7 @@ export function Dashboard() {
     const payload = {
       profile_id: profile.id,
       subtype_id: subtypeId,
+      sustainability_enabled: sustainabilityEnabled,
       answers: Object.keys(effective.answersPayload).length > 0 ? effective.answersPayload : null,
       territory: { countries: territory.countries, level },
       weights: effective.weights,
@@ -390,6 +420,12 @@ export function Dashboard() {
   const activeHeadingLabel = activeProfile
     ? `${activeProfile.name}${activeSubtype ? ` (${activeSubtype.name})` : ''}`
     : analysis?.profile_id ?? '';
+  const hasSustainabilityLayer = Boolean(
+    analysis
+    && !showPreview
+    && [...results, ...subregionResults].some((item) => (item.sustainability_weight ?? 0) > 0 && item.sustainability_score != null),
+  );
+  const effectiveMapColorMode: MapColorMode = hasSustainabilityLayer ? mapColorMode : 'global';
 
   const openComparison = () => { setDetailError(''); setComparisonOpen(true); };
   const closeDetail = () => { setSelected(null); setMobilePanel('map'); };
@@ -424,6 +460,7 @@ export function Dashboard() {
             profiles={catalog.profiles}
             profile={profile}
             subtypeId={subtypeId}
+            sustainabilityEnabled={sustainabilityEnabled}
             answers={answers}
             manualWeights={manualWeights}
             manualConstraints={manualConstraints}
@@ -439,6 +476,7 @@ export function Dashboard() {
             hasAnalysis={Boolean(analysis)}
             pickProfile={selectProfile}
             pickSubtype={selectSubtype}
+            toggleSustainability={toggleSustainability}
             pickTerritory={(id) => { cancelAnalysis(); setSelected(null); setTerritoryId(id); }}
             pickLevel={changeLevel}
             updateAnswer={(qId, val) => { cancelAnalysis(); setAnswers((prev) => ({ ...prev, [qId]: val })); }}
@@ -486,6 +524,7 @@ export function Dashboard() {
           {liveRefreshError || 'Descargando datos. El mapa se actualiza a medida que llegan.'}
         </p>}
         <RegionMap geography={geography} subregionsGeography={provincesGeography} level={visibleMapLevel}
+          colorMode={effectiveMapColorMode} hasSustainabilityLayer={hasSustainabilityLayer} onColorModeChange={setMapColorMode}
           results={mapResults} subregionResults={provinceResults}
           coverage={!analysis && visibleMapLevel === level ? coverage?.regions : undefined}
           selected={selected} onSelect={selectRegion} onLevelChange={(nextLevel) => {

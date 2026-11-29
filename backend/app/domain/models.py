@@ -16,6 +16,7 @@ Fraction = Annotated[FiniteFloat, Field(ge=0, le=1, strict=True)]
 Operator = Literal["gte", "lte"]
 Scope = Literal["region", "site"]
 CriterionTier = Literal["primary", "secondary"]
+CriterionPillar = Literal["operational", "sustainability"]
 QuestionType = Literal["select", "number"]
 ObservationStatus = Literal[
     "ok",
@@ -96,6 +97,7 @@ class Criterion(Model):
     metric_id: MetricId
     weight: Nonnegative
     tier: CriterionTier = "primary"
+    pillar: CriterionPillar = "operational"
     rationale: str | None = None
     weight_justification: str | None = None
     is_hypothesis: bool = False
@@ -319,6 +321,7 @@ class ObservationEvidence(Model):
 
 
 class MetricResult(ObservationEvidence):
+    pillar: CriterionPillar = "operational"
     utility: float | None
     weight: float
     contribution_points: float | None
@@ -338,6 +341,9 @@ class RegionResult(Model):
     country_code: str
     rank: int
     score: float | None
+    operational_score: float | None = None
+    sustainability_score: float | None = None
+    sustainability_weight: float = 0.0
     score_min: float
     score_max: float
     data_coverage: float

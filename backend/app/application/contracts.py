@@ -26,6 +26,7 @@ class AnalysisRequest(BaseModel):
 
     profile_id: Identifier
     subtype_id: Identifier | None = None
+    sustainability_enabled: bool = True
     answers: dict[str, AnswerInput] | None = Field(default=None, max_length=32)
     territory: Territory
     weights: dict[str, Weight] | None = Field(default=None, max_length=64)
@@ -40,6 +41,7 @@ class Analysis(BaseModel):
     snapshot_id: str
     profile_id: str
     subtype_id: str | None = None
+    sustainability_enabled: bool = True
     profile_version: str
     algorithm_version: str
     data_mode: DataMode
@@ -76,6 +78,7 @@ class RegionCoverage(BaseModel):
 class Coverage(BaseModel):
     profile_id: str
     subtype_id: str | None = None
+    sustainability_enabled: bool = True
     countries: list[str]
     level: NutsLevel = 2
     region_count: int
@@ -139,6 +142,7 @@ class AlternativePreset(BaseModel):
     subtype_name: str | None = None
     sector: str
     fit_reason: str
+    suggested_sustainability_enabled: bool = True
     suggested_answers: dict[str, str | float] = Field(default_factory=dict)
     suggested_weights: dict[str, float] = Field(default_factory=dict)
     suggested_constraints: list[ConstraintInput] = Field(default_factory=list)
@@ -153,6 +157,7 @@ class RequirementProposal(BaseModel):
     detected_sector: str
     confidence: Literal["high", "medium", "low"]
     summary: str
+    suggested_sustainability_enabled: bool = True
     detected_needs: list[str]
     exclusions_applied: list[str] = Field(default_factory=list)
     unmeasurable_notices: list[str] = Field(default_factory=list)

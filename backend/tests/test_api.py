@@ -92,11 +92,14 @@ def test_weights_requirements_and_unknown_values(client: TestClient) -> None:
     response = client.post(PREFIX + "/analyses", json=request)
     assert response.status_code == 200, response.text
     analysis = response.json()
-    assert all(item["constraint_status"] == "unverified" for item in analysis["results"])
+    assert analysis["sustainability_enabled"] is True
     assert any(item["missing_metrics"] for item in analysis["results"])
     assert any(item["score"] is None for item in analysis["results"])
+    scored = [item for item in analysis["results"] if item["score"] is not None]
+    assert scored and all(item["sustainability_weight"] == pytest.approx(0.175) for item in scored)
+    assert all(item["sustainability_score"] is not None for item in scored)
 
-    request["weights"] = {key: int(key == "tertiary_education_pct") for key in request["weights"]}
+    request["weights"] = {key: float(key == "wind_capacity_factor_pct") for key in request["weights"]}
     request["constraints"].append(
         {"metric_id": "flood_exposure_pct", "operator": "lte", "value": 0, "unit": "%"}
     )
@@ -105,6 +108,47 @@ def test_weights_requirements_and_unknown_values(client: TestClient) -> None:
     results = changed.json()["results"]
     assert [item["region_id"] for item in results] != [item["region_id"] for item in analysis["results"]]
     assert any(item["constraint_status"] == "incompatible" for item in results)
+
+
+def test_sustainability_toggle_in_analyses_and_coverage(client: TestClient) -> None:
+    cov_on = client.get(
+        PREFIX + "/coverage",
+        params={"country": "ES", "profile_id": "theme_park", "subtype_id": "destination_resort", "sustainability_enabled": True},
+    )
+    cov_off = client.get(
+        PREFIX + "/coverage",
+        params={"country": "ES", "profile_id": "theme_park", "subtype_id": "destination_resort", "sustainability_enabled": False},
+    )
+    assert cov_on.status_code == 200 and cov_on.json()["sustainability_enabled"] is True
+    assert cov_off.status_code == 200 and cov_off.json()["sustainability_enabled"] is False
+
+    res_on = client.post(
+        PREFIX + "/analyses",
+        json={
+            "profile_id": "theme_park",
+            "subtype_id": "destination_resort",
+            "sustainability_enabled": True,
+            "territory": {"countries": ["ES"], "level": 2},
+        },
+    ).json()
+    res_off = client.post(
+        PREFIX + "/analyses",
+        json={
+            "profile_id": "theme_park",
+            "subtype_id": "destination_resort",
+            "sustainability_enabled": False,
+            "territory": {"countries": ["ES"], "level": 2},
+        },
+    ).json()
+    assert res_on["sustainability_enabled"] is True
+    assert res_off["sustainability_enabled"] is False
+    top_on = next(r for r in res_on["results"] if r["score"] is not None)
+    top_off = next(r for r in res_off["results"] if r["region_id"] == top_on["region_id"])
+    assert top_on["sustainability_weight"] == pytest.approx(0.175)
+    assert top_on["sustainability_score"] is not None
+    assert top_off["sustainability_weight"] == 0.0
+    assert top_off["sustainability_score"] is None
+    assert top_off["score"] == pytest.approx(top_off["operational_score"])
 
 
 @pytest.mark.parametrize(

@@ -275,7 +275,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 80,
+                  "maxLength": 160,
                   "pattern": "^[A-Z]{2}(,[A-Z]{2})*$"
                 },
                 {
@@ -382,7 +382,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 80,
+              "maxLength": 160,
               "pattern": "^[A-Z]{2}(,[A-Z]{2})*$",
               "title": "Country"
             }
@@ -432,6 +432,16 @@
                 }
               ],
               "title": "Subtype Id"
+            }
+          },
+          {
+            "name": "sustainability_enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Sustainability Enabled"
             }
           }
         ],
@@ -838,6 +848,11 @@
             "type": "string",
             "title": "Fit Reason"
           },
+          "suggested_sustainability_enabled": {
+            "type": "boolean",
+            "title": "Suggested Sustainability Enabled",
+            "default": true
+          },
           "suggested_answers": {
             "additionalProperties": {
               "anyOf": [
@@ -900,6 +915,11 @@
               }
             ],
             "title": "Subtype Id"
+          },
+          "sustainability_enabled": {
+            "type": "boolean",
+            "title": "Sustainability Enabled",
+            "default": true
           },
           "profile_version": {
             "type": "string",
@@ -993,6 +1013,11 @@
               }
             ],
             "title": "Subtype Id"
+          },
+          "sustainability_enabled": {
+            "type": "boolean",
+            "title": "Sustainability Enabled",
+            "default": true
           },
           "answers": {
             "anyOf": [
@@ -1293,6 +1318,11 @@
             ],
             "title": "Subtype Id"
           },
+          "sustainability_enabled": {
+            "type": "boolean",
+            "title": "Sustainability Enabled",
+            "default": true
+          },
           "countries": {
             "items": {
               "type": "string"
@@ -1392,6 +1422,15 @@
             ],
             "title": "Tier",
             "default": "primary"
+          },
+          "pillar": {
+            "type": "string",
+            "enum": [
+              "operational",
+              "sustainability"
+            ],
+            "title": "Pillar",
+            "default": "operational"
           },
           "rationale": {
             "anyOf": [
@@ -1815,6 +1854,15 @@
               }
             ],
             "title": "Proxy"
+          },
+          "pillar": {
+            "type": "string",
+            "enum": [
+              "operational",
+              "sustainability"
+            ],
+            "title": "Pillar",
+            "default": "operational"
           },
           "utility": {
             "anyOf": [
@@ -2521,6 +2569,33 @@
             ],
             "title": "Score"
           },
+          "operational_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operational Score"
+          },
+          "sustainability_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sustainability Score"
+          },
+          "sustainability_weight": {
+            "type": "number",
+            "title": "Sustainability Weight",
+            "default": 0.0
+          },
           "score_min": {
             "type": "number",
             "title": "Score Min"
@@ -2643,6 +2718,33 @@
               }
             ],
             "title": "Score"
+          },
+          "operational_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operational Score"
+          },
+          "sustainability_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sustainability Score"
+          },
+          "sustainability_weight": {
+            "type": "number",
+            "title": "Sustainability Weight",
+            "default": 0.0
           },
           "score_min": {
             "type": "number",
@@ -2787,6 +2889,11 @@
           "summary": {
             "type": "string",
             "title": "Summary"
+          },
+          "suggested_sustainability_enabled": {
+            "type": "boolean",
+            "title": "Suggested Sustainability Enabled",
+            "default": true
           },
           "detected_needs": {
             "items": {

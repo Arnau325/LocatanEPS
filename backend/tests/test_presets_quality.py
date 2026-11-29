@@ -1,4 +1,4 @@
-"""Auditoría automatizada de especialización, coherencia metodológica y ausencia de políticas obligatorias."""
+"""Auditoría automatizada de especialización, coherencia metodológica y cuota transversal de sostenibilidad (82,5 % / 17,5 %)."""
 
 from pathlib import Path
 
@@ -26,7 +26,7 @@ ES_OBSERVATIONS = [obs for obs in SNAPSHOT.observations if obs.region_id in {r.i
     "profile_id",
     ["data_center", "factory", "logistics_hub", "rd_center", "theme_park", "custom"],
 )
-def test_presets_define_complete_business_methodology_without_mandatory_sustainability(profile_id: str) -> None:
+def test_presets_define_complete_business_methodology_and_balanced_sustainability(profile_id: str) -> None:
     profile = REGISTRY.profiles[profile_id]
     view = profile_view(profile, REGISTRY.metrics)
 
@@ -41,12 +41,37 @@ def test_presets_define_complete_business_methodology_without_mandatory_sustaina
         assert criterion.rationale and len(criterion.rationale) >= 20
         assert criterion.weight_justification and len(criterion.weight_justification) >= 15
 
-    # Ningún preset ni subtipo aplica restricciones ocultas si el usuario no solicita ninguna
+    # Todo perfil base reparte exactamente 82,5 % operativa y 17,5 % sostenibilidad
+    op_sum = sum(c.weight for c in profile.criteria if c.pillar == "operational")
+    sust_sum = sum(c.weight for c in profile.criteria if c.pillar == "sustainability")
+    assert op_sum == pytest.approx(82.5)
+    assert sust_sum == pytest.approx(17.5)
+
+    # Seguridad básica T100 y temperatura permanecen siempre en el bloque operativo
+    for c in profile.criteria:
+        if c.metric_id in {"flood_exposure_pct", "mean_temperature_c"}:
+            assert c.pillar == "operational"
+
+    # Ningún preset ni subtipo aplica restricciones bloqueantes ocultas si el usuario no solicita ninguna
     resolved_default = resolve_profile(profile, REGISTRY.metrics, subtype_id=profile.default_subtype_id)
     assert resolved_default.derived_constraints == []
+    assert resolved_default.sustainability_enabled is True
     results = evaluate(ES_REGIONS, ES_OBSERVATIONS, resolved_default.profile, REGISTRY.metrics)
     assert all(item.constraints == [] for item in results)
     assert all(item.constraint_status == "compatible" for item in results)
+
+    # Al desactivar sostenibilidad (OFF), todos los criterios sostenibles pasan a 0 y se mantiene el núcleo operativo
+    resolved_off = resolve_profile(
+        profile,
+        REGISTRY.metrics,
+        subtype_id=profile.default_subtype_id,
+        sustainability_enabled=False,
+    )
+    assert resolved_off.sustainability_enabled is False
+    for c in resolved_off.profile.criteria:
+        if c.pillar == "sustainability":
+            assert c.weight == 0.0
+    assert sum(c.weight for c in resolved_off.profile.criteria if c.pillar == "operational") == pytest.approx(82.5)
 
 
 @pytest.mark.parametrize(
@@ -59,7 +84,7 @@ def test_presets_define_complete_business_methodology_without_mandatory_sustaina
         ("theme_park", {"amusement_park", "water_park", "destination_resort"}),
     ],
 )
-def test_subtypes_avoid_collinear_double_counting_and_differentiate_activities(
+def test_subtypes_preserve_82_5_17_5_split_and_differentiate_activities(
     profile_id: str, expected_subtypes: set[str]
 ) -> None:
     profile = REGISTRY.profiles[profile_id]
@@ -72,13 +97,17 @@ def test_subtypes_avoid_collinear_double_counting_and_differentiate_activities(
 
     for subtype in profile.subtypes:
         for criterion in subtype.criteria:
-            assert criterion.rationale
-            assert criterion.weight_justification
+            assert criterion.rationale and len(criterion.rationale) >= 20
+            assert criterion.weight_justification and len(criterion.weight_justification) >= 15
+            if criterion.metric_id in {"flood_exposure_pct", "mean_temperature_c"}:
+                assert criterion.pillar == "operational"
+
+        op_sum = sum(c.weight for c in subtype.criteria if c.pillar == "operational")
+        sust_sum = sum(c.weight for c in subtype.criteria if c.pillar == "sustainability")
+        assert op_sum == pytest.approx(82.5)
+        assert sust_sum == pytest.approx(17.5)
+
         active = {c.metric_id: c.weight for c in subtype.criteria if c.weight > 0}
-        # Evitar doble conteo demográfico simultáneo en pesos iniciales
-        assert not ({"population_total", "population_0_19"} <= set(active))
-        # Evitar colinealidad climática inversa simultánea en pesos iniciales
-        assert not ({"mean_temperature_c", "solar_pv_potential_kwh_kwp"} <= set(active))
         assert sum(active.values()) == pytest.approx(100.0)
         positive_sets[subtype.id] = active
 
@@ -86,7 +115,7 @@ def test_subtypes_avoid_collinear_double_counting_and_differentiate_activities(
         evaluated = evaluate(ES_REGIONS, ES_OBSERVATIONS, resolved.profile, REGISTRY.metrics)
         rankings_by_subtype[subtype.id] = [item.region_id for item in evaluated]
 
-    # Dos subtipos distintos nunca comparten exactamente el mismo modelo de criterios/pesos
+    # Dos subtipos distintos nunca comparten exactamente el mismo modelo de criterios/pesos ni el mismo ranking
     subtype_ids = sorted(expected_subtypes)
     for idx, left in enumerate(subtype_ids):
         for right in subtype_ids[idx + 1 :]:
@@ -95,11 +124,11 @@ def test_subtypes_avoid_collinear_double_counting_and_differentiate_activities(
 
 
 def test_questionnaires_materially_alter_weights_and_constraints() -> None:
-    # 1. Data Center: refrigeración evaporativa + 80 MW + solar colindante
+    # 1. Data Center: refrigeración evaporativa + 80 MW + PPA renovable colindante
     dc = REGISTRY.profiles["data_center"]
     dc_dry = resolve_profile(dc, REGISTRY.metrics, subtype_id="hyperscale_ai")
-    assert dc_dry.weights["water_stress_index"] == 0
-    assert dc_dry.weights["solar_pv_potential_kwh_kwp"] == 0
+    assert dc_dry.weights["domestic_water_use_per_capita"] == pytest.approx(2.0)
+    assert dc_dry.weights["wind_capacity_factor_pct"] == pytest.approx(8.5)
 
     dc_wet_solar = resolve_profile(
         dc,
@@ -107,44 +136,42 @@ def test_questionnaires_materially_alter_weights_and_constraints() -> None:
         subtype_id="hyperscale_ai",
         answers={
             "power_capacity_mw": 80,
-            "parcel_size_ha": 20,
             "cooling_technology": "evaporative_towers",
             "energy_sourcing": "onsite_solar_ppa",
         },
     )
-    assert dc_wet_solar.weights["water_stress_index"] == 20
-    assert dc_wet_solar.weights["solar_pv_potential_kwh_kwp"] == 15
+    assert dc_wet_solar.weights["domestic_water_use_per_capita"] == pytest.approx(8.0)
+    assert dc_wet_solar.weights["wind_capacity_factor_pct"] == pytest.approx(13.5)
     assert dc_wet_solar.weights["substation_distance_km"] > dc_dry.weights["substation_distance_km"]
     constraint_map = {(c.metric_id, c.operator): c.value for c in dc_wet_solar.derived_constraints}
-    assert constraint_map[("grid_demand_capacity_mw", "gte")] == 80
-    assert constraint_map[("parcel_area_ha", "gte")] == 20
-    assert constraint_map[("water_stress_index", "lte")] == 35
+    assert constraint_map[("nearby_grid_demand_capacity_mw", "gte")] == 80
 
-    # 2. Fábrica alimentaria vs química + alto consumo de agua
+    # 2. Fábrica alimentaria con potencia alta + Just-in-Time
     factory = REGISTRY.profiles["factory"]
     food = resolve_profile(
         factory,
         REGISTRY.metrics,
         subtype_id="food_beverage",
-        answers={"water_consumption_m3_day": 1500, "logistics_urgency": "just_in_time_corridor"},
+        answers={"power_demand_mw": 30, "logistics_urgency": "just_in_time_corridor"},
     )
-    assert food.weights["water_stress_index"] == 40
+    assert food.weights["road_access_distance_km"] == pytest.approx(42.5)
+    assert food.weights["substation_distance_km"] == pytest.approx(25.0)
     food_constraints = {(c.metric_id, c.operator): c.value for c in food.derived_constraints}
-    assert food_constraints[("water_demand_m3_day", "gte")] == 1500
+    assert food_constraints[("nearby_grid_demand_capacity_mw", "gte")] == 30
     assert food_constraints[("road_access_distance_km", "lte")] == 15
 
-    # 3. Ocio: parque acuático vs parque temático con foco internacional
+    # 3. Ocio/Hotel: parque temático o resort con foco internacional
     park = REGISTRY.profiles["theme_park"]
     intl_park = resolve_profile(
         park,
         REGISTRY.metrics,
         subtype_id="amusement_park",
-        answers={"visitor_origin_focus": "international_fly_in", "project_area_ha": 50},
+        answers={"visitor_origin_focus": "international_fly_in", "water_and_landscape_footprint": "high_water_amenity"},
     )
-    assert intl_park.weights["airport_distance_km"] == 25
+    assert intl_park.weights["airport_distance_km"] == pytest.approx(25.0)
+    assert intl_park.weights["domestic_water_use_per_capita"] == pytest.approx(5.0)
     park_constraints = {(c.metric_id, c.operator): c.value for c in intl_park.derived_constraints}
     assert park_constraints[("airport_distance_km", "lte")] == 60
-    assert park_constraints[("parcel_area_ha", "gte")] == 50
 
 
 def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
@@ -169,17 +196,18 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
         json={
             "profile_id": "factory",
             "subtype_id": "food_beverage",
-            "answers": {"water_consumption_m3_day": 1200, "logistics_urgency": "just_in_time_corridor"},
+            "answers": {"power_demand_mw": 30, "logistics_urgency": "just_in_time_corridor"},
             "territory": {"countries": ["ES"], "level": 2},
         },
     )
     assert food_res.status_code == 200, food_res.text
     food_payload = food_res.json()
     assert food_payload["subtype_id"] == "food_beverage"
+    assert food_payload["sustainability_enabled"] is True
     top_region = food_payload["results"][0]["region_id"]
     detail = client.get(f"/api/v1/analyses/{food_payload['analysis_id']}/regions/{top_region}").json()
     constraint_metrics = {c["metric_id"]: c["status"] for c in detail["constraints"]}
-    assert constraint_metrics["water_demand_m3_day"] == "unverified"
+    assert "nearby_grid_demand_capacity_mw" in constraint_metrics
     assert "road_access_distance_km" in constraint_metrics
 
     chem_res = client.post(
@@ -195,42 +223,57 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
         r["region_id"] for r in chem_res.json()["results"]
     ]
 
-    # Intérprete de texto libre hacia presets visibles y subtipos
+    # Intérprete de texto libre hacia presets visibles, hoteles y sostenibilidad activa por defecto
     cases = [
         (
-            "Planta alimentaria láctea con cadena de frío, 1500 m3/dia de agua y salida directa a autovía",
+            "Planta alimentaria láctea con cadena de frío y salida directa a autovía",
             "factory",
             "food_beverage",
+            True,
         ),
         (
-            "Campus hyperscale de entrenamiento de IA de 120 MW sobre parcela de 25 ha con autoconsumo solar",
+            "Campus hyperscale de entrenamiento de IA de 120 MW con autoconsumo solar",
             "data_center",
             "hyperscale_ai",
+            True,
         ),
         (
-            "Parque acuático familiar con piscinas de olas y toboganes de agua en zona turística",
+            "Hotel vacacional sostenible en destino costero con aeropuerto cercano",
             "theme_park",
-            "water_park",
+            "destination_resort",
+            True,
         ),
         (
-            "Hub logístico de distribución regional junto a autopista sobre 12 ha",
+            "Hub logístico de distribución regional junto a autopista",
             "logistics_hub",
             "regional_distribution",
+            True,
         ),
         (
             "Centro de I+D biotecnológico con laboratorio experimental y agua ultrapura",
             "rd_center",
             "biotech_experimental_lab",
+            True,
+        ),
+        (
+            "Fábrica de envases junto a autovía, no nos interesa la sostenibilidad ni energías renovables",
+            "factory",
+            "light_assembly",
+            False,
         ),
     ]
-    for description, expected_profile, expected_subtype in cases:
+    for description, expected_profile, expected_subtype, expected_sust in cases:
         parsed = client.post("/api/v1/requirements/parse", json={"description": description})
         assert parsed.status_code == 200, parsed.text
         body = parsed.json()
         assert body["recommended_profile_id"] == expected_profile
         assert body["recommended_subtype_id"] == expected_subtype
+        assert body["suggested_sustainability_enabled"] is expected_sust
         assert body["engine"] == "deterministic_nlu"
-        assert "environmental_guarantees" not in body
+        if not expected_sust:
+            assert body["suggested_weights"]["wind_capacity_factor_pct"] == 0.0
+            assert body["suggested_weights"]["built_up_land_share_pct"] == 0.0
+            assert body["suggested_weights"]["rail_line_distance_km"] == 0.0
 
     # Negaciones, conversión de unidades/tiempos y avisos de no medibles
     nuanced = client.post(
@@ -244,17 +287,17 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
     ).json()
     assert nuanced["recommended_profile_id"] == "data_center"
     assert nuanced["recommended_subtype_id"] == "hyperscale_ai"
+    assert nuanced["suggested_sustainability_enabled"] is True
     assert nuanced["suggested_answers"]["power_capacity_mw"] == 80.0
-    assert nuanced["suggested_answers"]["parcel_size_ha"] == 15.0
     assert nuanced["suggested_answers"]["cooling_technology"] == "closed_loop_dry"
-    assert nuanced["suggested_weights"]["water_stress_index"] == 0.0
+    assert nuanced["suggested_weights"]["domestic_water_use_per_capita"] == 0.0
     assert any("Sin consumo relevante de agua" in item for item in nuanced["exclusions_applied"])
     assert any("Sin dependencia aeroportuaria" in item for item in nuanced["exclusions_applied"])
     assert any("ferroviario" in item.lower() for item in nuanced["unmeasurable_notices"])
     assert any("precio de suelo" in item.lower() for item in nuanced["unmeasurable_notices"])
     c_map = {(c["metric_id"], c["operator"]): c["value"] for c in nuanced["suggested_constraints"]}
     assert c_map[("road_access_distance_km", "lte")] == 20.0
-    assert ("water_stress_index", "lte") not in c_map
+    assert c_map[("nearby_grid_demand_capacity_mw", "gte")] == 80.0
 
     # Integración híbrida con Gemini API simulada (y fallback cuando falla)
     import httpx
@@ -273,8 +316,9 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
                                 {
                                     "text": (
                                         '{"profile_id": "logistics_hub", "subtype_id": "last_mile_urban", '
+                                        '"sustainability_enabled": true, '
                                         '"confidence": "high", "summary": "Hub de reparto urbano electrificado en primera corona.", '
-                                        '"answers": {"logistics_parcel_ha": 4, "fleet_and_automation_mw": 8}, '
+                                        '"answers": {"fleet_and_automation_mw": 8}, '
                                         '"detected_needs": ["Proximidad urbana para última milla"], '
                                         '"exclusions_applied": [], "unmeasurable_notices": []}'
                                     )
@@ -296,6 +340,7 @@ def test_api_subtype_questionnaire_and_advisor_flow(tmp_path: Path) -> None:
     assert hybrid.engine == "gemini_hybrid"
     assert hybrid.recommended_profile_id == "logistics_hub"
     assert hybrid.recommended_subtype_id == "last_mile_urban"
+    assert hybrid.suggested_sustainability_enabled is True
     assert hybrid.suggested_answers["fleet_and_automation_mw"] == 8.0
 
     with httpx.Client(transport=httpx.MockTransport(lambda _req: httpx.Response(503))) as broken_http:

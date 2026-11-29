@@ -21,7 +21,7 @@ from app.application.contracts import (
 from app.domain.models import RegionDetail
 from app.domain.profiles import ProfileView, profile_view
 
-QueryCountries = Annotated[str, Query(max_length=80, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
+QueryCountries = Annotated[str, Query(max_length=160, pattern=r"^[A-Z]{2}(,[A-Z]{2})*$")]
 QueryLevel = Annotated[int, Query(ge=2, le=3)]
 QuerySubtype = Annotated[str | None, Query(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
 
@@ -61,8 +61,16 @@ def router_for(service: AnalysisService) -> APIRouter:
         level: QueryLevel = 2,
         snapshot_id: Identifier | None = None,
         subtype_id: QuerySubtype = None,
+        sustainability_enabled: bool = True,
     ) -> Coverage:
-        return service.coverage(profile_id, country.split(","), level=level, snapshot_id=snapshot_id, subtype_id=subtype_id)
+        return service.coverage(
+            profile_id,
+            country.split(","),
+            level=level,
+            snapshot_id=snapshot_id,
+            subtype_id=subtype_id,
+            sustainability_enabled=sustainability_enabled,
+        )
 
     @router.post(
         "/analyses",

@@ -49,7 +49,8 @@ def test_batches_preserve_point_order_and_isolate_failures(tmp_path, monkeypatch
     results = asyncio.run(run())
     assert sorted(batches) == [1, 25]
     assert results[0] == {"lat": 40, "lng": -4}
-    assert results[3] is None and results[25] is None
+    assert results[3] == {"__locatan_error__": "fetch_error_point"}
+    assert results[25] == {"__locatan_error__": "fetch_error_http_422"}
     assert results[24]["lng"] == pytest.approx(-3.76)
 
 

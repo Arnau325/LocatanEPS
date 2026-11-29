@@ -7,13 +7,14 @@ const sampleProfile: Profile = {
   sector: 'industrial',
   name: 'Planta industrial',
   description: 'Perfil de prueba',
-  version: '2.0.0',
+  version: '2.1.0',
   default_subtype_id: 'food_beverage',
   criteria: [
     {
       metric_id: 'road_access_distance_km',
-      weight: 50,
+      weight: 82.5,
       tier: 'primary',
+      pillar: 'operational',
       is_hypothesis: true,
       label: 'Distancia a vías principales',
       description: 'Desc',
@@ -26,26 +27,27 @@ const sampleProfile: Profile = {
       utility_min: 2,
       utility_max: 40,
       aggregation: 'weighted_median',
-      availability: 'fixture_only',
+      availability: 'validated',
       proxy: null,
     },
     {
-      metric_id: 'water_stress_index',
-      weight: 50,
-      tier: 'primary',
+      metric_id: 'wind_capacity_factor_pct',
+      weight: 17.5,
+      tier: 'secondary',
+      pillar: 'sustainability',
       is_hypothesis: true,
-      label: 'Índice de estrés hídrico',
+      label: 'Factor de capacidad eólica',
       description: 'Desc',
-      category: 'environment',
+      category: 'energy',
       unit: '%',
-      direction: 'minimize',
+      direction: 'maximize',
       valid_min: 0,
       valid_max: 100,
       utility_type: 'linear',
-      utility_min: 5,
-      utility_max: 60,
-      aggregation: 'regional_total',
-      availability: 'fixture_only',
+      utility_min: 15,
+      utility_max: 45,
+      aggregation: 'weighted_median',
+      availability: 'validated',
       proxy: null,
     },
   ],
@@ -61,29 +63,11 @@ const sampleProfile: Profile = {
       key_preferences: [],
       criteria: [
         {
-          metric_id: 'water_stress_index',
-          weight: 60,
-          tier: 'primary',
-      is_hypothesis: true,
-          label: 'Índice de estrés hídrico',
-          description: 'Desc',
-          category: 'environment',
-          unit: '%',
-          direction: 'minimize',
-          valid_min: 0,
-          valid_max: 100,
-          utility_type: 'linear',
-          utility_min: 5,
-          utility_max: 60,
-          aggregation: 'regional_total',
-          availability: 'fixture_only',
-          proxy: null,
-        },
-        {
           metric_id: 'road_access_distance_km',
-          weight: 40,
+          weight: 82.5,
           tier: 'primary',
-      is_hypothesis: true,
+          pillar: 'operational',
+          is_hypothesis: true,
           label: 'Distancia a vías principales',
           description: 'Desc',
           category: 'accessibility',
@@ -95,20 +79,40 @@ const sampleProfile: Profile = {
           utility_min: 2,
           utility_max: 40,
           aggregation: 'weighted_median',
-          availability: 'fixture_only',
+          availability: 'validated',
+          proxy: null,
+        },
+        {
+          metric_id: 'domestic_water_use_per_capita',
+          weight: 17.5,
+          tier: 'secondary',
+          pillar: 'sustainability',
+          is_hypothesis: true,
+          label: 'Consumo doméstico de agua por habitante',
+          description: 'Desc',
+          category: 'environment',
+          unit: 'L/persona/día',
+          direction: 'minimize',
+          valid_min: 0,
+          valid_max: 2000,
+          utility_type: 'linear',
+          utility_min: 80,
+          utility_max: 220,
+          aggregation: 'weighted_median',
+          availability: 'validated',
           proxy: null,
         },
       ],
       allowed_constraints: [
         {
-          metric_id: 'water_demand_m3_day',
-          label: 'Caudal de agua garantizado en parcela',
-          description: 'Caudal diario',
-          unit: 'm³/día',
+          metric_id: 'nearby_grid_demand_capacity_mw',
+          label: 'Capacidad eléctrica del nodo cercano',
+          description: 'Potencia firme',
+          unit: 'MW',
           operators: ['gte'],
-          scope: 'site',
+          scope: 'region',
           valid_min: 0,
-          valid_max: 500000,
+          valid_max: 10000,
         },
         {
           metric_id: 'road_access_distance_km',
@@ -126,15 +130,15 @@ const sampleProfile: Profile = {
   ],
   questionnaire: [
     {
-      id: 'water_consumption_m3_day',
-      prompt: 'Consumo diario de agua',
-      impact_explanation: 'Sube peso hídrico desde 1000 m³/día',
+      id: 'power_demand_mw',
+      prompt: 'Potencia requerida',
+      impact_explanation: 'Sube peso desde 25 MW',
       question_type: 'number',
-      target_constraint_metric: 'water_demand_m3_day',
+      target_constraint_metric: 'nearby_grid_demand_capacity_mw',
       target_operator: 'gte',
-      unit: 'm³/día',
+      unit: 'MW',
       threshold_rules: [
-        { min_value: 1000, weight_deltas: { water_stress_index: 15 } },
+        { min_value: 25, weight_deltas: { domestic_water_use_per_capita: 5 } },
       ],
     },
     {
@@ -156,34 +160,50 @@ const sampleProfile: Profile = {
   ],
 };
 
-describe('resolución guiada de subtipos, cuestionario y overrides manuales', () => {
-  it('aplica el cuestionario y preserva los overrides manuales al cambiar otras respuestas', () => {
+describe('resolución guiada de subtipos, sostenibilidad ON/OFF y overrides manuales', () => {
+  it('mantiene el reparto 82,5 % / 17,5 % por defecto y permite desactivar sostenibilidad', () => {
     const initialAnswers = defaultAnswers(sampleProfile, 'food_beverage');
-    expect(initialAnswers).toEqual({ water_consumption_m3_day: '', logistics_urgency: 'standard' });
+    expect(initialAnswers).toEqual({ power_demand_mw: '', logistics_urgency: 'standard' });
 
+    const baselineOn = resolveEffectiveConfiguration(sampleProfile, 'food_beverage', initialAnswers, {}, {}, true);
+    expect(baselineOn.sustainabilityEnabled).toBe(true);
+    expect(baselineOn.operationalSharePct).toBeCloseTo(82.5);
+    expect(baselineOn.sustainabilitySharePct).toBeCloseTo(17.5);
+    expect(baselineOn.weights.domestic_water_use_per_capita).toBe(17.5);
+
+    const baselineOff = resolveEffectiveConfiguration(sampleProfile, 'food_beverage', initialAnswers, {}, {}, false);
+    expect(baselineOff.sustainabilityEnabled).toBe(false);
+    expect(baselineOff.operationalSharePct).toBeCloseTo(100);
+    expect(baselineOff.sustainabilitySharePct).toBeCloseTo(0);
+    expect(baselineOff.weights.domestic_water_use_per_capita).toBe(0);
+    expect(baselineOff.weights.road_access_distance_km).toBe(82.5);
+  });
+
+  it('aplica el cuestionario y preserva los overrides manuales al cambiar otras respuestas', () => {
     const step1 = resolveEffectiveConfiguration(
       sampleProfile,
       'food_beverage',
-      { water_consumption_m3_day: '1200', logistics_urgency: 'standard' },
-      { road_access_distance_km: 25 },
+      { power_demand_mw: '30', logistics_urgency: 'standard' },
+      { road_access_distance_km: 50 },
       {},
+      true,
     );
-    expect(step1.weights.water_stress_index).toBe(75);
-    expect(step1.weights.road_access_distance_km).toBe(25);
+    expect(step1.weights.domestic_water_use_per_capita).toBe(22.5);
+    expect(step1.weights.road_access_distance_km).toBe(50);
     expect(step1.constraintsPayload).toEqual([
-      { metric_id: 'water_demand_m3_day', operator: 'gte', value: 1200, unit: 'm³/día' },
+      { metric_id: 'nearby_grid_demand_capacity_mw', operator: 'gte', value: 30, unit: 'MW' },
     ]);
 
-    // Si cambia otra pregunta del cuestionario, el override manual en road_access_distance_km se respeta
     const step2 = resolveEffectiveConfiguration(
       sampleProfile,
       'food_beverage',
-      { water_consumption_m3_day: '1200', logistics_urgency: 'jit' },
-      { road_access_distance_km: 25 },
+      { power_demand_mw: '30', logistics_urgency: 'jit' },
+      { road_access_distance_km: 50 },
       {},
+      true,
     );
-    expect(step2.questionnaireWeights.road_access_distance_km).toBe(50);
-    expect(step2.weights.road_access_distance_km).toBe(25);
+    expect(step2.questionnaireWeights.road_access_distance_km).toBe(92.5);
+    expect(step2.weights.road_access_distance_km).toBe(50);
     expect(step2.constraintsPayload).toHaveLength(2);
   });
 });

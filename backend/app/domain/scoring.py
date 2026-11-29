@@ -14,6 +14,7 @@ from app.domain.models import (
     ConstraintInput,
     ConstraintResult,
     ConstraintStatus,
+    CriterionPillar,
     MetricDefinition,
     MetricResult,
     MetricStatus,
@@ -217,12 +218,14 @@ def _detail(
     metric: MetricDefinition,
     observation: Observation | None,
     status: MetricStatus,
+    pillar: CriterionPillar,
     normalized: float | None,
     weight: float,
     contribution: float | None,
 ) -> MetricResult:
     return MetricResult(
         **_evidence(metric, observation, status).model_dump(),
+        pillar=pillar,
         utility=normalized,
         weight=weight,
         contribution_points=contribution,
@@ -249,6 +252,9 @@ def evaluate(
     if len(indexed) != len(observations):
         raise ValueError("Hay observaciones duplicadas para la misma región e indicador.")
     definitions = [metrics[criterion.metric_id] for criterion in profile.criteria]
+    pillars: list[CriterionPillar] = [criterion.pillar for criterion in profile.criteria]
+    op_mask = np.array([pillar == "operational" for pillar in pillars], dtype=bool)
+    sust_mask = ~op_mask
     shape = (len(regions), len(definitions))
     utilities = np.full(shape, np.nan)
     confidence = np.zeros(shape)
@@ -309,6 +315,20 @@ def evaluate(
         # bound already used for ranking, so low evidence reduces the displayed
         # score instead of presenting the observed-only mean as equally certain.
         score = float(minima[row]) if publish else None
+        op_weight_total = float(effective_weights[row, op_mask].sum()) if op_mask.any() else 0.0
+        sust_weight_total = float(effective_weights[row, sust_mask].sum()) if sust_mask.any() else 0.0
+        operational_score: float | None = None
+        sustainability_score: float | None = None
+        if publish and op_weight_total > COVERAGE_EPSILON:
+            op_cov = float((confidence[row, op_mask] * effective_weights[row, op_mask]).sum() / op_weight_total)
+            if op_cov > 0 and op_cov + COVERAGE_EPSILON >= publish_threshold:
+                operational_score = float(np.clip(100.0 * contributions[row, op_mask].sum() / op_weight_total, 0.0, 100.0))
+        if publish and sust_weight_total > COVERAGE_EPSILON:
+            sust_cov = float((confidence[row, sust_mask] * effective_weights[row, sust_mask]).sum() / sust_weight_total)
+            if sust_cov > 0 and sust_cov + COVERAGE_EPSILON >= publish_threshold:
+                sustainability_score = float(
+                    np.clip(100.0 * contributions[row, sust_mask].sum() / sust_weight_total, 0.0, 100.0)
+                )
         status: ResultStatus = "insufficient_data"
         if publish:
             has_missing_weight = bool(np.any((confidence[row] < 1) & (effective_weights[row] > 0)))
@@ -323,6 +343,7 @@ def evaluate(
                 metric,
                 indexed.get((region.id, metric.id)),
                 statuses[row][column],
+                pillars[column],
                 float(utilities[row, column]) if known[row, column] else None,
                 float(effective_weights[row, column]),
                 float(100 * contributions[row, column]) if known[row, column] else None,
@@ -372,6 +393,9 @@ def evaluate(
             country_code=region.country_code,
             rank=0,
             score=score,
+            operational_score=operational_score,
+            sustainability_score=sustainability_score,
+            sustainability_weight=sust_weight_total if available_weights[row] > 0 else 0.0,
             score_min=float(minima[row]),
             score_max=float(maxima[row]),
             data_coverage=coverage,

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as LibreMap, type Marker } from 'maplibre-gl';
 import type { FeatureCollection, Geometry } from 'geojson';
-import { Layers, LocateFixed, Map as MapIcon, X } from 'lucide-react';
-import type { Geography, NutsLevel, Region, RegionCoverage } from '../lib/api/client';
+import { Layers, Leaf, LocateFixed, Map as MapIcon, X } from 'lucide-react';
+import type { Geography, MapColorMode, NutsLevel, Region, RegionCoverage } from '../lib/api/client';
 import { constraintLabels, format, mapColors, percent, scoreColor } from '../lib/results';
 
 const sourceId = 'nuts';
@@ -135,6 +135,11 @@ function tooltip(
     const line = document.createElement('div');
     line.textContent = `${format(region.score)} / 100 · ${percent(region.data_coverage)} · ${constraintLabels[region.constraint_status]}`;
     content.append(line);
+    if ((region.sustainability_weight ?? 0) > 0 && region.sustainability_score != null) {
+      const sustLine = document.createElement('div');
+      sustLine.textContent = `🌱 Sostenibilidad: ${format(region.sustainability_score)} / 100 (${format((region.sustainability_weight ?? 0) * 100, 1)} % peso)`;
+      content.append(sustLine);
+    }
     for (const diagnostic of region.coverage_diagnostics ?? []) {
       const detail = document.createElement('div');
       detail.textContent = `${diagnostic.split(':')[0]}: ${diagnosticText(diagnostic)}`;
@@ -157,16 +162,35 @@ type Props = {
   geography?: Geography;
   subregionsGeography?: Geography;
   level: NutsLevel;
+  colorMode?: MapColorMode;
+  hasSustainabilityLayer?: boolean;
   results: Region[];
   subregionResults?: Region[];
   coverage?: RegionCoverage[];
   selected: string | null;
   onSelect: (id: string | null) => void;
   onLevelChange: (level: NutsLevel) => void;
+  onColorModeChange?: (mode: MapColorMode) => void;
 };
 
+function regionDisplayValue(region: Region | undefined, mode: MapColorMode): number | null | undefined {
+  if (!region) return undefined;
+  return mode === 'sustainability' ? region.sustainability_score : region.score;
+}
+
 export function RegionMap({
-  geography, subregionsGeography, level, results, subregionResults = [], coverage, selected, onSelect, onLevelChange,
+  geography,
+  subregionsGeography,
+  level,
+  colorMode = 'global',
+  hasSustainabilityLayer = false,
+  results,
+  subregionResults = [],
+  coverage,
+  selected,
+  onSelect,
+  onLevelChange,
+  onColorModeChange,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
@@ -389,10 +413,13 @@ export function RegionMap({
         const provinces = level === 2
           ? subregionResults.filter((item) => item.region_id.startsWith(properties.region_id))
           : [];
-        const provinceScores = provinces.flatMap((item) => item.score === null ? [] : [item.score]);
+        const provinceScores = provinces.flatMap((item) => {
+          const val = regionDisplayValue(item, colorMode);
+          return val === null || val === undefined ? [] : [val];
+        });
         const displayedScore = provinceScores.length
           ? provinceScores.reduce((sum, score) => sum + score, 0) / provinceScores.length
-          : region?.score;
+          : regionDisplayValue(region, colorMode);
         const diagnostics = [
           ...(region?.coverage_diagnostics ?? []),
           ...provinces.flatMap((item) => item.coverage_diagnostics ?? []),
@@ -414,7 +441,7 @@ export function RegionMap({
     instance.once('idle', applyRegionState);
     applyRegionState();
     return () => { instance.off('idle', applyRegionState); };
-  }, [ready, results, subregionResults, level, coverage, selected, geography]);
+  }, [ready, results, subregionResults, level, colorMode, coverage, selected, geography]);
 
   useEffect(() => {
     const instance = map.current;
@@ -452,9 +479,10 @@ export function RegionMap({
         const coverageRegion = coverageById.get(id);
         const diagnostics = child?.coverage_diagnostics ?? [];
         const reasonColor = diagnosticColor(diagnostics);
+        const childScore = regionDisplayValue(child, colorMode);
         instance.setFeatureState({ source: subSourceId, id }, {
           color: child ? (child.constraint_status === 'incompatible' ? mapColors.excluded
-            : child.score !== null ? scoreColor(child.score)
+            : childScore !== null && childScore !== undefined ? scoreColor(childScore)
               : diagnostics.length ? reasonColor : mapColors.unknown)
             : coverageRegion?.eligible ? mapColors.low
               : coverageRegion ? mapColors.unknown : mapColors.idle,
@@ -467,7 +495,7 @@ export function RegionMap({
     instance.once('idle', applyChildState);
     applyChildState();
     return () => { instance.off('idle', applyChildState); };
-  }, [childSubregions, coverage, subregionResults, ready, selected]);
+  }, [childSubregions, colorMode, coverage, subregionResults, ready, selected]);
 
   useEffect(() => {
     if (!selected || !map.current || !geography) return;
@@ -497,6 +525,13 @@ export function RegionMap({
             <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>NUTS 2</button>
             <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>NUTS 3</button>
           </div>
+          {hasSustainabilityLayer && onColorModeChange && (
+            <div className="map-level-switch" role="group" aria-label="Capa del mapa">
+              <Leaf size={13} aria-hidden="true" />
+              <button type="button" aria-pressed={colorMode === 'global'} onClick={() => onColorModeChange('global')}>Idoneidad</button>
+              <button type="button" aria-pressed={colorMode === 'sustainability'} onClick={() => onColorModeChange('sustainability')}>Sostenibilidad</button>
+            </div>
+          )}
           {activeParent && childSubregions.length > 0 && (
             <div className="map-drilldown-bar" data-testid="nuts3-drilldown">
               <span>Unidades NUTS 3 de <strong>{activeParent.properties.name}</strong> · {childSubregions.length}</span>
@@ -512,7 +547,7 @@ export function RegionMap({
           onClick={resetView}><LocateFixed size={17} /></button>
       )}
       <div className="map-legend" aria-label="Leyenda del mapa">
-        <strong>Idoneidad territorial · puntuación</strong>
+        <strong>{colorMode === 'sustainability' ? '🌱 Sostenibilidad y renovables · puntuación' : 'Idoneidad territorial · puntuación'}</strong>
         <div className="map-score-scale" aria-label="Escala continua: 1, puntuación mínima; 100, puntuación máxima">
           <span>1</span><i /><span>100</span>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, ChevronRight, ClipboardCheck, Layers3, MapPin, TriangleAlert, X } from 'lucide-react';
+import { BarChart3, ChevronRight, ClipboardCheck, Layers3, Leaf, MapPin, TriangleAlert, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, NutsLevel, Profile, Region, Subtype } from '../lib/api/client';
 import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
@@ -23,7 +23,19 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
       <button className="ranking-row" onClick={() => onSelect(region.region_id)} aria-pressed={selected === region.region_id}>
         <span className="rank-number">{String(index + 1).padStart(2, '0')}</span>
         <span className="rank-name"><strong>{region.name}</strong><small>{region.region_id} · {percent(region.data_coverage)}</small>
-          <small className={region.constraint_status}>{constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Provisional' : ''}</small>
+          <small className="rank-meta-line">
+            <span className={region.constraint_status}>
+              {constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Provisional' : ''}
+            </span>
+            {(region.sustainability_weight ?? 0) > 0 && region.sustainability_score != null && (
+              <span
+                className="sust-pill"
+                title={`Sostenibilidad y renovables: ${format(region.sustainability_score)} / 100 (${format((region.sustainability_weight ?? 0) * 100, 1)} % del peso)`}
+              >
+                🌱 {format(region.sustainability_score, 0)}
+              </span>
+            )}
+          </small>
         </span>
         <span className={`score-chip ${scoreBand(region)}`}>{format(region.score)}</span><ChevronRight size={14} />
       </button>
@@ -89,6 +101,34 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
       <div><dt>Cobertura</dt><dd>{percent(selected.data_coverage)}</dd></div>
     </dl>
+    <div className="pillar-breakdown" aria-label="Desglose operativa y sostenibilidad">
+      <div className="pillar-row">
+        <div className="pillar-row-head">
+          <span>Base operativa <small>({format((1 - (selected.sustainability_weight ?? 0)) * 100, 1)} %)</small></span>
+          <strong>{format(selected.operational_score)}<small> / 100</small></strong>
+        </div>
+        <div className="pillar-track" aria-hidden="true">
+          <span className="pillar-fill operational" style={{ width: `${Math.max(0, Math.min(100, selected.operational_score ?? 0))}%` }} />
+        </div>
+      </div>
+      <div className="pillar-row">
+        <div className="pillar-row-head">
+          <span className="pillar-sust-label">
+            <Leaf size={12} /> Sostenibilidad y renovables <small>({format((selected.sustainability_weight ?? 0) * 100, 1)} %)</small>
+          </span>
+          <strong>
+            {(selected.sustainability_weight ?? 0) > 0
+              ? <>{format(selected.sustainability_score)}<small> / 100</small></>
+              : <small>Desactivada</small>}
+          </strong>
+        </div>
+        {(selected.sustainability_weight ?? 0) > 0 && (
+          <div className="pillar-track" aria-hidden="true">
+            <span className="pillar-fill sustainability" style={{ width: `${Math.max(0, Math.min(100, selected.sustainability_score ?? 0))}%` }} />
+          </div>
+        )}
+      </div>
+    </div>
     {selected.data_coverage < 0.7 && <p className="data-confidence-notice" role="note">
       {selected.data_coverage < 0.45
         ? 'Hay pocos datos para puntuar esta región con suficiente confianza; se muestra sin puntuación.'
@@ -150,7 +190,10 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
         {detail.metrics.filter((m) => m.weight > 0 || m.quality_flags.some((flag) => [
           'outside_provider_coverage', 'outside_sample_coverage', 'free_tier_unavailable', 'licence_restricted',
         ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id}>
-          <strong>{metric.label}</strong>
+          <strong className="metric-item-title">
+            {metric.label}
+            {metric.pillar === 'sustainability' && <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>}
+          </strong>
           <span>{metric.raw_value == null
             ? `Sin dato utilizable · ${coverageReason(metric.status, metric.quality_flags)}`
             : `${format(metric.raw_value)} ${metric.unit}`}
@@ -216,6 +259,14 @@ export function Comparator({ details, busy, error, close }: { details: Detail[];
         <thead><tr><th scope="col">Indicador</th>{details.map((detail) => <th scope="col" key={detail.region_id}>{detail.name}</th>)}</tr></thead>
         <tbody>
           <tr><th scope="row">Idoneidad / 100</th>{details.map((detail) => <td key={detail.region_id}>{format(detail.score)}</td>)}</tr>
+          <tr><th scope="row">Base operativa / 100</th>{details.map((detail) => <td key={detail.region_id}>
+            {format(detail.operational_score)}
+            <small>Peso {format((1 - (detail.sustainability_weight ?? 0)) * 100, 1)} %</small>
+          </td>)}</tr>
+          <tr><th scope="row">🌱 Sostenibilidad y renovables / 100</th>{details.map((detail) => <td key={detail.region_id}>
+            {(detail.sustainability_weight ?? 0) > 0 ? format(detail.sustainability_score) : 'Desactivada'}
+            {(detail.sustainability_weight ?? 0) > 0 && <small>Peso {format((detail.sustainability_weight ?? 0) * 100, 1)} %</small>}
+          </td>)}</tr>
           <tr><th scope="row">Diferencia frente a {details[0].name}</th>{details.map((detail) => <td key={detail.region_id}>
             {detail.score === null || details[0].score === null ? '—' : `${format(detail.score - details[0].score)} pt`}
           </td>)}</tr>
