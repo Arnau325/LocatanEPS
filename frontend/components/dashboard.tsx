@@ -31,6 +31,7 @@ export function Dashboard() {
   const [level, setLevel] = useState<NutsLevel>(2);
   const [mapLevel, setMapLevel] = useState<NutsLevel>();
   const [mapColorMode, setMapColorMode] = useState<MapColorMode>('global');
+  const [mapOnly, setMapOnly] = useState(false);
   const [coverageState, setCoverageState] = useState<{ key: string; value?: Coverage; error?: string }>();
   const [analysis, setAnalysis] = useState<Analysis>();
   const [liveRefreshError, setLiveRefreshError] = useState('');
@@ -59,29 +60,29 @@ export function Dashboard() {
       api.territories(3, signal, snapshot.snapshot_id),
       api.geography(3, signal, snapshot.snapshot_id),
     ]).then(([allProfiles, territories2, geography2, territories3, geography3]) => {
-        if (signal.aborted) return;
-        const profiles = allProfiles.filter((item) => snapshot.live || item.id.endsWith('_locatan') === (snapshot.data_mode === 'real'));
-        setCatalog({ profiles, snapshot });
-        setLevels({
-          2: { territories: territories2, geography: geography2 },
-          3: { territories: territories3, geography: geography3 },
-        });
-        const initialProfile = profiles.find((item) => item.id === 'data_center') ?? profiles[0];
-        if (initialProfile) {
-          const initialSubtype = initialProfile.default_subtype_id ?? initialProfile.subtypes?.[0]?.id ?? null;
-          setProfileId(initialProfile.id);
-          setSubtypeId(initialSubtype);
-          setAnswers(defaultAnswers(initialProfile, initialSubtype));
-        }
-        const europeanTerritory = snapshot.live || snapshot.data_mode === 'fixture'
-          ? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)
-          : undefined;
-        setTerritoryId(europeanTerritory?.id
-          ?? territories2.find((item) => item.id === 'ES' && item.enabled)?.id
-          ?? territories2.find((item) => item.id === 'ES')?.id
-          ?? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)?.id
-          ?? territories2.find((item) => item.enabled)?.id ?? '');
-      }))
+      if (signal.aborted) return;
+      const profiles = allProfiles.filter((item) => snapshot.live || item.id.endsWith('_locatan') === (snapshot.data_mode === 'real'));
+      setCatalog({ profiles, snapshot });
+      setLevels({
+        2: { territories: territories2, geography: geography2 },
+        3: { territories: territories3, geography: geography3 },
+      });
+      const initialProfile = profiles.find((item) => item.id === 'data_center') ?? profiles[0];
+      if (initialProfile) {
+        const initialSubtype = initialProfile.default_subtype_id ?? initialProfile.subtypes?.[0]?.id ?? null;
+        setProfileId(initialProfile.id);
+        setSubtypeId(initialSubtype);
+        setAnswers(defaultAnswers(initialProfile, initialSubtype));
+      }
+      const europeanTerritory = snapshot.live || snapshot.data_mode === 'fixture'
+        ? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)
+        : undefined;
+      setTerritoryId(europeanTerritory?.id
+        ?? territories2.find((item) => item.id === 'ES' && item.enabled)?.id
+        ?? territories2.find((item) => item.id === 'ES')?.id
+        ?? territories2.find((item) => item.id === 'EU27_NO' && item.enabled)?.id
+        ?? territories2.find((item) => item.enabled)?.id ?? '');
+    }))
       .catch((reason: unknown) => { if (!signal.aborted) setLoadError(message(reason)); });
     return () => { controller.abort(); request.current?.abort(); };
   }, [attempt]);
@@ -108,6 +109,15 @@ export function Dashboard() {
       .catch((reason: unknown) => { if (!signal.aborted) setLoadError(message(reason)); });
     return () => controller.abort();
   }, [catalog, currentLevelData, level]);
+
+  useEffect(() => {
+    if (!mapOnly || comparisonOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMapOnly(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mapOnly, comparisonOpen]);
 
   const territories = currentLevelData?.territories ?? [];
   const profile = catalog?.profiles.find((item) => item.id === profileId);
@@ -182,6 +192,14 @@ export function Dashboard() {
         .map((feature) => ({ id: feature.properties.region_id, name: feature.properties.name }))
       : [],
     [displayedLevel, levels, selectedLevel, selectedResult],
+  );
+  const selectedSubregionDiagnostics = useMemo(
+    () => selectedLevel === 2 && selectedResult
+      ? subregionResults
+        .filter((item) => item.region_id.startsWith(selectedResult.region_id))
+        .flatMap((item) => item.coverage_diagnostics ?? [])
+      : [],
+    [selectedLevel, selectedResult, subregionResults],
   );
   const missingDetailKey = [...new Set([...(selectedResult ? [selectedResult.region_id] : []), ...(comparisonOpen ? compared : [])])]
     .filter((id) => !details[id]).join(',');
@@ -341,7 +359,7 @@ export function Dashboard() {
   function selectRegion(id: string | null) {
     setDetailError('');
     setSelected(id);
-    if (id && (results.some((item) => item.region_id === id)
+    if (!mapOnly && id && (results.some((item) => item.region_id === id)
       || subregionResults.some((item) => item.region_id === id)
       || coverage?.regions.some((item) => item.region_id === id))) {
       setMobilePanel('detail');
@@ -426,146 +444,207 @@ export function Dashboard() {
     && [...results, ...subregionResults].some((item) => (item.sustainability_weight ?? 0) > 0 && item.sustainability_score != null),
   );
   const effectiveMapColorMode: MapColorMode = hasSustainabilityLayer ? mapColorMode : 'global';
+  const partialLiveCriteria = Boolean(
+    analysis?.live && activeProfile && analyzedCriteria.length < (activeSubtype?.criteria ?? activeProfile.criteria).length,
+  );
+  const liveStatusMessage = refreshLive && (liveRefreshError || awaitingData)
+    ? (liveRefreshError || 'Descargando datos en segundo plano…')
+    : '';
 
   const openComparison = () => { setDetailError(''); setComparisonOpen(true); };
   const closeDetail = () => { setSelected(null); setMobilePanel('map'); };
   const compareRegion = (id: string) => { setDetailError(''); setCompared((list) => toggleRegion(list, id)); };
 
-  return <div className="application">
-    <header className="topbar">
-      <div className="brand"><div className="brand-mark"><Compass size={25} /></div><div><strong>SiteOptima</strong><small>Inteligencia territorial</small></div></div>
-      <div className="snapshot-label" title={catalog?.snapshot.snapshot_id}><Database size={14} />
-        {catalog ? `NUTS ${catalog.snapshot.geography_version.replace(/^NUTS[\s-]*/i, '')} · Nivel ${displayedLevel}` : 'Catálogo territorial'}
-      </div>
-    </header>
-    {mode === 'fixture' && <div className="demo-banner"><FlaskConical size={16} /><strong>Modo demostración</strong><span>Los indicadores son simulados.</span></div>}
-    {loadError && <div className="page-alert error-box" role="alert"><TriangleAlert size={17} /> {loadError}
-      <button className="text-button" onClick={() => { setLoadError(''); setAttempt((value) => value + 1); }}>Reintentar</button></div>}
-
-    <nav className="mobile-nav" aria-label="Vista móvil">
-      <button aria-pressed={mobilePanel === 'side'} onClick={() => setMobilePanel('side')}>Configuración y ranking</button>
-      <button aria-pressed={mobilePanel === 'map'} onClick={() => setMobilePanel('map')}>Mapa</button>
-      <button aria-pressed={mobilePanel === 'detail'} disabled={!selectedResult && !selectedCoverage} onClick={() => setMobilePanel('detail')}>Detalle</button>
-    </nav>
-
-    <main className="workspace" data-mobile-panel={mobilePanel}>
-      <aside className="sidebar">
-        <div className="side-intro"><h1>Análisis territorial</h1><p>Evalúa dónde ubicar tu próxima instalación.</p></div>
-        <div className="sidebar-tabs" aria-label="Panel de análisis">
-          <button aria-pressed={tab === 'configuration'} onClick={() => setTab('configuration')}><SlidersHorizontal size={16} /> Configuración</button>
-          <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}><Layers3 size={16} /> Ranking {analysis && <span>{analysis.results.length}</span>}</button>
+  return (
+    <div className="application" data-map-only={mapOnly ? 'true' : 'false'}>
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark"><Compass size={19} /></div>
+          <strong>SiteOptima</strong>
         </div>
-        <div className="sidebar-content">
-          {tab === 'configuration' ? profile && catalog && effective ? <Configurator
-            profiles={catalog.profiles}
-            profile={profile}
-            subtypeId={subtypeId}
-            sustainabilityEnabled={sustainabilityEnabled}
-            answers={answers}
-            manualWeights={manualWeights}
-            manualConstraints={manualConstraints}
-            effective={effective}
-            territory={territory}
-            territories={territories}
-            level={level}
-            coverage={coverage}
-            coverageLoading={coverageLoading}
-            canAnalyze={canAnalyze}
-            live={live}
-            busy={busy}
-            hasAnalysis={Boolean(analysis)}
-            pickProfile={selectProfile}
-            pickSubtype={selectSubtype}
-            toggleSustainability={toggleSustainability}
-            pickTerritory={(id) => { cancelAnalysis(); setSelected(null); setTerritoryId(id); }}
-            pickLevel={changeLevel}
-            updateAnswer={(qId, val) => { cancelAnalysis(); setAnswers((prev) => ({ ...prev, [qId]: val })); }}
-            resetAnswers={() => { cancelAnalysis(); setAnswers(defaultAnswers(profile, subtypeId)); }}
-            setManualWeight={(mId, val) => { cancelAnalysis(); setManualWeights((prev) => ({ ...prev, [mId]: val })); }}
-            clearManualWeight={(mId) => {
-              cancelAnalysis();
-              setManualWeights((prev) => {
-                const copy = { ...prev };
-                delete copy[mId];
-                return copy;
-              });
+        <div className="topbar-meta">
+          {mode === 'fixture' && (
+            <span className="demo-pill" title="Los indicadores provienen del conjunto de demostración">
+              <FlaskConical size={13} />
+              <strong>Modo demostración</strong>
+            </span>
+          )}
+          <div className="snapshot-label" title={catalog?.snapshot.snapshot_id}>
+            <Database size={13} />
+            {catalog ? `NUTS ${catalog.snapshot.geography_version.replace(/^NUTS[\s-]*/i, '')} · N${displayedLevel}` : 'NUTS'}
+          </div>
+        </div>
+      </header>
+
+      {loadError && !mapOnly && (
+        <div className="page-alert error-box" role="alert">
+          <TriangleAlert size={17} /> {loadError}
+          <button className="text-button" onClick={() => { setLoadError(''); setAttempt((value) => value + 1); }}>Reintentar</button>
+        </div>
+      )}
+
+      <nav className="mobile-nav" aria-label="Vista móvil">
+        <button aria-pressed={mobilePanel === 'side'} onClick={() => setMobilePanel('side')}>Configuración y ranking</button>
+        <button aria-pressed={mobilePanel === 'map'} onClick={() => setMobilePanel('map')}>Mapa</button>
+        <button aria-pressed={mobilePanel === 'detail'} disabled={!selectedResult && !selectedCoverage} onClick={() => setMobilePanel('detail')}>Detalle</button>
+      </nav>
+
+      <main className="workspace" data-mobile-panel={mobilePanel}>
+        <aside className="sidebar">
+          <div className="sidebar-tabs" aria-label="Panel de análisis">
+            <button aria-pressed={tab === 'configuration'} onClick={() => setTab('configuration')}><SlidersHorizontal size={15} /> Configuración</button>
+            <button aria-pressed={tab === 'ranking'} onClick={() => setTab('ranking')}><Layers3 size={15} /> Ranking {analysis && <span>{analysis.results.length}</span>}</button>
+          </div>
+          <div className="sidebar-content">
+            {tab === 'configuration' ? profile && catalog && effective ? <Configurator
+              profiles={catalog.profiles}
+              profile={profile}
+              subtypeId={subtypeId}
+              sustainabilityEnabled={sustainabilityEnabled}
+              answers={answers}
+              manualWeights={manualWeights}
+              manualConstraints={manualConstraints}
+              effective={effective}
+              territory={territory}
+              territories={territories}
+              level={level}
+              coverage={coverage}
+              coverageLoading={coverageLoading}
+              canAnalyze={canAnalyze}
+              live={live}
+              busy={busy}
+              hasAnalysis={Boolean(analysis)}
+              pickProfile={selectProfile}
+              pickSubtype={selectSubtype}
+              toggleSustainability={toggleSustainability}
+              pickTerritory={(id) => { cancelAnalysis(); setSelected(null); setTerritoryId(id); }}
+              pickLevel={changeLevel}
+              updateAnswer={(qId, val) => { cancelAnalysis(); setAnswers((prev) => ({ ...prev, [qId]: val })); }}
+              resetAnswers={() => { cancelAnalysis(); setAnswers(defaultAnswers(profile, subtypeId)); }}
+              setManualWeight={(mId, val) => { cancelAnalysis(); setManualWeights((prev) => ({ ...prev, [mId]: val })); }}
+              clearManualWeight={(mId) => {
+                cancelAnalysis();
+                setManualWeights((prev) => {
+                  const copy = { ...prev };
+                  delete copy[mId];
+                  return copy;
+                });
+              }}
+              setManualConstraint={(mId, val) => { cancelAnalysis(); setManualConstraints((prev) => ({ ...prev, [mId]: val })); }}
+              clearManualConstraint={(mId) => {
+                cancelAnalysis();
+                setManualConstraints((prev) => {
+                  const copy = { ...prev };
+                  delete copy[mId];
+                  return copy;
+                });
+              }}
+              resetAllManualOverrides={() => { cancelAnalysis(); setManualWeights({}); setManualConstraints({}); }}
+              applyProposal={applyProposal}
+              run={runAnalysis}
+            /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando…'}</p>
+              : <Ranking results={analysis?.results ?? emptyResults} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
+            {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}
+            {error && <p className="error-box" role="alert">{error}</p>}
+            {tab === 'ranking' && !!compared.length && <button className="primary-button compare-open" onClick={openComparison}>
+              <BarChart3 size={17} /> Comparar regiones ({compared.length}/3)</button>}
+          </div>
+        </aside>
+
+        <section className="map-section" aria-label="Resultados en el mapa">
+          <div className="map-heading">
+            <div className="map-title-row">
+              <MapPinned size={15} className="map-pin-icon" aria-hidden="true" />
+              <h2>{displayedTerritory?.name ?? 'UE-27 + Noruega'}</h2>
+              <span className="map-nuts-pill">NUTS {visibleMapLevel}</span>
+            </div>
+            {analysis && !showPreview && (
+              <span className="map-summary-pill">
+                {activeHeadingLabel} · {sufficient}/{results.length} puntuadas
+              </span>
+            )}
+          </div>
+
+          {(partialLiveCriteria || liveStatusMessage) && (
+            <p className="map-footer" role={liveStatusMessage ? 'status' : undefined}>
+              {liveStatusMessage || `Evaluado con ${analyzedCriteria.join(', ')}.`}
+            </p>
+          )}
+
+          <RegionMap
+            geography={geography}
+            subregionsGeography={provincesGeography}
+            level={visibleMapLevel}
+            colorMode={effectiveMapColorMode}
+            hasSustainabilityLayer={hasSustainabilityLayer}
+            mapOnly={mapOnly}
+            onColorModeChange={setMapColorMode}
+            onToggleMapOnly={() => setMapOnly((prev) => !prev)}
+            results={mapResults}
+            subregionResults={provinceResults}
+            coverage={!analysis && visibleMapLevel === level ? coverage?.regions : undefined}
+            selected={selected}
+            onSelect={selectRegion}
+            onLevelChange={(nextLevel) => {
+              if (nextLevel === visibleMapLevel) return;
+              if (!analysis || showPreview) {
+                changeLevel(nextLevel);
+                return;
+              }
+              setSelected(null);
+              setMapLevel(nextLevel);
             }}
-            setManualConstraint={(mId, val) => { cancelAnalysis(); setManualConstraints((prev) => ({ ...prev, [mId]: val })); }}
-            clearManualConstraint={(mId) => {
-              cancelAnalysis();
-              setManualConstraints((prev) => {
-                const copy = { ...prev };
-                delete copy[mId];
-                return copy;
-              });
-            }}
-            resetAllManualOverrides={() => { cancelAnalysis(); setManualWeights({}); setManualConstraints({}); }}
-            applyProposal={applyProposal}
-            run={runAnalysis}
-          /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando perfiles y territorios…'}</p>
-            : <Ranking results={analysis?.results ?? emptyResults} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
-          {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}
-          {error && <p className="error-box" role="alert">{error}</p>}
-          {tab === 'ranking' && !!compared.length && <button className="primary-button compare-open" onClick={openComparison}>
-            <BarChart3 size={17} /> Comparar regiones ({compared.length}/3)</button>}
-        </div>
-      </aside>
-      <section className="map-section" aria-label="Resultados en el mapa">
-        <div className="map-heading">
-          <div><span className="map-kicker"><MapPinned size={15} /> MAPA TERRITORIAL · NUTS {visibleMapLevel}</span>
-            <h2>{displayedTerritory?.name ?? 'UE-27 + Noruega'}</h2>
-            <p>{analysis && !showPreview ? `${activeHeadingLabel} · ${sufficient} de ${results.length} regiones con puntuación`
-              : 'Configura el análisis para ver la idoneidad regional.'}</p></div>
-          {analysis && !showPreview && <div className="map-stat"><strong>{percent(results.length ? sufficient / results.length : 0)}</strong><small>regiones puntuadas</small></div>}
-        </div>
-        {analysis?.live && activeProfile && analyzedCriteria.length < (activeSubtype?.criteria ?? activeProfile.criteria).length &&
-          <p className="map-footer">Puntuación parcial · Solo se ha evaluado {analyzedCriteria.join(', ')}.</p>}
-        {refreshLive && (liveRefreshError || awaitingData) && <p className="map-footer" role="status">
-          {liveRefreshError || 'Descargando datos. El mapa se actualiza a medida que llegan.'}
-        </p>}
-        <RegionMap geography={geography} subregionsGeography={provincesGeography} level={visibleMapLevel}
-          colorMode={effectiveMapColorMode} hasSustainabilityLayer={hasSustainabilityLayer} onColorModeChange={setMapColorMode}
-          results={mapResults} subregionResults={provinceResults}
-          coverage={!analysis && visibleMapLevel === level ? coverage?.regions : undefined}
-          selected={selected} onSelect={selectRegion} onLevelChange={(nextLevel) => {
-            if (nextLevel === visibleMapLevel) return;
-            if (!analysis || showPreview) {
-              changeLevel(nextLevel);
-              return;
-            }
-            setSelected(null);
-            setMapLevel(nextLevel);
-          }} />
-        <footer className="map-footer">
-          <span>Evaluación preliminar para orientar el estudio de ubicaciones.</span>
-          {analysis?.live ? <span>{analysis.fetched_at
-            ? `Último dato usado de Locatan · ${new Date(analysis.fetched_at).toLocaleString('es-ES')}`
-            : 'Sin datos utilizables de Locatan para este análisis'}</span>
-            : analysis && <span title={`Perfil v${analysis.profile_version} · Algoritmo v${analysis.algorithm_version}`}>{analysis.snapshot_id}</span>}
-        </footer>
-      </section>
-      {selectedResult && <RegionPanel selected={selectedResult} level={selectedLevel} subregions={selectedSubregions}
-        activeProfile={activeProfile} activeSubtype={activeSubtype}
-        detail={details[selectedResult.region_id]} busy={!details[selectedResult.region_id] && !detailError}
-        error={detailError || undefined} compared={compared} close={closeDetail} compare={compareRegion} />}
-      {selectedCoverage && <section className="detail-panel" aria-label="Cobertura regional">
-        <div className="panel-heading">
-          <h2>{geography?.features.find(({ properties }) => properties.region_id === selected)?.properties.name ?? selected}</h2>
-          <button className="icon-button" aria-label="Cerrar detalle" onClick={closeDetail}><X size={18} /></button>
-        </div>
-        <p>{selectedCoverage.eligible ? 'Región evaluable' : 'Datos insuficientes'} · {percent(selectedCoverage.data_coverage)} de cobertura</p>
-        {selectedCoverage.missing_metrics.length > 0 && <ul className="detail-list">
-          {selectedCoverage.missing_metrics.map((metric) => <li key={metric.metric_id}>
-            <strong>{metric.label}</strong><span>{coverageReason(metric.status, metric.quality_flags)}</span>
-          </li>)}
-        </ul>}
-      </section>}
-    </main>
+          />
+        </section>
 
-    <dialog className="comparison-overlay" ref={comparisonDialog} aria-label="Comparación regional"
-      onCancel={(event) => { event.preventDefault(); setComparisonOpen(false); }}>
-      {comparisonOpen && <Comparator details={compared.flatMap((id) => details[id] ? [details[id]] : [])}
-        busy={Boolean(compared.length >= 2 && missingDetailKey && !detailError)} close={() => setComparisonOpen(false)} error={detailError || undefined} />}
-    </dialog>
-  </div>;
+        {!mapOnly && selectedResult && (
+          <RegionPanel
+            selected={selectedResult}
+            level={selectedLevel}
+            subregions={selectedSubregions}
+            subregionDiagnostics={selectedSubregionDiagnostics}
+            activeProfile={activeProfile}
+            activeSubtype={activeSubtype}
+            detail={details[selectedResult.region_id]}
+            busy={!details[selectedResult.region_id] && !detailError}
+            error={detailError || undefined}
+            compared={compared}
+            close={closeDetail}
+            compare={compareRegion}
+          />
+        )}
+
+        {!mapOnly && selectedCoverage && (
+          <section className="detail-panel" aria-label="Detalle regional">
+            <div className="panel-heading">
+              <h2>{geography?.features.find(({ properties }) => properties.region_id === selected)?.properties.name ?? selected}</h2>
+              <button className="icon-button" aria-label="Cerrar detalle" onClick={closeDetail}><X size={18} /></button>
+            </div>
+            <p>{selectedCoverage.eligible ? 'Región evaluable' : 'Datos insuficientes'} · {percent(selectedCoverage.data_coverage)} de cobertura</p>
+            {selectedCoverage.missing_metrics.length > 0 && (
+              <details open className="load-errors-panel" aria-label="Errores de carga e incidencias">
+                <summary>
+                  <TriangleAlert size={14} aria-hidden="true" />
+                  <span>Errores de carga y datos faltantes ({selectedCoverage.missing_metrics.length})</span>
+                </summary>
+                <ul>
+                  {selectedCoverage.missing_metrics.map((metric) => (
+                    <li key={metric.metric_id}>
+                      <strong>{metric.label}</strong> · <span>{coverageReason(metric.status, metric.quality_flags)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+        )}
+      </main>
+
+      <dialog className="comparison-overlay" ref={comparisonDialog} aria-label="Comparación regional"
+        onCancel={(event) => { event.preventDefault(); setComparisonOpen(false); }}>
+        {comparisonOpen && <Comparator details={compared.flatMap((id) => details[id] ? [details[id]] : [])}
+          busy={Boolean(compared.length >= 2 && missingDetailKey && !detailError)} close={() => setComparisonOpen(false)} error={detailError || undefined} />}
+      </dialog>
+    </div>
+  );
 }

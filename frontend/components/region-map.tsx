@@ -3,51 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as LibreMap, type Marker } from 'maplibre-gl';
 import type { FeatureCollection, Geometry } from 'geojson';
-import { Layers, Leaf, LocateFixed, Map as MapIcon, X } from 'lucide-react';
+import { Layers, Leaf, LocateFixed, Map as MapIcon, Maximize2, Minimize2, X } from 'lucide-react';
 import type { Geography, MapColorMode, NutsLevel, Region, RegionCoverage } from '../lib/api/client';
-import { constraintLabels, format, mapColors, percent, scoreColor } from '../lib/results';
+import { formatMapTooltip, mapColors, scoreColor } from '../lib/results';
 
 const sourceId = 'nuts';
 const subSourceId = 'nuts-sub';
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const emptyProvinceFeatures: Geography['features'] = [];
 const featureState = (name: string) => ['boolean', ['feature-state', name], false] as const;
-const diagnosticLabels: Record<string, string> = {
-  absent: 'la API no devolvió valor',
-  out_of_coverage: 'sin cobertura en la API',
-  failed: 'consulta fallida',
-  stale: 'dato demasiado antiguo',
-  insufficient_coverage: 'cobertura espacial por debajo del mínimo del indicador',
-  unmapped: 'el catálogo verificado de Locatan no ofrece un dato regional equivalente',
-  invalid: 'dato inválido',
-  invalid_response: 'respuesta incompatible',
-  invalid_value: 'valor incompleto o fuera de rango',
-  invalid_vintage: 'fecha del dato incompatible',
-  future_dated: 'fecha del dato posterior a hoy',
-  missing_source: 'falta la fuente',
-  missing_source_url: 'falta el enlace de la fuente',
-  missing_fetched_at: 'falta la fecha de consulta',
-  missing_vintage: 'falta la fecha del dato',
-  fetch_error_network: 'error de red al consultar la API',
-  fetch_error_timeout: 'tiempo de espera agotado',
-  fetch_error_not_sent: 'el lote quedó en cola y no se envió',
-  outside_sample_coverage: 'Locatan marcó todos los puntos muestreados fuera de cobertura',
-  outside_provider_coverage: 'Región fuera de la cobertura publicada para este indicador',
-  free_tier_unavailable: 'Indicador fuera de la capa gratuita de Locatan',
-  cache_pending: 'dato pendiente de descarga en segundo plano',
-  fetch_error_missing_result: 'la API omitió el resultado',
-  fetch_error_point: 'falló la consulta del punto',
-  fetch_error_invalid_response: 'respuesta de lote incompatible',
-  fetch_error: 'falló la consulta a la API',
-  no_samples: 'no hay puntos de muestreo',
-  mixed_sources_or_periods: 'fuentes o periodos incompatibles',
-};
-
-function diagnosticText(item: string) {
-  const [, , reason] = item.split(':');
-  const http = reason?.match(/^fetch_error_http_(\d+)$/);
-  return http ? `error HTTP ${http[1]} en la consulta` : diagnosticLabels[reason] ?? reason ?? item;
-}
 
 function diagnosticColor(diagnostics: string[]) {
   const reasons = diagnostics.map((item) => item.split(':').at(-1) ?? '');
@@ -118,42 +82,25 @@ function tooltip(
   name: string,
   regionId: string,
   region?: Region,
-  parentName?: string,
   coverage?: RegionCoverage,
-  provinceSummary?: { mean: number; scored: number; total: number },
+  colorMode: MapColorMode = 'global',
 ) {
+  const data = formatMapTooltip(name, regionId, region, coverage, colorMode);
   const content = document.createElement('div');
+  content.className = 'map-hover-card';
+  const head = document.createElement('div');
+  head.className = 'map-hover-head';
   const title = document.createElement('strong');
-  title.textContent = `${name} (${regionId})`;
-  content.append(title);
-  if (parentName) {
-    const sub = document.createElement('div');
-    sub.textContent = `Subregión NUTS 3 · ${parentName}`;
-    content.append(sub);
-  }
-  if (region) {
-    const line = document.createElement('div');
-    line.textContent = `${format(region.score)} / 100 · ${percent(region.data_coverage)} · ${constraintLabels[region.constraint_status]}`;
-    content.append(line);
-    if ((region.sustainability_weight ?? 0) > 0 && region.sustainability_score != null) {
-      const sustLine = document.createElement('div');
-      sustLine.textContent = `🌱 Sostenibilidad: ${format(region.sustainability_score)} / 100 (${format((region.sustainability_weight ?? 0) * 100, 1)} % peso)`;
-      content.append(sustLine);
-    }
-    for (const diagnostic of region.coverage_diagnostics ?? []) {
-      const detail = document.createElement('div');
-      detail.textContent = `${diagnostic.split(':')[0]}: ${diagnosticText(diagnostic)}`;
-      content.append(detail);
-    }
-  } else if (coverage) {
-    const line = document.createElement('div');
-    line.textContent = `${coverage.eligible ? 'Evaluable' : 'Datos insuficientes'} · ${percent(coverage.data_coverage)}`;
-    content.append(line);
-  }
-  if (provinceSummary) {
-    const average = document.createElement('div');
-    average.textContent = `Media de provincias NUTS 3: ${format(provinceSummary.mean)} / 100 (${provinceSummary.scored} de ${provinceSummary.total} con puntuación)`;
-    content.append(average);
+  title.textContent = data.title;
+  const code = document.createElement('small');
+  code.textContent = data.code;
+  head.append(title, code);
+  content.append(head);
+  if (data.meta) {
+    const meta = document.createElement('div');
+    meta.className = 'map-hover-meta';
+    meta.textContent = data.meta;
+    content.append(meta);
   }
   return content;
 }
@@ -164,6 +111,7 @@ type Props = {
   level: NutsLevel;
   colorMode?: MapColorMode;
   hasSustainabilityLayer?: boolean;
+  mapOnly?: boolean;
   results: Region[];
   subregionResults?: Region[];
   coverage?: RegionCoverage[];
@@ -171,6 +119,7 @@ type Props = {
   onSelect: (id: string | null) => void;
   onLevelChange: (level: NutsLevel) => void;
   onColorModeChange?: (mode: MapColorMode) => void;
+  onToggleMapOnly?: () => void;
 };
 
 function regionDisplayValue(region: Region | undefined, mode: MapColorMode): number | null | undefined {
@@ -184,6 +133,7 @@ export function RegionMap({
   level,
   colorMode = 'global',
   hasSustainabilityLayer = false,
+  mapOnly = false,
   results,
   subregionResults = [],
   coverage,
@@ -191,6 +141,7 @@ export function RegionMap({
   onSelect,
   onLevelChange,
   onColorModeChange,
+  onToggleMapOnly,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
@@ -211,18 +162,16 @@ export function RegionMap({
   );
   const provinceFeatures = subregionsGeography?.features ?? emptyProvinceFeatures;
   const latest = useRef({
-    onSelect, results, provinceResults: subregionResults, coverage, level,
-    parentName: activeParent?.properties.name, provinceFeatures,
+    onSelect, results, provinceResults: subregionResults, coverage, level, colorMode,
   });
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
     latest.current = {
-      onSelect, results, provinceResults: subregionResults, coverage, level,
-      parentName: activeParent?.properties.name, provinceFeatures,
+      onSelect, results, provinceResults: subregionResults, coverage, level, colorMode,
     };
-  }, [onSelect, results, subregionResults, coverage, level, activeParent, provinceFeatures]);
+  }, [onSelect, results, subregionResults, coverage, level, colorMode]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -244,7 +193,7 @@ export function RegionMap({
     }
     map.current = instance;
     instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
 
     const clearSubHover = () => {
       if (hoveredSub.current) {
@@ -330,7 +279,8 @@ export function RegionMap({
               name,
               region_id,
               latest.current.provinceResults.find((result) => result.region_id === region_id),
-              latest.current.parentName,
+              undefined,
+              latest.current.colorMode,
             ))
             .addTo(instance);
           return;
@@ -341,21 +291,8 @@ export function RegionMap({
             name,
             region_id,
             latest.current.results.find((result) => result.region_id === region_id),
-            undefined,
             latest.current.coverage?.find((item) => item.region_id === region_id),
-            (() => {
-              if (latest.current.level !== 2) return undefined;
-              const children = latest.current.provinceResults.filter((item) => item.region_id.startsWith(region_id));
-              const scored = children.flatMap((item) => item.score === null ? [] : [item.score]);
-              return scored.length
-                ? {
-                  mean: scored.reduce((sum, score) => sum + score, 0) / scored.length,
-                  scored: scored.length,
-                  total: latest.current.provinceFeatures.filter((feature) =>
-                    feature.properties.region_id.startsWith(region_id)).length,
-                }
-                : undefined;
-            })(),
+            latest.current.colorMode,
           ))
           .addTo(instance);
       });
@@ -373,6 +310,19 @@ export function RegionMap({
       map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const instance = map.current;
+    const element = container.current;
+    if (!ready || !instance || !element) return;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth && element.clientHeight) {
+        instance.resize();
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || !map.current || !geography) return;
@@ -437,7 +387,6 @@ export function RegionMap({
         });
       }
     };
-    // Reapply after GeoJSON setData has installed its promoted region IDs.
     instance.once('idle', applyRegionState);
     applyRegionState();
     return () => { instance.off('idle', applyRegionState); };
@@ -510,52 +459,71 @@ export function RegionMap({
   };
 
   const legend = [
-    ['noData', 'API sin datos'], ['apiError', 'Error de consulta'], ['qualityError', 'Dato antiguo/incompleto'],
+    ['noData', 'Sin datos'], ['apiError', 'Error carga'], ['qualityError', 'Dato incompleto'],
     ['excluded', 'Incompatible'], ['unverified', 'Sin verificar'],
   ] as const;
 
   return (
-    <div className="map-frame">
+    <div className="map-frame" data-map-only={mapOnly ? 'true' : 'false'}>
       <div ref={container} className="map-canvas" aria-label="Mapa interactivo de las regiones" data-testid="region-map" />
       {mapError && <div className="map-placeholder"><MapIcon size={30} /> Mapa no disponible. Selecciona una región en el ranking.</div>}
       {!mapError && (
         <div className="map-top-controls">
-          <div className="map-level-switch" role="group" aria-label="Nivel NUTS en el mapa">
-            <Layers size={14} aria-hidden="true" />
-            <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>NUTS 2</button>
-            <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>NUTS 3</button>
-          </div>
-          {hasSustainabilityLayer && onColorModeChange && (
-            <div className="map-level-switch" role="group" aria-label="Capa del mapa">
-              <Leaf size={13} aria-hidden="true" />
-              <button type="button" aria-pressed={colorMode === 'global'} onClick={() => onColorModeChange('global')}>Idoneidad</button>
-              <button type="button" aria-pressed={colorMode === 'sustainability'} onClick={() => onColorModeChange('sustainability')}>Sostenibilidad</button>
-            </div>
+          {!mapOnly && (
+            <>
+              <div className="map-level-switch" role="group" aria-label="Nivel NUTS en el mapa">
+                <Layers size={14} aria-hidden="true" />
+                <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>NUTS 2</button>
+                <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>NUTS 3</button>
+              </div>
+              {hasSustainabilityLayer && onColorModeChange && (
+                <div className="map-level-switch" role="group" aria-label="Capa del mapa">
+                  <Leaf size={13} aria-hidden="true" />
+                  <button type="button" aria-pressed={colorMode === 'global'} onClick={() => onColorModeChange('global')}>Idoneidad</button>
+                  <button type="button" aria-pressed={colorMode === 'sustainability'} onClick={() => onColorModeChange('sustainability')}>Sostenibilidad</button>
+                </div>
+              )}
+              {activeParent && childSubregions.length > 0 && (
+                <div className="map-drilldown-bar" data-testid="nuts3-drilldown">
+                  <span><strong>{activeParent.properties.name}</strong> · {childSubregions.length} NUTS 3</span>
+                  <button type="button" className="drilldown-close" aria-label="Quitar selección" onClick={resetView}>
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+            </>
           )}
-          {activeParent && childSubregions.length > 0 && (
-            <div className="map-drilldown-bar" data-testid="nuts3-drilldown">
-              <span>Unidades NUTS 3 de <strong>{activeParent.properties.name}</strong> · {childSubregions.length}</span>
-              <button type="button" className="drilldown-close" aria-label="Quitar selección" onClick={resetView}>
-                <X size={14} />
-              </button>
-            </div>
+          {onToggleMapOnly && (
+            <button
+              type="button"
+              className="map-only-button"
+              aria-pressed={mapOnly}
+              aria-label={mapOnly ? 'Mostrar paneles' : 'Solo mapa'}
+              title={mapOnly ? 'Mostrar paneles (Esc)' : 'Ocultar funcionalidades y ver solo el mapa'}
+              onClick={onToggleMapOnly}
+            >
+              {mapOnly ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              <span>{mapOnly ? 'Mostrar paneles' : 'Solo mapa'}</span>
+            </button>
           )}
         </div>
       )}
-      {!mapError && geography && (
+      {!mapError && !mapOnly && geography && (
         <button className="map-reset icon-button" title="Ajustar al territorio" aria-label="Ajustar al territorio"
           onClick={resetView}><LocateFixed size={17} /></button>
       )}
-      <div className="map-legend" aria-label="Leyenda del mapa">
-        <strong>{colorMode === 'sustainability' ? '🌱 Sostenibilidad y renovables · puntuación' : 'Idoneidad territorial · puntuación'}</strong>
-        <div className="map-score-scale" aria-label="Escala continua: 1, puntuación mínima; 100, puntuación máxima">
-          <span>1</span><i /><span>100</span>
+      {!mapOnly && (
+        <div className="map-legend" aria-label="Leyenda del mapa">
+          <strong>{colorMode === 'sustainability' ? '🌱 Sostenibilidad · puntuación' : 'Idoneidad · puntuación'}</strong>
+          <div className="map-score-scale" aria-label="Escala continua: 1, puntuación mínima; 100, puntuación máxima">
+            <span>1</span><i /><span>100</span>
+          </div>
+          {legend.map(([band, label]) => (
+            <span key={band}><i className={band === 'unverified' || band === 'excluded' ? 'dashed' : ''}
+              style={{ '--swatch': mapColors[band] } as React.CSSProperties} />{label}</span>
+          ))}
         </div>
-        {legend.map(([band, label]) => (
-          <span key={band}><i className={band === 'unverified' || band === 'excluded' ? 'dashed' : ''}
-            style={{ '--swatch': mapColors[band] } as React.CSSProperties} />{label}</span>
-        ))}
-      </div>
+      )}
       {geography?.attribution && <div className="map-attribution">{geography.attribution}</div>}
     </div>
   );

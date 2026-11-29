@@ -1,4 +1,4 @@
-import type { Region } from './api/client';
+import type { Detail, MapColorMode, Region, RegionCoverage } from './api/client';
 
 export const format = (value: number | null | undefined, maximumFractionDigits = 1) =>
   value == null ? '—' : new Intl.NumberFormat('es-ES', { maximumFractionDigits }).format(value);
@@ -88,6 +88,94 @@ export function coverageReason(status: string, flags: string[]) {
     .map((key) => `Error HTTP ${key.slice('fetch_error_http_'.length)} de Locatan`);
   if (status === 'failed' && (reasons.length > 1 || httpErrors.length)) reasons.shift();
   return [...new Set([...reasons.map((key) => coverageReasons[key]), ...httpErrors])].join(' · ') || status;
+}
+
+export type MapTooltipData = {
+  title: string;
+  code: string;
+  meta?: string;
+};
+
+export function formatMapTooltip(
+  name: string,
+  regionId: string,
+  region?: Region,
+  coverage?: RegionCoverage,
+  colorMode: MapColorMode = 'global',
+): MapTooltipData {
+  if (region) {
+    if (region.constraint_status === 'incompatible') {
+      return {
+        title: name,
+        code: regionId,
+        meta: region.score !== null ? `${format(region.score)} / 100 · Incompatible` : 'Incompatible',
+      };
+    }
+    if (colorMode === 'sustainability') {
+      return {
+        title: name,
+        code: regionId,
+        meta: region.sustainability_score != null ? `🌱 ${format(region.sustainability_score)} / 100` : 'Sin puntuación',
+      };
+    }
+    return {
+      title: name,
+      code: regionId,
+      meta: region.score !== null ? `${format(region.score)} / 100` : 'Sin puntuación',
+    };
+  }
+  if (coverage) {
+    return {
+      title: name,
+      code: regionId,
+      meta: coverage.eligible ? 'Evaluable' : 'Datos insuficientes',
+    };
+  }
+  return { title: name, code: regionId };
+}
+
+export type RegionLoadIssue = {
+  metricId: string;
+  label: string;
+  reason: string;
+};
+
+export function collectLoadIssues(
+  selected: Region,
+  detail: Detail | undefined,
+  labelsByMetric: ReadonlyMap<string, string>,
+  fallbackDiagnostics: string[] = [],
+): RegionLoadIssue[] {
+  const byMetric = new Map<string, { status: string; reasons: string[] }>();
+  const rawDiagnostics = detail?.coverage_diagnostics ?? selected.coverage_diagnostics ?? fallbackDiagnostics;
+
+  for (const diagnostic of rawDiagnostics) {
+    const [metricId, status, reason] = diagnostic.split(':');
+    if (!metricId || !status || !reason) continue;
+    const entry = byMetric.get(metricId) ?? { status, reasons: [] };
+    if (!entry.reasons.includes(reason)) entry.reasons.push(reason);
+    byMetric.set(metricId, entry);
+  }
+
+  for (const metric of detail?.metrics ?? []) {
+    if (metric.raw_value == null && metric.status !== 'ok' && !byMetric.has(metric.metric_id)) {
+      byMetric.set(metric.metric_id, { status: metric.status, reasons: [...metric.quality_flags] });
+    }
+  }
+
+  if (!detail) {
+    for (const metricId of selected.missing_metrics ?? []) {
+      if (!byMetric.has(metricId)) {
+        byMetric.set(metricId, { status: 'absent', reasons: [] });
+      }
+    }
+  }
+
+  return [...byMetric.entries()].map(([metricId, { status, reasons }]) => ({
+    metricId,
+    label: labelsByMetric.get(metricId) ?? metricId,
+    reason: coverageReason(status, reasons),
+  }));
 }
 
 export function toggleRegion(regions: string[], id: string): string[] {

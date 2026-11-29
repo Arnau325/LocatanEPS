@@ -1,18 +1,31 @@
 import { expect, test } from '@playwright/test';
 
-test('calcula con subtipos, sostenibilidad 17,5 % ON/OFF, cuestionario, ficha, ajuste experto y comparador', async ({ page }) => {
+test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y errores de carga solo en detalles', async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   await page.goto('/');
+
   await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible({ timeout: 15000 });
+  // Las cabeceras excesivamente descriptivas ya no existen
+  await expect(page.getByText('Evalúa dónde ubicar tu próxima instalación.')).toHaveCount(0);
+  await expect(page.getByText('Configura el análisis para ver la idoneidad regional.')).toHaveCount(0);
+  await expect(page.getByText('Evaluación preliminar para orientar el estudio de ubicaciones.')).toHaveCount(0);
+
   await expect(page.getByRole('combobox', { name: 'Territorio' })).toHaveValue('EU27_NO');
   await expect(page.getByRole('combobox', { name: 'Subtipo de actividad' })).toHaveValue('regional_cloud');
 
+  // Información de opciones oculta por defecto y visible al hacer hover
+  const sustPopover = page.locator('.hover-popover', { hasText: /Equilibrio .* operativa/ });
+  await expect(sustPopover).toBeHidden();
+  await page.locator('.sustainability-card').hover();
+  await expect(sustPopover).toBeVisible();
+  await page.locator('.topbar').hover();
+
   const sustSwitch = page.getByRole('switch', { name: 'Incluir criterios de sostenibilidad y energías renovables' });
   await expect(sustSwitch).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText('17,5 % del peso')).toBeVisible();
+  await expect(page.locator('.sust-status-pill')).toHaveText('17,5 %');
 
-  // Ficha metodológica en acordeón dentro de la barra lateral
+  // Ficha metodológica compacta en acordeón
   await page.getByText('Datos no medibles y limitaciones', { exact: false }).click();
   await expect(page.getByText(/Capacidad eléctrica disponible por nudo/)).toBeVisible();
 
@@ -37,7 +50,7 @@ test('calcula con subtipos, sostenibilidad 17,5 % ON/OFF, cuestionario, ficha, a
   const mapLayerGroup = page.getByRole('group', { name: 'Capa del mapa' });
   await expect(mapLayerGroup).toBeVisible();
   await mapLayerGroup.getByRole('button', { name: 'Sostenibilidad' }).click();
-  await expect(page.getByText('🌱 Sostenibilidad y renovables · puntuación')).toBeVisible();
+  await expect(page.getByText('🌱 Sostenibilidad · puntuación')).toBeVisible();
   await mapLayerGroup.getByRole('button', { name: 'Idoneidad' }).click();
 
   await ranking.getByRole('button').first().click();
@@ -47,7 +60,18 @@ test('calcula con subtipos, sostenibilidad 17,5 % ON/OFF, cuestionario, ficha, a
   await expect(detail.getByText('Sostenibilidad y renovables')).toBeVisible();
   await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
   await expect(detail.getByRole('heading', { name: 'Verificaciones pendientes en parcela' })).toBeVisible();
-  await expect(detail.getByText('Indicador simulado').first()).toBeVisible();
+
+  // Modo "Solo mapa": esconde todas las funcionalidades dejando únicamente el mapa
+  await page.getByRole('button', { name: 'Solo mapa' }).click();
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.locator('.topbar')).toBeHidden();
+  await expect(detail).toBeHidden();
+  await expect(page.locator('.map-legend')).toBeHidden();
+  await expect(canvas).toBeVisible();
+  await page.getByRole('button', { name: 'Mostrar paneles' }).click();
+  await expect(page.locator('.sidebar')).toBeVisible();
+  await expect(detail).toBeVisible();
+
   await detail.getByRole('button', { name: 'Añadir al comparador' }).click();
   await ranking.getByRole('checkbox').nth(1).check();
   await ranking.getByRole('checkbox').nth(2).check();
@@ -56,29 +80,50 @@ test('calcula con subtipos, sostenibilidad 17,5 % ON/OFF, cuestionario, ficha, a
   const comparison = page.getByRole('region', { name: 'Comparador de regiones' });
   await expect(comparison.getByRole('table')).toBeVisible();
   await expect(comparison.getByText('🌱 Sostenibilidad y renovables / 100')).toBeVisible();
-  await expect(comparison.getByText(/Diferencia frente a/)).toBeVisible();
   await comparison.getByRole('button', { name: 'Cerrar comparador' }).click();
 
-  // Desactivar el interruptor de sostenibilidad (OFF) y recalcular
+  // Desactivar el interruptor de sostenibilidad (OFF) y recalcular con override experto
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
   await sustSwitch.click();
   await expect(sustSwitch).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByText('0 % · OFF')).toBeVisible();
+  await expect(page.locator('.sust-status-pill')).toHaveText('OFF');
 
-  // Desplegar Ajuste experto y aplicar override manual
-  await page.getByText('Ajuste experto de requisitos y pesos').click();
+  await page.getByText('Ajuste experto').click();
   await expect(page.getByRole('spinbutton', { name: 'Superficie de suelo llano' })).toBeVisible();
   await page.getByRole('slider', { name: 'Distancia a subestaciones' }).press('Home');
-  await expect(page.getByText('Ajustado manualmente').first()).toBeVisible();
+  await expect(page.locator('.origin-badge.manual').first()).toBeVisible();
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
   await expect(ranking.getByRole('button').first()).not.toHaveText(previousTop);
   await expect(ranking.locator('.sust-pill')).toHaveCount(0);
+
+  // Inyectar un error de carga en la respuesta para verificar que aparece en Detalles (NUTS 2) y no en el mapa
+  await page.route('**/v1/analyses', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (Array.isArray(body.results) && body.results.length > 0) {
+      body.results[0].coverage_diagnostics = ['grid_substation_distance:failed:fetch_error_timeout'];
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.route('**/v1/analyses/*/regions/*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.coverage_diagnostics = ['grid_substation_distance:failed:fetch_error_timeout'];
+    await route.fulfill({ response, json: body });
+  });
+
+  await page.getByRole('button', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('button', { name: 'Recalcular análisis' }).click();
+  await ranking.getByRole('button').first().click();
+  await expect(detail.getByText(/Errores de carga y datos faltantes/)).toBeVisible();
+  await expect(detail.getByText(/Tiempo de espera agotado al consultar Locatan/)).toBeVisible();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
   await page.getByRole('combobox', { name: 'Territorio' }).selectOption('ES');
   await page.getByRole('group', { name: 'Nivel NUTS en el mapa' }).getByRole('button', { name: 'NUTS 3' }).click();
   await expect(page.getByRole('combobox', { name: 'Nivel NUTS' })).toHaveValue('3');
-  await page.getByText('Ajuste experto de requisitos y pesos').click();
+  await page.getByText('Ajuste experto').click();
   await page.getByRole('spinbutton', { name: 'Capacidad eléctrica del nodo cercano' }).fill('20');
   await page.getByRole('spinbutton', { name: 'Superficie de suelo llano' }).fill('60');
   await page.getByRole('spinbutton', { name: 'Exposición regional a inundación' }).fill('0');
@@ -103,7 +148,7 @@ test('diferencia subtipos en Planta industrial y Ocio/Turismo (Hotel/Resort) y s
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
   await expect(page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('listitem')).toHaveCount(7);
   await page.getByRole('button', { name: 'Mapa', exact: true }).click();
-  await expect(page.getByText(/Ocio y turismo de gran formato \(Parque acuático\) · .*regiones con puntuación/)).toBeVisible();
+  await expect(page.getByText(/Ocio y turismo de gran formato \(Parque acuático\) · .*puntuadas/)).toBeVisible();
   await expect(page.getByTestId('region-map').locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Configuración y ranking' }).click();
   await page.getByRole('list', { name: 'Ranking de regiones' }).getByRole('button').first().click();

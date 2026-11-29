@@ -1,9 +1,9 @@
 'use client';
 
-import { BarChart3, ChevronRight, ClipboardCheck, Layers3, Leaf, MapPin, TriangleAlert, X } from 'lucide-react';
+import { BarChart3, ChevronRight, ClipboardCheck, Info, Layers3, Leaf, MapPin, TriangleAlert, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, NutsLevel, Profile, Region, Subtype } from '../lib/api/client';
-import { constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
+import { collectLoadIssues, constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   results: Region[];
@@ -12,7 +12,7 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   onSelect: (id: string) => void;
   onCompare: (id: string) => void;
 }) {
-  if (!results.length) return <div className="empty-state"><Layers3 size={24} /><p>El ranking aparecerá al ejecutar un análisis.</p></div>;
+  if (!results.length) return <div className="empty-state"><Layers3 size={24} /><p>Ejecuta un análisis para ver el ranking.</p></div>;
   const ordered = [...results].sort((a, b) =>
     (b.score ?? Number.NEGATIVE_INFINITY) - (a.score ?? Number.NEGATIVE_INFINITY)
       || b.score_min - a.score_min
@@ -46,13 +46,17 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   </ol>;
 }
 
-export function RegionPanel({ detail, error, busy, selected, level, subregions = [], activeProfile, activeSubtype, compared, close, compare }: {
+export function RegionPanel({
+  detail, error, busy, selected, level, subregions = [], subregionDiagnostics = [],
+  activeProfile, activeSubtype, compared, close, compare,
+}: {
   detail?: Detail;
   error?: string;
   busy: boolean;
   selected?: Region;
   level: NutsLevel;
   subregions?: { id: string; name: string }[];
+  subregionDiagnostics?: string[];
   activeProfile?: Profile;
   activeSubtype?: Subtype | null;
   compared: string[];
@@ -69,21 +73,11 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
   const chart = (detail?.metrics ?? []).filter((metric) => (metric.weight ?? 0) > 0 && metric.utility !== null && metric.utility !== undefined)
     .map((metric) => ({ name: metric.label, utility: Math.round((metric.utility ?? 0) * 100) }));
 
-  const missingByMetric = new Map<string, { status: string; reasons: string[] }>();
-  if (level === 3) {
-    for (const diagnostic of detail?.coverage_diagnostics ?? selected.coverage_diagnostics ?? []) {
-      const [metricId, status, reason] = diagnostic.split(':');
-      if (!metricId || !status || !reason || reason === 'cache_pending') continue;
-      const entry = missingByMetric.get(metricId) ?? { status, reasons: [] };
-      entry.reasons.push(reason);
-      missingByMetric.set(metricId, entry);
-    }
-  }
-  const missingCount = missingByMetric.size;
   const labelsByMetric = new Map([
     ...activeCriteria.map((metric) => [metric.metric_id, metric.label] as const),
     ...(detail?.metrics ?? []).map((metric) => [metric.metric_id, metric.label] as const),
   ]);
+  const loadIssues = collectLoadIssues(selected, detail, labelsByMetric, subregionDiagnostics);
 
   return <section className="detail-panel" aria-label="Detalle regional">
     <div className="panel-heading">
@@ -131,30 +125,34 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
     </div>
     {selected.data_coverage < 0.7 && <p className="data-confidence-notice" role="note">
       {selected.data_coverage < 0.45
-        ? 'Hay pocos datos para puntuar esta región con suficiente confianza; se muestra sin puntuación.'
-        : 'Hay pocos datos disponibles. La puntuación se ha ajustado a la baja y puede cambiar cuando llegue más información.'}
+        ? 'Cobertura insuficiente para puntuar con confianza.'
+        : 'Cobertura parcial: puntuación ajustada por datos pendientes.'}
     </p>}
-    {missingCount > 0 && <details className="missing-data-notice">
-      <summary
-        aria-label={missingCount === 1 ? '1 indicador sin dato utilizable' : `${missingCount} indicadores sin dato utilizable`}
-        title="Datos sin valor utilizable"
-      >
-        <TriangleAlert size={14} aria-hidden="true" />
-      </summary>
-      <ul>
-        {[...missingByMetric].map(([metricId, { status, reasons }]) => <li key={metricId}>
-          <strong>{labelsByMetric.get(metricId) ?? metricId}</strong> · {coverageReason(status, reasons)}
-        </li>)}
-      </ul>
-    </details>}
-    <p className="interval">Rango posible <strong>{format(selected.score_min)}–{format(selected.score_max)}</strong></p>
-    <p className="muted">El rango recoge el efecto de los datos faltantes.</p>
+    {loadIssues.length > 0 && (
+      <details open className="load-errors-panel" aria-label="Errores de carga e incidencias">
+        <summary>
+          <TriangleAlert size={14} aria-hidden="true" />
+          <span>Errores de carga y datos faltantes ({loadIssues.length})</span>
+        </summary>
+        <ul>
+          {loadIssues.map((issue) => (
+            <li key={issue.metricId}>
+              <strong>{issue.label}</strong> · <span>{issue.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+    <p className="interval" title="El rango recoge el efecto de los datos faltantes">
+      Rango posible <strong>{format(selected.score_min)}–{format(selected.score_max)}</strong>
+      <Info size={12} className="info-glyph" aria-hidden="true" />
+    </p>
     <button className="secondary-button" disabled={compared.length === 3 && !compared.includes(selected.region_id)}
       onClick={() => compare(selected.region_id)}><BarChart3 size={17} />
       {compared.includes(selected.region_id) ? 'Quitar del comparador' : 'Añadir al comparador'}
     </button>
     {subregions.length > 0 && <>
-      <h3>Provincias / subregiones (NUTS 3)</h3>
+      <h3>Subregiones (NUTS 3)</h3>
       <div className="subregion-pills">
         {subregions.map((item) => <span key={item.id}>{item.name} <small>{item.id}</small></span>)}
       </div>
@@ -189,7 +187,7 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       <ul className="detail-list">
         {detail.metrics.filter((m) => m.weight > 0 || m.quality_flags.some((flag) => [
           'outside_provider_coverage', 'outside_sample_coverage', 'free_tier_unavailable', 'licence_restricted',
-        ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id}>
+        ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id} title={rationaleByMetric[metric.metric_id] ?? undefined}>
           <strong className="metric-item-title">
             {metric.label}
             {metric.pillar === 'sustainability' && <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>}
@@ -199,9 +197,6 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
             : `${format(metric.raw_value)} ${metric.unit}`}
             {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
           <span>Peso efectivo {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
-          {rationaleByMetric[metric.metric_id] && (
-            <span className="metric-rationale">Influencia sectorial: {rationaleByMetric[metric.metric_id]}</span>
-          )}
           {metric.quality_flags.includes('reduced_sampling') && <small>El tamaño del territorio reduce la resolución del muestreo.</small>}
           {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
             {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
@@ -220,8 +215,10 @@ export function RegionPanel({ detail, error, busy, selected, level, subregions =
       </ul>
       {unmeasurables.length > 0 && (
         <div className="detail-unmeasurable">
-          <h3><ClipboardCheck size={15} /> Verificaciones pendientes en parcela</h3>
-          <p className="muted">Aspectos críticos para este perfil que no cubren las estadísticas regionales y deben comprobarse localmente:</p>
+          <h3 title="Aspectos críticos que no cubren las estadísticas regionales y deben comprobarse localmente">
+            <ClipboardCheck size={15} /> Verificaciones pendientes en parcela
+            <Info size={12} className="info-glyph" aria-hidden="true" />
+          </h3>
           <ul className="detail-list">
             {unmeasurables.map((item) => (
               <li key={item.name}>
