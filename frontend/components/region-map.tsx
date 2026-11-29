@@ -498,12 +498,14 @@ export function RegionMap({
               type="button"
               className="map-only-button"
               aria-pressed={mapOnly}
+              aria-keyshortcuts="M"
               aria-label={mapOnly ? 'Mostrar paneles' : 'Solo mapa'}
-              title={mapOnly ? 'Mostrar paneles (Esc)' : 'Ocultar funcionalidades y ver solo el mapa'}
+              title={mapOnly ? 'Mostrar paneles (M o Esc)' : 'Ocultar funcionalidades y ver solo el mapa (M)'}
               onClick={onToggleMapOnly}
             >
               {mapOnly ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
               <span>{mapOnly ? 'Mostrar paneles' : 'Solo mapa'}</span>
+              <kbd className="shortcut-kbd" aria-hidden="true">M</kbd>
             </button>
           )}
         </div>

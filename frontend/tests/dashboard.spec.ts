@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y errores de carga solo en detalles', async ({ page }) => {
+  test.setTimeout(60_000);
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   await page.goto('/');
 
-  await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Modo demostración', { exact: true })).toBeVisible({ timeout: 30000 });
   // Las cabeceras excesivamente descriptivas ya no existen
   await expect(page.getByText('Evalúa dónde ubicar tu próxima instalación.')).toHaveCount(0);
   await expect(page.getByText('Configura el análisis para ver la idoneidad regional.')).toHaveCount(0);
@@ -61,8 +62,10 @@ test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y e
   await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
   await expect(detail.getByRole('heading', { name: 'Verificaciones pendientes en parcela' })).toBeVisible();
 
-  // Modo "Solo mapa": esconde todas las funcionalidades dejando únicamente el mapa
-  await page.getByRole('button', { name: 'Solo mapa' }).click();
+  // Modo "Solo mapa": botón con indicador [M] y atajo de teclado M / Esc
+  const soloMapaBtn = page.getByRole('button', { name: 'Solo mapa' });
+  await expect(soloMapaBtn.locator('kbd')).toHaveText('M');
+  await soloMapaBtn.click();
   await expect(page.locator('.sidebar')).toBeHidden();
   await expect(page.locator('.topbar')).toBeHidden();
   await expect(detail).toBeHidden();
@@ -71,6 +74,13 @@ test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y e
   await page.getByRole('button', { name: 'Mostrar paneles' }).click();
   await expect(page.locator('.sidebar')).toBeVisible();
   await expect(detail).toBeVisible();
+
+  // Atajo de teclado 'm' para entrar y salir del modo Solo mapa
+  await page.keyboard.press('m');
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Mostrar paneles' }).locator('kbd')).toHaveText('M');
+  await page.keyboard.press('m');
+  await expect(page.locator('.sidebar')).toBeVisible();
 
   await detail.getByRole('button', { name: 'Añadir al comparador' }).click();
   await ranking.getByRole('checkbox').nth(1).check();

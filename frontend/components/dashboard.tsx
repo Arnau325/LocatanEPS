@@ -111,13 +111,31 @@ export function Dashboard() {
   }, [catalog, currentLevelData, level]);
 
   useEffect(() => {
-    if (!mapOnly || comparisonOpen) return;
+    if (comparisonOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMapOnly(false);
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'Escape') {
+        setMapOnly(false);
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target
+        && (target.isContentEditable
+          || target.tagName === 'INPUT'
+          || target.tagName === 'TEXTAREA'
+          || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (event.key === 'm' || event.key === 'M') {
+        event.preventDefault();
+        setMapOnly((prev) => !prev);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mapOnly, comparisonOpen]);
+  }, [comparisonOpen]);
 
   const territories = currentLevelData?.territories ?? [];
   const profile = catalog?.profiles.find((item) => item.id === profileId);

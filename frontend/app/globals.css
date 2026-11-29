@@ -125,10 +125,12 @@ small { font-size: .74rem; }
 .map-drilldown-bar { gap: 6px; padding: 4px 6px 4px 10px; font-size: .73rem; color: var(--ink); }
 .drilldown-close { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 5px; color: var(--muted); }
 .drilldown-close:hover { background: #eef6f8; color: var(--ink); }
-.map-only-button { margin-left: auto; gap: 6px; padding: 5px 10px; font-size: .73rem; font-weight: 670; color: var(--ink); }
+.map-only-button { margin-left: auto; gap: 6px; padding: 5px 9px; font-size: .73rem; font-weight: 670; color: var(--ink); }
 .map-only-button:hover { background: #f0f8f6; border-color: #b4d8cd; color: #115c51; }
 .map-only-button[aria-pressed="true"] { margin-left: 0; background: #102b3bf2; border-color: #294c60; color: #f3fafd; }
 .map-only-button[aria-pressed="true"]:hover { background: #183c52; }
+.shortcut-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px; border: 1px solid #c5d7e0; background: #f1f6f8; color: #3d5b6b; font: 700 .64rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.map-only-button[aria-pressed="true"] .shortcut-kbd { border-color: #3c6278; background: #1c4258; color: #d9eef8; }
 
 /* Minimal Map Hover Card */
 .map-hover-card { display: grid; gap: 2px; min-width: 110px; font-size: .75rem; line-height: 1.28; color: var(--ink); }
