@@ -59,7 +59,7 @@ test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y e
   const detail = page.getByRole('region', { name: 'Detalle regional' });
   await expect(detail.getByText('Base operativa')).toBeVisible();
   await expect(detail.getByText('Sostenibilidad y renovables')).toBeVisible();
-  await expect(detail.getByRole('heading', { name: 'Indicadores y fuentes' })).toBeVisible();
+  await expect(detail.getByText('Fuentes y calidad de los datos', { exact: true })).toBeVisible();
   await expect(detail.getByRole('heading', { name: 'Verificaciones pendientes en parcela' })).toBeVisible();
 
   // Modo "Solo mapa": botón con indicador [M] y atajo de teclado M / Esc
@@ -125,14 +125,14 @@ test('UI limpia con hover en opciones, modo solo mapa, sostenibilidad 17,5 % y e
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
   await page.getByRole('button', { name: 'Recalcular análisis' }).click();
   await ranking.getByRole('button').first().click();
-  await expect(detail.getByText(/Errores de carga y datos faltantes/)).toBeVisible();
-  await expect(detail.getByText(/Tiempo de espera agotado al consultar Locatan/)).toBeVisible();
+  await detail.getByText(/Datos pendientes o no disponibles/).click();
+  await expect(detail.getByText(/La fuente tardó demasiado en responder/)).toBeVisible();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   await page.getByRole('button', { name: 'Configuración', exact: true }).click();
   await page.getByRole('combobox', { name: 'Territorio' }).selectOption('ES');
-  await page.getByRole('group', { name: 'Nivel NUTS en el mapa' }).getByRole('button', { name: 'NUTS 3' }).click();
-  await expect(page.getByRole('combobox', { name: 'Nivel NUTS' })).toHaveValue('3');
+  await page.getByRole('group', { name: 'Nivel territorial del mapa' }).getByRole('button', { name: 'Subregiones' }).click();
+  await expect(page.getByRole('combobox', { name: 'Nivel territorial' })).toHaveValue('3');
   await page.getByText('Ajuste experto').click();
   await page.getByRole('spinbutton', { name: 'Capacidad eléctrica del nodo cercano' }).fill('20');
   await page.getByRole('spinbutton', { name: 'Superficie de suelo llano' }).fill('60');

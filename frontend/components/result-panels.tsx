@@ -22,10 +22,10 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
     {ordered.map((region, index) => <li key={region.region_id} className={`${selected === region.region_id ? 'active' : ''} ${index < 3 && region.score != null ? 'rank-leader' : ''}`}>
       <button className="ranking-row" onClick={() => onSelect(region.region_id)} aria-pressed={selected === region.region_id}>
         <span className="rank-number">{String(index + 1).padStart(2, '0')}</span>
-        <span className="rank-name"><strong>{region.name}</strong><small>{region.region_id} · {percent(region.data_coverage)}</small>
+        <span className="rank-name"><strong>{region.name}</strong><small>{percent(region.data_coverage)} de cobertura</small>
           <small className="rank-meta-line">
             <span className={region.constraint_status}>
-              {constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Provisional' : ''}
+              {constraintLabels[region.constraint_status]}{region.status === 'provisional' ? ' · Puntuación provisional' : ''}
             </span>
             {(region.sustainability_weight ?? 0) > 0 && region.sustainability_score != null && (
               <span
@@ -91,7 +91,7 @@ export function RegionPanel({
 
   return <section className="detail-panel" aria-label="Detalle regional">
     <div className="panel-heading">
-      <div className="panel-location"><MapPin size={16} /> {selected.region_id} · NUTS {level}</div>
+      <div className="panel-location"><MapPin size={16} /> {level === 2 ? 'Región' : 'Subregión'}</div>
       <button className="icon-button" aria-label="Cerrar detalle" onClick={close}><X size={18} /></button>
     </div>
     <h2>{selected.name}</h2>
@@ -136,13 +136,13 @@ export function RegionPanel({
     {selected.data_coverage < 0.7 && <p className="data-confidence-notice" role="note">
       {selected.data_coverage < 0.45
         ? 'Cobertura insuficiente para puntuar con confianza.'
-        : 'Cobertura parcial: puntuación ajustada por datos pendientes.'}
+        : 'La puntuación tiene en cuenta que faltan datos.'}
     </p>}
     {loadIssues.length > 0 && (
-      <details open className="load-errors-panel" aria-label="Errores de carga e incidencias">
+      <details className="load-errors-panel">
         <summary>
           <TriangleAlert size={14} aria-hidden="true" />
-          <span>Errores de carga y datos faltantes ({loadIssues.length})</span>
+          <span>Datos pendientes o no disponibles ({loadIssues.length})</span>
         </summary>
         <ul>
           {loadIssues.map((issue) => (
@@ -162,9 +162,9 @@ export function RegionPanel({
       {compared.includes(selected.region_id) ? 'Quitar del comparador' : 'Añadir al comparador'}
     </button>
     {subregions.length > 0 && <>
-      <h3>Subregiones (NUTS 3)</h3>
+      <h3>Subregiones</h3>
       <div className="subregion-pills">
-        {subregions.map((item) => <span key={item.id}>{item.name} <small>{item.id}</small></span>)}
+        {subregions.map((item) => <span key={item.id}>{item.name}</span>)}
       </div>
     </>}
     {busy && <p role="status" className="panel-loading">Cargando indicadores…</p>}
@@ -198,36 +198,38 @@ export function RegionPanel({
           </BarChart>
         </ResponsiveContainer>
       </div> : <p className="muted">Sin métricas puntuables.</p>}
-      <h3>Indicadores y fuentes</h3>
-      <ul className="detail-list">
-        {detail.metrics.filter((m) => m.weight > 0 || m.quality_flags.some((flag) => [
-          'outside_provider_coverage', 'outside_sample_coverage', 'free_tier_unavailable', 'licence_restricted',
-        ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id} title={rationaleByMetric[metric.metric_id] ?? undefined}>
-          <strong className="metric-item-title">
-            {metric.label}
-            {metric.pillar === 'sustainability' && <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>}
-          </strong>
-          <span>{metric.raw_value == null
-            ? `Sin dato utilizable · ${coverageReason(metric.status, metric.quality_flags)}`
-            : `${format(metric.raw_value)} ${metric.unit}`}
-            {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
-          <span>Peso efectivo {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
-          {metric.quality_flags.includes('reduced_sampling') && <small>El tamaño del territorio reduce la resolución del muestreo.</small>}
-          {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
-            {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
-          {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
-          {metric.quality_flags.includes('mixed_elevation_models') && (
-            <small>Pendientes de modelos de elevación con distinta resolución. El indicador aporta menos puntos.</small>
-          )}
-          {metric.quality_flags.includes('undated_static_source') && (
-            <small>Locatan no indica la fecha de origen. El indicador aporta menos puntos.</small>
-          )}
-          {metric.quality_flags.includes('partial_spatial_evidence') && (
-            <small>Cobertura espacial parcial. El indicador aporta menos puntos.</small>
-          )}
-          {metric.proxy && <small>{metric.proxy}</small>}
-        </li>)}
-      </ul>
+      <details className="source-details">
+        <summary>Fuentes y calidad de los datos</summary>
+        <ul className="detail-list">
+          {detail.metrics.filter((m) => m.weight > 0 || m.quality_flags.some((flag) => [
+            'outside_provider_coverage', 'outside_sample_coverage', 'free_tier_unavailable', 'licence_restricted',
+          ].includes(flag)) || detail.metrics.every((x) => x.weight === 0)).map((metric) => <li key={metric.metric_id} title={rationaleByMetric[metric.metric_id] ?? undefined}>
+            <strong className="metric-item-title">
+              {metric.label}
+              {metric.pillar === 'sustainability' && <span className="pillar-badge sustainability"><Leaf size={10} /> Sostenible</span>}
+            </strong>
+            <span>{metric.raw_value == null
+              ? `Sin dato utilizable · ${coverageReason(metric.status, metric.quality_flags)}`
+              : `${format(metric.raw_value)} ${metric.unit}`}
+              {metric.utility != null && ` · utilidad ${percent(metric.utility)} · ${format(metric.contribution_points)} pt`}</span>
+            <span>Peso efectivo {percent(metric.weight)}{metric.spatial_coverage != null && ` · cobertura espacial ${percent(metric.spatial_coverage)}`}</span>
+            {metric.quality_flags.includes('reduced_sampling') && <small>La estimación se basa en una selección de puntos del territorio.</small>}
+            {metric.provider && <span>{metric.provider === 'fixture' ? 'Indicador simulado' : `Fuente: ${metric.source ?? metric.provider}`}
+              {metric.dataset_vintage && ` · ${metric.dataset_vintage}`}</span>}
+            {metric.source_url && /^https?:\/\//i.test(metric.source_url) && <a href={metric.source_url} target="_blank" rel="noreferrer">Consultar fuente</a>}
+            {metric.quality_flags.includes('mixed_elevation_models') && (
+              <small>La pendiente se estima a partir de mapas con distintos niveles de detalle. El indicador aporta menos puntos.</small>
+            )}
+            {metric.quality_flags.includes('undated_static_source') && (
+              <small>La fuente no indica la fecha del dato. El indicador aporta menos puntos.</small>
+            )}
+            {metric.quality_flags.includes('partial_spatial_evidence') && (
+              <small>Cobertura espacial parcial. El indicador aporta menos puntos.</small>
+            )}
+            {metric.proxy && <small>{metric.proxy}</small>}
+          </li>)}
+        </ul>
+      </details>
       {unmeasurables.length > 0 && (
         <div className="detail-unmeasurable">
           <h3 title="Aspectos críticos que no cubren las estadísticas regionales y deben comprobarse localmente">

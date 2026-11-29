@@ -25,10 +25,36 @@ const base = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1')
 const fixtureOnly = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(base + path, options);
+  let response: Response;
+  try {
+    response = await fetch(base + path, options);
+  } catch (error) {
+    if (options?.signal?.aborted) throw error;
+    throw new Error('No se pudo conectar con el servicio. Vuelve a intentarlo.');
+  }
+
   if (!response.ok) {
-    const body: { error?: { message?: string } } | null = await response.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `El servidor respondió con el código ${response.status}.`);
+    const body: { error?: { code?: string; message?: string } } | null = await response.json().catch(() => null);
+    const error = body?.error;
+    if (error?.code === 'VALIDATION_ERROR') {
+      throw new Error('Revisa las opciones seleccionadas y vuelve a intentarlo.');
+    }
+    if (error?.code === 'ANALYSIS_NOT_FOUND') {
+      throw new Error('Este análisis ya no está disponible. Vuelve a ejecutarlo.');
+    }
+    if (error?.code === 'TOO_MANY_REGIONS') {
+      throw new Error('Selecciona un territorio más pequeño para continuar.');
+    }
+    if (error?.code === 'INVALID_ANALYSIS') {
+      throw new Error('Revisa los criterios, sus pesos y los requisitos antes de volver a ejecutar el análisis.');
+    }
+    if (error?.code === 'UNSUPPORTED_TERRITORY' || error?.code === 'INSUFFICIENT_GEOGRAPHY') {
+      throw new Error('No hay datos suficientes para analizar este territorio con las opciones actuales.');
+    }
+    if (response.status >= 500 || !error?.message || error.code === 'HTTP_ERROR') {
+      throw new Error('No se pudo completar la operación. Vuelve a intentarlo.');
+    }
+    throw new Error(error.message);
   }
 
   return response.json() as Promise<T>;
@@ -45,7 +71,7 @@ export const api = {
   snapshot: async (signal: AbortSignal) => {
     const snapshot = await request<Snapshot>('/snapshots/current', { signal });
     if (fixtureOnly && snapshot.data_mode !== 'fixture') {
-      throw new Error('La interfaz está configurada para una API en modo demostración.');
+      throw new Error('La demostración no está disponible en este momento.');
     }
     return snapshot;
   },

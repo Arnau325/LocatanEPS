@@ -58,42 +58,45 @@ export function scoreBand(region: Region): keyof typeof mapColors {
 }
 
 const coverageReasons: Record<string, string> = {
-  absent: 'Dato ausente',
-  out_of_coverage: 'Locatan no tiene cobertura',
-  licence_restricted: 'Locatan no proporciona un valor utilizable para esta fuente',
-  failed: 'Falló la consulta',
-  stale: 'Dato fuera del periodo de vigencia',
-  insufficient_coverage: 'Superficie con datos insuficiente',
-  unmapped: 'Locatan no ofrece un dato regional equivalente en el catálogo verificado',
-  invalid: 'Dato descartado por calidad',
-  mixed_sources_or_periods: 'Fuentes o periodos incompatibles',
-  no_samples: 'Sin puntos de muestreo',
-  missing_source: 'Respuesta sin fuente',
-  missing_source_url: 'Respuesta sin enlace a la fuente',
-  missing_fetched_at: 'Respuesta sin fecha de consulta',
-  missing_vintage: 'Respuesta sin fecha del dato',
-  invalid_response: 'Respuesta incompatible',
-  invalid_value: 'Valor incompleto o fuera de rango',
-  invalid_vintage: 'Fecha del dato incompatible',
-  future_dated: 'Dato fechado en el futuro',
-  fetch_error_network: 'Error de red al consultar Locatan',
-  fetch_error_timeout: 'Tiempo de espera agotado al consultar Locatan',
-  fetch_error_not_sent: 'El lote quedó en cola y no se envió',
-  outside_sample_coverage: 'Locatan marcó todos los puntos muestreados fuera de cobertura',
-  outside_provider_coverage: 'Región fuera de la cobertura publicada para este indicador',
-  free_tier_unavailable: 'Indicador fuera de la capa gratuita de Locatan',
-  cache_pending: 'Pendiente de descarga en segundo plano',
-  fetch_error_missing_result: 'Locatan omitió el resultado',
-  fetch_error_point: 'Falló la consulta de un punto',
-  fetch_error_invalid_response: 'Respuesta de lote incompatible',
+  absent: 'No hay datos disponibles',
+  out_of_coverage: 'La fuente no cubre esta zona',
+  licence_restricted: 'La fuente no ofrece este dato para el análisis',
+  failed: 'No se pudo obtener el dato',
+  stale: 'El dato está desactualizado',
+  insufficient_coverage: 'Hay datos para una parte demasiado pequeña de la zona',
+  unmapped: 'No hay una fuente disponible para este indicador',
+  invalid: 'El dato no reúne la calidad necesaria',
+  mixed_sources_or_periods: 'Los datos de distintas fuentes o fechas no se pueden comparar',
+  no_samples: 'No hay puntos de medición en esta zona',
+  missing_source: 'El dato no identifica su fuente',
+  missing_source_url: 'La fuente no se puede consultar',
+  missing_fetched_at: 'No se conoce la fecha de consulta',
+  missing_vintage: 'No se conoce la fecha del dato',
+  invalid_response: 'No se pudo usar el dato recibido',
+  invalid_value: 'El valor está incompleto o fuera del rango esperado',
+  invalid_vintage: 'La fecha del dato no es válida',
+  future_dated: 'La fecha del dato es posterior a la del análisis',
+  fetch_error_network: 'No se pudo conectar con la fuente',
+  fetch_error_timeout: 'La fuente tardó demasiado en responder',
+  fetch_error_not_sent: 'Datos pendientes de consulta',
+  outside_sample_coverage: 'La fuente no cubre los puntos consultados en esta zona',
+  outside_provider_coverage: 'La fuente no cubre esta zona',
+  free_tier_unavailable: 'La fuente no ofrece este dato para el análisis',
+  cache_pending: 'Buscando datos',
+  fetch_error_missing_result: 'La fuente no devolvió el dato',
+  fetch_error_point: 'No se pudo obtener el dato en uno o más puntos',
+  fetch_error_invalid_response: 'No se pudo usar el dato recibido',
 };
 
 export function coverageReason(status: string, flags: string[]) {
-  const reasons = [status, ...flags].filter((key) => key in coverageReasons);
-  const httpErrors = flags.filter((key) => key.startsWith('fetch_error_http_'))
-    .map((key) => `Error HTTP ${key.slice('fetch_error_http_'.length)} de Locatan`);
-  if (status === 'failed' && (reasons.length > 1 || httpErrors.length)) reasons.shift();
-  return [...new Set([...reasons.map((key) => coverageReasons[key]), ...httpErrors])].join(' · ') || status;
+  const describe = (key: string) => key.startsWith('fetch_error_http_')
+    ? coverageReasons.failed
+    : Object.hasOwn(coverageReasons, key) ? coverageReasons[key] : undefined;
+  const messages = flags.flatMap((key) => {
+    const description = describe(key);
+    return key !== status && description ? [description] : [];
+  });
+  return [...new Set(messages)].join(' · ') || describe(status) || coverageReasons.absent;
 }
 
 export type MapTooltipData = {
@@ -179,7 +182,7 @@ export function collectLoadIssues(
 
   return [...byMetric.entries()].map(([metricId, { status, reasons }]) => ({
     metricId,
-    label: labelsByMetric.get(metricId) ?? metricId,
+    label: labelsByMetric.get(metricId) ?? 'Otro indicador',
     reason: coverageReason(status, reasons),
   }));
 }

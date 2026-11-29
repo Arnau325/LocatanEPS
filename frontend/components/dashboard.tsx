@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Compass, Database, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { BarChart3, Compass, FlaskConical, Layers3, MapPinned, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { api, type Analysis, type Coverage, type Detail, type Geography, type MapColorMode, type NutsLevel, type Profile, type Snapshot, type Territory } from '../lib/api/client';
 import { defaultAnswers, resolveEffectiveConfiguration, type AnswerDraft, type ConstraintDraft } from '../lib/presets';
 import { coverageReason, percent, toggleRegion } from '../lib/results';
@@ -471,7 +471,7 @@ export function Dashboard() {
     analysis?.live && activeProfile && analyzedCriteria.length < (activeSubtype?.criteria ?? activeProfile.criteria).length,
   );
   const liveStatusMessage = refreshLive && (liveRefreshError || awaitingData)
-    ? (liveRefreshError || 'Descargando datos en segundo plano…')
+    ? (liveRefreshError || 'Buscando datos para completar el análisis…')
     : '';
 
   const openComparison = () => { setDetailError(''); setComparisonOpen(true); };
@@ -487,15 +487,11 @@ export function Dashboard() {
         </div>
         <div className="topbar-meta">
           {mode === 'fixture' && (
-            <span className="demo-pill" title="Los indicadores provienen del conjunto de demostración">
+            <span className="demo-pill" title="Los resultados de esta demostración usan datos simulados">
               <FlaskConical size={13} />
               <strong>Modo demostración</strong>
             </span>
           )}
-          <div className="snapshot-label" title={catalog?.snapshot.snapshot_id}>
-            <Database size={13} />
-            {catalog ? `NUTS ${catalog.snapshot.geography_version.replace(/^NUTS[\s-]*/i, '')} · N${displayedLevel}` : 'NUTS'}
-          </div>
         </div>
       </header>
 
@@ -579,11 +575,10 @@ export function Dashboard() {
             <div className="map-title-row">
               <MapPinned size={15} className="map-pin-icon" aria-hidden="true" />
               <h2>{displayedTerritory?.name ?? 'UE-27 + Noruega'}</h2>
-              <span className="map-nuts-pill">NUTS {visibleMapLevel}</span>
             </div>
             {analysis && !showPreview && (
               <span className="map-summary-pill">
-                {activeHeadingLabel} · {sufficient}/{results.length} puntuadas
+                {activeHeadingLabel} · {sufficient} de {results.length} zonas con puntuación
               </span>
             )}
           </div>
@@ -643,12 +638,12 @@ export function Dashboard() {
               <h2>{geography?.features.find(({ properties }) => properties.region_id === selected)?.properties.name ?? selected}</h2>
               <button className="icon-button" aria-label="Cerrar detalle" onClick={closeDetail}><X size={18} /></button>
             </div>
-            <p>{selectedCoverage.eligible ? 'Región evaluable' : 'Datos insuficientes'} · {percent(selectedCoverage.data_coverage)} de cobertura</p>
+            <p>{selectedCoverage.eligible ? 'Datos suficientes para evaluar' : 'Datos insuficientes'} · {percent(selectedCoverage.data_coverage)} de cobertura</p>
             {selectedCoverage.missing_metrics.length > 0 && (
-              <details open className="load-errors-panel" aria-label="Errores de carga e incidencias">
+              <details className="load-errors-panel">
                 <summary>
                   <TriangleAlert size={14} aria-hidden="true" />
-                  <span>Errores de carga y datos faltantes ({selectedCoverage.missing_metrics.length})</span>
+                  <span>Datos pendientes o no disponibles ({selectedCoverage.missing_metrics.length})</span>
                 </summary>
                 <ul>
                   {selectedCoverage.missing_metrics.map((metric) => (

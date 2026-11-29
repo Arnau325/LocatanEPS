@@ -31,8 +31,8 @@ from app.domain.profiles import Registry, ResolvedProfileConfig, resolve_profile
 from app.domain.scoring import ALGORITHM_VERSION, DEFAULT_MIN_COVERAGE, evaluate, observation_is_valid
 from app.ports.snapshots import Snapshot, SnapshotRepository
 
-LOCATAN_WARNING = "Falta un indicador material y validado de Locatan para este perfil."
-COVERAGE_WARNING = "Ninguna región alcanza la cobertura mínima con los pesos del perfil."
+LOCATAN_WARNING = "No hay datos de referencia disponibles para evaluar este tipo de proyecto."
+COVERAGE_WARNING = "Ninguna región tiene datos suficientes para las prioridades seleccionadas."
 
 
 class AnalysisService:
@@ -550,8 +550,8 @@ def _aggregate_nuts3_to_nuts2(
         scored_count = len(scored)
         mean_coverage = fmean(child.data_coverage for child in children) if children else 0.0
         message = (
-            f"Puntuación media de {scored_count} de {child_count} subregiones NUTS 3 evaluables."
-            if scored_count else "No hay subregiones NUTS 3 con cobertura suficiente para puntuar esta región."
+            f"La puntuación es el promedio de {scored_count} de las {child_count} subregiones."
+            if scored_count else "Ninguna subregión tiene datos suficientes para calcular una puntuación."
         )
         warnings = [] if scored_count == child_count and child_count else [message]
         diagnostics = sorted({diagnostic for child in children for diagnostic in child.coverage_diagnostics})
@@ -583,31 +583,27 @@ def _aggregate_nuts3_to_nuts2(
 
 def _diagnostic_messages(diagnostics: list[str]) -> list[str]:
     reasons = {item.rsplit(":", 1)[-1] for item in diagnostics}
+    if any(reason.startswith("fetch_error_http_") for reason in reasons):
+        reasons.add("fetch_error")
     messages = []
     groups = (
-        ({"absent", "out_of_coverage"}, "La API no encontró datos para parte de las subregiones."),
-        ({"unmapped"}, "Algunos criterios no tienen un dato regional equivalente integrado de Locatan."),
+        ({"absent", "out_of_coverage"}, "Faltan datos en algunas subregiones."),
+        ({"unmapped"}, "No hay datos regionales disponibles para algunos criterios."),
         ({"failed", "fetch_error", "fetch_error_network", "fetch_error_missing_result"},
-         "Fallaron algunas consultas a la API; vuelve a intentarlo."),
-        ({"fetch_error_timeout"}, "Algunos lotes se iniciaron y agotaron el tiempo de espera."),
-        ({"fetch_error_not_sent"}, "Algunos lotes quedaron sin enviar al alcanzar el plazo del análisis."),
-        ({"cache_pending"}, "Hay puntos pendientes de descarga en segundo plano."),
+         "No se pudieron obtener algunos datos. Puedes volver a ejecutar el análisis."),
+        ({"fetch_error_timeout"}, "Algunas fuentes tardaron demasiado en responder."),
+        ({"fetch_error_not_sent"}, "No hubo tiempo para consultar todos los datos. Puedes volver a ejecutar el análisis."),
+        ({"cache_pending"}, "Aún se están buscando datos para esta región."),
         ({"stale"}, "Algunos datos son demasiado antiguos para el análisis."),
         ({"missing_source", "missing_source_url", "missing_fetched_at", "missing_vintage"},
-         "Algunas respuestas no incluyen fuente, enlace o fecha de origen."),
+         "Algunos datos carecen de información sobre su fuente o fecha."),
         ({"invalid", "invalid_response", "invalid_value", "invalid_vintage", "future_dated"},
-         "Algunas respuestas se descartaron por tener valores incompletos o incompatibles."),
-        ({"insufficient_coverage"}, "Algunas subregiones no alcanzan la cobertura espacial mínima del indicador."),
+         "Algunos valores eran incompletos o no se podían comparar."),
+        ({"insufficient_coverage"}, "En algunas subregiones, los datos solo cubren una parte pequeña del territorio."),
     )
     for codes, message in groups:
         if reasons & codes:
             messages.append(message)
-    http_errors = sorted(
-        reason.removeprefix("fetch_error_")
-        for reason in reasons if reason.startswith("fetch_error_http_")
-    )
-    if http_errors:
-        messages.append("La API devolvió errores HTTP: " + ", ".join(http_errors) + ".")
     return messages
 
 

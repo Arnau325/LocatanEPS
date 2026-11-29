@@ -67,12 +67,12 @@ describe('visualización de resultados', () => {
       {
         metricId: 'grid_substation_distance',
         label: 'Distancia a subestaciones',
-        reason: 'Tiempo de espera agotado al consultar Locatan',
+        reason: 'La fuente tardó demasiado en responder',
       },
       {
         metricId: 'wind_speed_100m',
         label: 'Potencial eólico a 100 m',
-        reason: 'Dato ausente · Locatan no tiene cobertura',
+        reason: 'La fuente no cubre esta zona',
       },
     ]);
   });

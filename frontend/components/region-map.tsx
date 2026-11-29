@@ -92,9 +92,7 @@ function tooltip(
   head.className = 'map-hover-head';
   const title = document.createElement('strong');
   title.textContent = data.title;
-  const code = document.createElement('small');
-  code.textContent = data.code;
-  head.append(title, code);
+  head.append(title);
   content.append(head);
   if (data.meta) {
     const meta = document.createElement('div');
@@ -506,7 +504,7 @@ export function RegionMap({
   };
 
   const legend = [
-    ['pending', 'Cargando datos'], ['noData', 'Sin datos'], ['apiError', 'Error carga'], ['qualityError', 'Dato incompleto'],
+    ['pending', 'Cargando datos'], ['noData', 'Sin datos'], ['apiError', 'Error al obtener datos'], ['qualityError', 'Datos insuficientes'],
     ['excluded', 'Incompatible'], ['unverified', 'Sin verificar'],
   ] as const;
 
@@ -518,10 +516,10 @@ export function RegionMap({
         <div className="map-top-controls">
           {!mapOnly && (
             <>
-              <div className="map-level-switch" role="group" aria-label="Nivel NUTS en el mapa">
+              <div className="map-level-switch" role="group" aria-label="Nivel territorial del mapa">
                 <Layers size={14} aria-hidden="true" />
-                <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>NUTS 2</button>
-                <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>NUTS 3</button>
+                <button type="button" aria-pressed={level === 2} onClick={() => onLevelChange(2)}>Regiones</button>
+                <button type="button" aria-pressed={level === 3} onClick={() => onLevelChange(3)}>Subregiones</button>
               </div>
               {hasSustainabilityLayer && onColorModeChange && (
                 <div className="map-level-switch" role="group" aria-label="Capa del mapa">
@@ -532,7 +530,7 @@ export function RegionMap({
               )}
               {activeParent && childSubregions.length > 0 && (
                 <div className="map-drilldown-bar" data-testid="nuts3-drilldown">
-                  <span><strong>{activeParent.properties.name}</strong> · {childSubregions.length} NUTS 3</span>
+                  <span><strong>{activeParent.properties.name}</strong> · {childSubregions.length} {childSubregions.length === 1 ? 'subregión' : 'subregiones'}</span>
                   <button type="button" className="drilldown-close" aria-label="Quitar selección" onClick={resetView}>
                     <X size={14} />
                   </button>

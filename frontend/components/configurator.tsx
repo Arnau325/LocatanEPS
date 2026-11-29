@@ -315,19 +315,17 @@ export function Configurator({
     .sort(([, a], [, b]) => b - a);
   const previewTotalWeight = sortedPreviewWeights.reduce((sum, [, value]) => sum + value, 0);
 
-  const coverageSummary = live
-    ? 'Locatan en vivo'
-    : coverageLoading
-      ? 'Consultando cobertura…'
-      : coverage
-        ? `${coverage.eligible_regions}/${coverage.region_count} evaluables · ${percent(coverage.mean_coverage)}`
-        : 'Sin confirmar';
+  const previewProfile = profiles.find((item) => item.id === previewProfileId);
+  const previewModel = previewProfile?.subtypes.find((item) => item.id === previewSubtypeId) ?? previewProfile;
+  const previewMetricLabels = new Map([
+    ...(previewModel?.criteria ?? []),
+    ...(previewModel?.allowed_constraints ?? []),
+  ].map((item) => [item.metric_id, item.label] as const));
 
-  const coverageTip = live
-    ? 'Usa los datos guardados de Locatan; los indicadores sin fuente integrada quedan pendientes.'
-    : coverage
-      ? `${coverage.eligible_regions} de ${coverage.region_count} regiones superan la cobertura mínima (${percent(coverage.mean_coverage)} de media).${coverage.warnings.length ? ` ${coverage.warnings.join(' ')}` : ''}`
-      : undefined;
+  const coverageSummary = coverageLoading ? 'Comprobando qué zonas tienen datos…'
+    : coverage ? `${coverage.eligible_regions} de ${coverage.region_count} zonas con datos suficientes`
+      : 'Disponibilidad de datos sin confirmar';
+  const coverageTip = coverage ? `Cobertura media de los indicadores: ${percent(coverage.mean_coverage)}.` : undefined;
 
   return (
     <form className="configuration" onSubmit={(event) => { event.preventDefault(); run(); }}>
@@ -395,18 +393,15 @@ export function Configurator({
           {proposal && (
             <div className="proposal-card">
               <div className="proposal-meta">
-                <span className={`engine-badge ${proposal.engine}`}>
-                  {proposal.engine === 'gemini_hybrid' ? 'Gemini híbrido' : 'NLU'}
-                </span>
                 <span className={`confidence-badge ${proposal.confidence}`}>
-                  Confianza {confidenceLabels[proposal.confidence].toLowerCase()}
+                  Confianza de la sugerencia {confidenceLabels[proposal.confidence].toLowerCase()}
                 </span>
               </div>
 
               <div className="proposal-header">
                 <span className="proposal-badge">{sectorNames[previewSector] ?? previewSector}</span>
                 <span className={`proposal-sust-badge ${previewSustainabilityEnabled ? 'on' : 'off'}`}>
-                  <Leaf size={11} /> {previewSustainabilityEnabled ? 'Sost. ON' : 'Sost. OFF'}
+                  <Leaf size={11} /> {previewSustainabilityEnabled ? 'Incluye sostenibilidad' : 'Sin criterios de sostenibilidad'}
                 </span>
                 <strong>
                   {previewProfileName}
@@ -445,7 +440,7 @@ export function Configurator({
                       const share = previewTotalWeight > 0 ? Math.round((value / previewTotalWeight) * 100) : 0;
                       return (
                         <li key={metricId}>
-                          <span className="weight-id">{metricId.replace(/_/g, ' ')}</span>
+                          <span className="weight-id">{previewMetricLabels.get(metricId) ?? 'Otro criterio'}</span>
                           <span className="weight-track">
                             <span className="weight-bar" style={{ width: `${Math.min(100, share)}%` }} />
                           </span>
@@ -463,7 +458,7 @@ export function Configurator({
                   <ul className="proposal-constraints">
                     {previewConstraints.map((c) => (
                       <li key={`${c.metric_id}-${c.operator}`}>
-                        <span className="constraint-metric">{c.metric_id.replace(/_/g, ' ')}</span>
+                        <span className="constraint-metric">{previewMetricLabels.get(c.metric_id) ?? 'Otro requisito'}</span>
                         <span className="constraint-val">{c.operator === 'gte' ? '≥' : '≤'} {c.value} {c.unit}</span>
                       </li>
                     ))}
@@ -473,7 +468,7 @@ export function Configurator({
 
               {(proposal.unmeasurable_notices?.length ?? 0) > 0 && (
                 <div className="proposal-unmeasurable" role="note">
-                  <strong><TriangleAlert size={13} /> No medibles regionalmente</strong>
+                  <strong><TriangleAlert size={13} /> Qué comprobar en el emplazamiento</strong>
                   <ul>
                     {proposal.unmeasurable_notices?.map((notice) => <li key={notice}>{notice}</li>)}
                   </ul>
@@ -617,32 +612,33 @@ export function Configurator({
               </label>
 
               <label>
-                <span>Nivel NUTS</span>
+                <span>Nivel territorial</span>
                 <select
-                  aria-label="Nivel NUTS"
+                  aria-label="Nivel territorial"
                   value={level}
                   onChange={(event) => pickLevel(Number(event.target.value) as NutsLevel)}
                 >
-                  <option value={2}>NUTS 2</option>
-                  <option value={3}>NUTS 3</option>
+                  <option value={2}>Regiones</option>
+                  <option value={3}>Subregiones</option>
                 </select>
               </label>
             </div>
 
-            <HoverRow tip={coverageTip}>
-              <div className="coverage-status" aria-live="polite">
-                <i />
-                <span>{coverageSummary}</span>
-                {coverageTip && <Info size={12} className="info-glyph" aria-hidden="true" />}
-              </div>
-            </HoverRow>
+            {!live && (
+              <HoverRow tip={coverageTip}>
+                <div className="coverage-status" aria-live="polite">
+                  <span>{coverageSummary}</span>
+                  {coverageTip && <Info size={12} className="info-glyph" aria-hidden="true" />}
+                </div>
+              </HoverRow>
+            )}
           </div>
 
           <HoverRow
             tip={
               sustainabilityEnabled
-                ? `Equilibrio ${format(effective.operationalSharePct, 1)} % operativa / ${format(effective.sustainabilitySharePct, 1)} % sostenibilidad (renovables, suelo responsable, intermodalidad y clima) sin opacar ubicaciones top.`
-                : 'Desactivado: el 100 % de la puntuación evalúa exclusivamente factores operativos y de negocio.'
+                ? `La puntuación combina un ${format(effective.operationalSharePct, 1)} % de criterios operativos y un ${format(effective.sustainabilitySharePct, 1)} % de sostenibilidad.`
+                : 'La puntuación se basa en los criterios operativos del proyecto.'
             }
           >
             <div className={`sustainability-card ${sustainabilityEnabled ? 'enabled' : 'disabled'}`}>
@@ -653,7 +649,7 @@ export function Configurator({
                   <span className={`sust-status-pill ${effective.sustainabilitySharePct > 0 ? 'on' : 'off'}`}>
                     {effective.sustainabilitySharePct > 0
                       ? `${format(effective.sustainabilitySharePct, 1)} %`
-                      : 'OFF'}
+                      : 'Desactivada'}
                   </span>
                   <Info size={12} className="info-glyph" aria-hidden="true" />
                 </div>
