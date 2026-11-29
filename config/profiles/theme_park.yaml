@@ -112,7 +112,7 @@ subtypes:
   - id: amusement_park
     name: Parque temático y de atracciones
     description: Grandes parques secos o mixtos de operación anual o temporada amplia (8–12 meses), sustentados por excelente acceso viario/ferroviario, grandes explanadas y energía limpia.
-    business_objective: Maximizar accesibilidad por autopista y aeropuerto junto con grandes plataformas llanas y seguras (82,5 %), potenciando llegada en tren, suelo antropizado, renovables y resiliencia T500 (17,5 %).
+    business_objective: Maximizar accesibilidad por autopista y aeropuerto junto con grandes plataformas llanas y seguras (82,5 %), potenciando llegada en tren, suelo antropizado y energías renovables (17,5 %).
     operational_needs:
       - Conectividad viaria de alta capacidad capaz de absorber y evacuar miles de vehículos en puntas horarias.
       - Parcelas extensas (30–100+ ha) y llanas con acometida eléctrica robusta para grandes atracciones mecánicas.
@@ -157,32 +157,25 @@ subtypes:
         weight_justification: Peso inicial 0 % en parque seco; activable mediante el cuestionario hídrico.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 6.0
+        weight: 7
         tier: secondary
         pillar: sustainability
         rationale: Una estación ferroviaria próxima descongestiona autovías y reduce drásticamente la huella de carbono por visitante.
-        weight_justification: Criterio líder de sostenibilidad en parques temáticos (6,0 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 5.0
+        weight: 5.833
         tier: secondary
         pillar: sustainability
         rationale: Favorece implantaciones en coronas periurbanas ya transformadas evitando fragmentar hábitats naturales.
-        weight_justification: Ponderación de responsabilidad territorial (5,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 4.0
+        weight: 4.667
         tier: secondary
         pillar: sustainability
         rationale: Respalda contratos de energía renovable para alimentar atracciones mecánicas, iluminación espectacular y restauración.
-        weight_justification: Ponderación de energía renovable (4,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.5
-        tier: secondary
-        pillar: sustainability
-        rationale: Evalúa la resiliencia climática a largo plazo (T500) en recintos exteriores masivos.
-        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
@@ -212,7 +205,7 @@ subtypes:
   - id: water_park
     name: Parque acuático
     description: Instalaciones recreativas acuáticas al aire libre o mixtas fuertemente condicionadas por la tracción turística vacacional, la accesibilidad viaria y la gestión ejemplar del ciclo del agua.
-    business_objective: Localizar destinos con accesibilidad viaria, topografía apta y tracción turística (82,5 %) que cuenten con menor tensión hídrica comarcal, suelo antropizado, energía renovable y seguridad climática T500 (17,5 %).
+    business_objective: Localizar destinos con accesibilidad viaria, topografía apta y tracción turística (82,5 %) que cuenten con menor tensión hídrica comarcal, suelo antropizado, energía renovable y uso responsable del suelo (17,5 %).
     operational_needs:
       - Concentración de visitantes vacacionales y residentes a menos de 30–60 minutos por carretera.
       - Sistemas avanzados de filtración y recirculación cerrada para compensar pérdidas por evaporación.
@@ -258,32 +251,25 @@ subtypes:
         weight_justification: Peso inicial 0 %, activable en el cuestionario si se orienta a destino internacional aéreo.
         is_hypothesis: true
       - metric_id: domestic_water_use_per_capita
-        weight: 6.5
+        weight: 7.845
         tier: secondary
         pillar: sustainability
         rationale: En ocio acuático es prioritario evitar comarcas con alta tensión de consumo hídrico para prevenir cierres regulatorios en sequía.
-        weight_justification: Criterio sostenible prioritario del subtipo acuático (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 4.5
+        weight: 5.431
         tier: secondary
         pillar: sustainability
         rationale: Prioriza suelos turísticos ya urbanizados evitando degradar dunas, humedales o litoral natural.
-        weight_justification: Ponderación de protección de suelo litoral/natural (4,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 3.5
+        weight: 4.224
         tier: secondary
         pillar: sustainability
         rationale: Contribuye a alimentar con electricidad renovable los equipos continuos de bombeo, impulsión y depuración.
-        weight_justification: Ponderación energética renovable (3,5 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 3.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Refuerza la resiliencia frente a episodios torrenciales extremos (DANA / T500).
-        weight_justification: Ponderación de adaptación climática (3,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km

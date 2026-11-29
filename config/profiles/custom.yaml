@@ -1,12 +1,12 @@
 id: custom
 sector: custom
 name: Modo libre (Configuración experta)
-description: Perfil abierto sin preconfiguración sectorial cerrada para analistas que deseen ponderar libremente los 17 indicadores regionales del catálogo, con base equilibrada 82,5 % operativa y 17,5 % sostenible conmutable.
+description: Perfil abierto sin preconfiguración sectorial cerrada para analistas que deseen ponderar libremente los 16 indicadores regionales del catálogo, con base equilibrada 82,5 % operativa y 17,5 % sostenible conmutable.
 version: 2.1.0
 business_objective: >-
   Permitir la exploración territorial a medida para proyectos singulares, híbridos o multisectoriales, ofreciendo un
   punto de partida equilibrado (82,5 % operativo y 17,5 % sostenibilidad/renovables, desactivable en un clic) y control
-  directo sobre los 17 indicadores validados y umbrales regionales.
+  directo sobre los 16 indicadores puntuables y umbrales regionales.
 operational_needs:
   - Definidas íntegramente por el analista en función de la tipología del proyecto bajo estudio.
 essential_requirements:
@@ -85,32 +85,25 @@ criteria:
     weight_justification: Inactivo por defecto (0 %) hasta ajuste experto.
     is_hypothesis: true
   - metric_id: wind_capacity_factor_pct
-    weight: 6.0
+    weight: 7.241
     tier: secondary
     pillar: sustainability
     rationale: Potencial de generación eólica regional (turbina clase II a 100 m) para suministro renovable y PPAs locales.
-    weight_justification: Peso sostenible de arranque (6,0 % dentro del 17,5 % conmutable de sostenibilidad).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: built_up_land_share_pct
-    weight: 4.5
+    weight: 5.431
     tier: secondary
     pillar: sustainability
     rationale: Proporción de suelo ya artificializado para priorizar implantaciones brownfield frente a sellado de suelo virgen.
-    weight_justification: Peso sostenible de arranque (4,5 %) para circularidad en el uso del suelo.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: rail_line_distance_km
-    weight: 4.0
+    weight: 4.828
     tier: secondary
     pillar: sustainability
     rationale: Cercanía a vías ferroviarias principales para transporte intermodal de mercancías y movilidad limpia de bajas emisiones.
-    weight_justification: Peso sostenible de arranque (4,0 %) orientado a descarbonización del transporte.
-    is_hypothesis: true
-  - metric_id: flood_exposure_500y_pct
-    weight: 3.0
-    tier: secondary
-    pillar: sustainability
-    rationale: Exposición fluvial en escenario extremo de 500 años para adaptación climática a largo plazo.
-    weight_justification: Peso sostenible de arranque (3,0 %; suma sostenible inicial = 17,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: port_distance_km
     weight: 0.0
@@ -164,11 +157,6 @@ allowed_constraints:
     scope: region
     verification: regional_indicator
     rationale: Fracción máxima regional expuesta a inundación fluvial T100.
-  - metric_id: flood_exposure_500y_pct
-    operators: [lte]
-    scope: region
-    verification: regional_indicator
-    rationale: Fracción máxima regional expuesta a inundación extrema T500.
   - metric_id: wind_capacity_factor_pct
     operators: [gte]
     scope: region

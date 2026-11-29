@@ -384,6 +384,11 @@ export function Dashboard() {
     }
   }
 
+  function selectRankedRegion(id: string) {
+    selectRegion(id);
+    setMobilePanel('map');
+  }
+
   function changeLevel(nextLevel: NutsLevel) {
     if (nextLevel === level && mapLevel === undefined && (!analysis || !scopeChanged)) return;
     cancelAnalysis();
@@ -561,7 +566,7 @@ export function Dashboard() {
               applyProposal={applyProposal}
               run={runAnalysis}
             /> : <p className="muted" role="status">{loadError ? 'Catálogo no disponible.' : 'Cargando…'}</p>
-              : <Ranking results={analysis?.results ?? emptyResults} selected={selected} compared={compared} onSelect={selectRegion} onCompare={compareRegion} />}
+              : <Ranking results={analysis?.results ?? emptyResults} selected={selected} compared={compared} onSelect={selectRankedRegion} onCompare={compareRegion} />}
             {coverageError && tab === 'configuration' && <p className="error-box" role="alert">{coverageError}</p>}
             {error && <p className="error-box" role="alert">{error}</p>}
             {tab === 'ranking' && !!compared.length && <button className="primary-button compare-open" onClick={openComparison}>

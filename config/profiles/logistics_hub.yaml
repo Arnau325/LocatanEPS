@@ -54,32 +54,25 @@ criteria:
     weight_justification: Peso inicial 0 % en el perfil base; activo en última milla y cadena de frío o vía cuestionario.
     is_hypothesis: true
   - metric_id: rail_line_distance_km
-    weight: 6.0
+    weight: 7
     tier: secondary
     pillar: sustainability
     rationale: Impulsa la intermodalidad ferrocarril-carretera para reducir hasta un 75 % las emisiones de CO2 en tramos troncales de larga distancia.
-    weight_justification: Principal criterio sostenible en logística (6,0 % de 17,5 %) para descarbonizar el Alcance 3 del transporte.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: built_up_land_share_pct
-    weight: 5.0
+    weight: 5.833
     tier: secondary
     pillar: sustainability
     rationale: Favorece el desarrollo inmologístico sobre suelos ya antropizados (brownfield) frente a la ocupación extensiva de suelo rústico.
-    weight_justification: Ponderación ambiental relevante (5,0 %) dada la elevada huella superficial de las naves XXL.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: wind_capacity_factor_pct
-    weight: 4.0
+    weight: 4.667
     tier: secondary
     pillar: sustainability
     rationale: Respalda la electrificación limpia de flotas de reparto y camiones eléctricos pesados (e-trucks) con recurso renovable regional.
-    weight_justification: Ponderación de transición energética (4,0 %).
-    is_hypothesis: true
-  - metric_id: flood_exposure_500y_pct
-    weight: 2.5
-    tier: secondary
-    pillar: sustainability
-    rationale: Evalúa la resiliencia climática de largo plazo (T500) para evitar rupturas sistémicas en corredores de suministro.
-    weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
 allowed_constraints:
   - metric_id: road_access_distance_km
@@ -267,32 +260,25 @@ subtypes:
         weight_justification: Peso inicial 0 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 7.5
+        weight: 8.468
         tier: secondary
         pillar: sustainability
         rationale: En última milla es clave rehabilitar naves obsoletas dentro de tejido urbano/industrial consolidado evitando dispersión territorial.
-        weight_justification: Principal criterio sostenible del subtipo urbano (7,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 4.5
+        weight: 5.081
         tier: secondary
         pillar: sustainability
         rationale: Facilita micro-logística ferroviaria urbana y desplazamiento en transporte público de la plantilla de clasificación.
-        weight_justification: Ponderación de movilidad limpia (4,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 3.5
+        weight: 3.951
         tier: secondary
         pillar: sustainability
         rationale: Respalda que la recarga eléctrica de furgonetas de reparto proceda de generación renovable regional.
-        weight_justification: Ponderación de energía limpia (3,5 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Incorpora resiliencia climática de largo plazo (T500) en entornos metropolitanos impermeabilizados.
-        weight_justification: Ponderación de adaptación climática (2,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km
@@ -375,32 +361,25 @@ subtypes:
         weight_justification: Peso inicial 0 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 7.0
+        weight: 8.448
         tier: secondary
         pillar: sustainability
         rationale: Compensa el elevado consumo eléctrico basal 24/7 de las centrales de frío mediante generación renovable regional.
-        weight_justification: Criterio sostenible principal en cadena de frío (7,0 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 4.0
+        weight: 4.828
         tier: secondary
         pillar: sustainability
         rationale: Favorece implantaciones en zonas logísticas ya urbanizadas evitando sellar suelo natural.
-        weight_justification: Ponderación de uso responsable del suelo (4,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 3.5
+        weight: 4.224
         tier: secondary
         pillar: sustainability
         rationale: Facilita la conexión con corredores ferroviarios refrigerados (reefer) de bajas emisiones.
-        weight_justification: Ponderación de intermodalidad limpia (3,5 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 3.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Protege instalaciones con gases refrigerantes industriales frente a eventos climáticos extremos T500.
-        weight_justification: Ponderación de adaptación climática (3,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km

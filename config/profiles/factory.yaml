@@ -64,32 +64,25 @@ criteria:
     weight_justification: Peso inicial 0 %, activable al especificar potencia industrial elevada en el cuestionario.
     is_hypothesis: true
   - metric_id: wind_capacity_factor_pct
-    weight: 5.5
+    weight: 6.638
     tier: secondary
     pillar: sustainability
     rationale: Favorece territorios con alto potencial renovable para electrificar calor industrial y reducir emisiones de Alcance 2 vía PPAs.
-    weight_justification: Criterio principal del bloque sostenible industrial (5,5 % de 17,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: rail_line_distance_km
-    weight: 4.5
+    weight: 5.431
     tier: secondary
     pillar: sustainability
     rationale: Permite derivar flujos de aprovisionamiento y expedición de larga distancia al ferrocarril reduciendo emisiones de Alcance 3.
-    weight_justification: Ponderación de logística intermodal descarbonizada (4,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: built_up_land_share_pct
-    weight: 4.5
+    weight: 5.431
     tier: secondary
     pillar: sustainability
     rationale: Prioriza la regeneración de tejidos industriales consolidados (brownfield) frente a la ocupación de suelo natural o agrícola.
-    weight_justification: Ponderación de responsabilidad territorial (4,5 %).
-    is_hypothesis: true
-  - metric_id: flood_exposure_500y_pct
-    weight: 3.0
-    tier: secondary
-    pillar: sustainability
-    rationale: Incorpora adaptación climática de largo plazo frente a crecidas extremas T500 para proteger activos y evitar vertidos accidentales.
-    weight_justification: Ponderación de resiliencia climática (3,0 %; suma sostenible = 17,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
 allowed_constraints:
   - metric_id: road_access_distance_km
@@ -237,7 +230,7 @@ subtypes:
   - id: chemical_process
     name: Química y procesos continuos
     description: Plantas químicas, materiales básicos, gases industriales o electroquímica de operación ininterrumpida 24/7 con altos requisitos energéticos, de seguridad ambiental y descarbonización.
-    business_objective: Identificar regiones con fuerte infraestructura eléctrica, baja exposición hidrológica, corredores ADR y capital técnico (82,5 %), potenciando electrificación renovable, ferrocarril/puerto y resiliencia T500 (17,5 %).
+    business_objective: Identificar regiones con fuerte infraestructura eléctrica, baja exposición hidrológica, corredores ADR y capital técnico (82,5 %), potenciando electrificación renovable, ferrocarril/puerto y uso responsable del suelo (17,5 %).
     operational_needs:
       - Potencia eléctrica elevada y muy fiable para procesos continuos 24/7 donde una parada daña reactores o lotes.
       - Estricta seguridad hidrológica y compatibilidad con normativa de accidentes graves (Directiva Seveso III).
@@ -299,39 +292,32 @@ subtypes:
         weight_justification: Peso inicial 0 % activable mediante el cuestionario de potencia.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 6.0
+        weight: 7
         tier: secondary
         pillar: sustainability
         rationale: Clave para descarbonizar procesos electroquímicos, calor industrial eléctrico e integración de moléculas verdes.
-        weight_justification: Criterio principal de sostenibilidad en industria química (6,0 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 4.0
+        weight: 4.667
         tier: secondary
         pillar: sustainability
         rationale: El transporte ferroviario de mercancías químicas reduce drásticamente emisiones y siniestralidad vial frente al camión.
-        weight_justification: Ponderación de intermodalidad ferroviaria limpia y segura (4,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: port_distance_km
-        weight: 3.0
+        weight: 3.5
         tier: secondary
         pillar: sustainability
         rationale: Aproxima el acceso a hubs portuarios para graneles líquidos y corredores marítimos energéticos de menor huella por tonelada-km.
-        weight_justification: Ponderación de intermodalidad marítima (3,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.5
-        tier: secondary
-        pillar: sustainability
-        rationale: Refuerza la prevención de contaminación accidental bajo escenarios climáticos extremos de 500 años.
-        weight_justification: Ponderación de adaptación climática (2,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: annual_water_use_m3
-        weight: 2.0
+        weight: 2.333
         tier: secondary
         pillar: sustainability
         rationale: Favorece demarcaciones con menor volumen extractivo acumulado para asegurar sostenibilidad en torres de enfriamiento.
-        weight_justification: Ponderación ambiental hídrica (2,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: flood_exposure_pct
@@ -418,32 +404,25 @@ subtypes:
         weight_justification: Peso inicial 0 %, activable al indicar potencia en MW en el cuestionario.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 6.5
+        weight: 7.583
         tier: secondary
         pillar: sustainability
         rationale: El Pasaporte Europeo de Baterías y los OEM exigen baja huella de carbono eléctrica verificable mediante renovables regionales.
-        weight_justification: Principal criterio sostenible del subtipo (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 4.5
+        weight: 5.25
         tier: secondary
         pillar: sustainability
         rationale: Permite expedición ferroviaria de vehículos, componentes pesados y materias primas con bajas emisiones.
-        weight_justification: Ponderación de logística ferroviaria sostenible (4,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 4.0
+        weight: 4.667
         tier: secondary
         pillar: sustainability
         rationale: Fomenta la reindustrialización sobre suelos ya antropizados evitando sellar nuevos ecosistemas.
-        weight_justification: Ponderación de circularidad de suelo (4,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.5
-        tier: secondary
-        pillar: sustainability
-        rationale: Evalúa la resiliencia climática de largo plazo (T500) de cadenas de suministro estratégicas.
-        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km
@@ -531,32 +510,25 @@ subtypes:
         weight_justification: Peso inicial 0 % activable por potencia.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 6.5
+        weight: 7.583
         tier: secondary
         pillar: sustainability
         rationale: Prioriza el alquiler o rehabilitación de naves existentes en polígonos consolidados evitando nuevo consumo de suelo.
-        weight_justification: Criterio líder de sostenibilidad en manufactura ligera (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 4.5
+        weight: 5.25
         tier: secondary
         pillar: sustainability
         rationale: Favorece el acceso en transporte público ferroviario de la plantilla y corredores intermodales de distribución.
-        weight_justification: Ponderación de movilidad y logística limpia (4,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 4.0
+        weight: 4.667
         tier: secondary
         pillar: sustainability
         rationale: Impulsa el abastecimiento eléctrico renovable regional para envases y bienes de consumo con sello bajo en carbono.
-        weight_justification: Ponderación energética renovable (4,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.5
-        tier: secondary
-        pillar: sustainability
-        rationale: Añade resiliencia climática de largo plazo (T500) para continuidad de suministro.
-        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: road_access_distance_km

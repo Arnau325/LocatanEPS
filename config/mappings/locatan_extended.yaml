@@ -70,16 +70,6 @@ metrics:
     min_spatial_coverage: 0.7
     point_max: 1
     status: catalogue_verified
-  flood_exposure_500y_pct:
-    field: flood_depth_500y_jrc_m
-    operation: fetch
-    input_unit: m
-    output_unit: '%'
-    transformation: positive_depth
-    aggregation: proportion_weighted_by_land_area
-    min_spatial_coverage: 0.7
-    point_max: 100
-    status: catalogue_verified
   higher_education_15_plus_pct:
     field: higher_ed_pct
     operation: fetch

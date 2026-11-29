@@ -61,32 +61,25 @@ criteria:
     weight_justification: Peso inicial 0 % activable mediante el cuestionario.
     is_hypothesis: true
   - metric_id: rail_line_distance_km
-    weight: 6.0
+    weight: 7
     tier: secondary
     pillar: sustainability
     rationale: Facilita la movilidad diaria e interurbana baja en carbono del personal investigador y sustituye vuelos cortos por tren.
-    weight_justification: Principal criterio sostenible en centros de I+D (6,0 % de 17,5 %) para reducir emisiones corporativas de movilidad.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: built_up_land_share_pct
-    weight: 5.5
+    weight: 6.417
     tier: secondary
     pillar: sustainability
     rationale: Favorece la implantación en distritos de innovación y edificios terciarios existentes sin consumir suelo natural periférico.
-    weight_justification: Ponderación de regeneración urbana sostenible (5,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: wind_capacity_factor_pct
-    weight: 3.5
+    weight: 4.083
     tier: secondary
     pillar: sustainability
     rationale: Valora la disponibilidad regional de generación renovable para alimentar cómputo científico y climatización limpia.
-    weight_justification: Ponderación energética renovable (3,5 %).
-    is_hypothesis: true
-  - metric_id: flood_exposure_500y_pct
-    weight: 2.5
-    tier: secondary
-    pillar: sustainability
-    rationale: Incorpora resiliencia climática de largo plazo (T500) para proteger activos de conocimiento e infraestructura científica.
-    weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
 allowed_constraints:
   - metric_id: airport_distance_km
@@ -164,32 +157,25 @@ subtypes:
         weight_justification: Peso inicial 0 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 6.5
+        weight: 7.339
         tier: secondary
         pillar: sustainability
         rationale: El talento tecnológico prioriza ubicaciones conectadas por tren de cercanías y alta velocidad sin dependencia del coche privado.
-        weight_justification: Principal criterio sostenible del hub digital (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 6.0
+        weight: 6.774
         tier: secondary
         pillar: sustainability
         rationale: Premia la rehabilitación y ocupación de edificios terciarios urbanos existentes (cero artificialización nueva).
-        weight_justification: Ponderación de sostenibilidad urbana (6,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 3.0
+        weight: 3.387
         tier: secondary
         pillar: sustainability
         rationale: Apoya políticas ESG corporativas de consumo eléctrico 100 % renovable en oficinas y laboratorios TI.
-        weight_justification: Ponderación renovable (3,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Resiliencia climática urbana a largo plazo (T500).
-        weight_justification: Ponderación de adaptación climática (2,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km
@@ -261,32 +247,25 @@ subtypes:
         weight_justification: Peso inicial 0 % activable si requiere superficie extensa.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 5.5
+        weight: 7.13
         tier: secondary
         pillar: sustainability
         rationale: Los laboratorios húmedos y salas limpias consumen entre 5 y 10 veces más energía por m² que una oficina; las renovables son clave.
-        weight_justification: Principal criterio sostenible en laboratorio experimental (5,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 4.5
+        weight: 5.833
         tier: secondary
         pillar: sustainability
         rationale: Favorece la ubicación dentro de parques científicos e industriales consolidados con servicios mancomunados.
-        weight_justification: Ponderación de ocupación responsable de suelo (4,5 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 4.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Garantiza bioseguridad ambiental y contención ante escenarios climáticos extremos de 500 años.
-        weight_justification: Ponderación de adaptación climática (4,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: domestic_water_use_per_capita
-        weight: 3.5
+        weight: 4.537
         tier: secondary
         pillar: sustainability
         rationale: Valora menor presión hídrica comarcal para procesos continuos de producción de agua purificada y ultrapura (WFI).
-        weight_justification: Ponderación hídrica sostenible (3,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: airport_distance_km

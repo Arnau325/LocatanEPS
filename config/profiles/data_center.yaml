@@ -66,32 +66,25 @@ criteria:
     weight_justification: Peso base 0 % en el perfil generalista; cobra protagonismo directo en los subtipos Hyperscale y Cloud.
     is_hypothesis: true
   - metric_id: wind_capacity_factor_pct
-    weight: 7.5
+    weight: 9.375
     tier: secondary
     pillar: sustainability
     rationale: Mide la calidad del recurso renovable eólico regional para respaldar PPAs físicos cercanos y descarbonización 24/7 (CFE).
-    weight_justification: Criterio principal del bloque sostenible (7,5 % de 17,5 %) por la alta demanda eléctrica continua del CPD.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: built_up_land_share_pct
-    weight: 4.0
+    weight: 5
     tier: secondary
     pillar: sustainability
     rationale: Favorece implantaciones en territorios ya transformados (brownfield) evitando la artificialización de suelo natural virgen.
-    weight_justification: Ponderación ambiental (4,0 %) alineada con objetivos europeos de cero sellado neto de suelo.
-    is_hypothesis: true
-  - metric_id: flood_exposure_500y_pct
-    weight: 3.5
-    tier: secondary
-    pillar: sustainability
-    rationale: Evalúa la resiliencia y adaptación climática a largo plazo frente a eventos hidrológicos extremos (periodo de retorno 500 años).
-    weight_justification: Ponderación de adaptación climática (3,5 %) alineada con criterios de Taxonomía UE y CSRD.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
   - metric_id: domestic_water_use_per_capita
-    weight: 2.5
+    weight: 3.125
     tier: secondary
     pillar: sustainability
     rationale: Prioriza territorios con menor presión de consumo hídrico per cápita para minimizar conflictos por el uso del agua.
-    weight_justification: Ponderación hídrica sostenible base (2,5 %), ampliable si el CPD emplea refrigeración evaporativa.
+    weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
     is_hypothesis: true
 allowed_constraints:
   - metric_id: nearby_grid_demand_capacity_mw
@@ -128,7 +121,7 @@ subtypes:
   - id: hyperscale_ai
     name: Campus Hyperscale / Entrenamiento IA
     description: Grandes instalaciones (50–300+ MW) orientadas a entrenamiento de modelos de IA y cómputo masivo, muy sensibles a potencia eléctrica, disipación térmica, suelo extenso y suministro renovable de gran escala.
-    business_objective: Maximizar escalabilidad eléctrica en alta tensión, eficiencia de refrigeración (free cooling) y suelo llano (82,5 %), integrando potencial renovable, resiliencia climática T500 y huella hídrica/territorial responsable (17,5 %).
+    business_objective: Maximizar escalabilidad eléctrica en alta tensión, eficiencia de refrigeración (free cooling) y suelo llano (82,5 %), integrando potencial renovable, gestión hídrica y uso responsable del territorio (17,5 %).
     operational_needs:
       - Conexión directa a red de transporte o subestación de alta capacidad (≥ 50 MW escalables).
       - Clima favorable para disipar altas densidades por rack (40–100+ kW/rack) minimizando el consumo de enfriadoras.
@@ -183,32 +176,25 @@ subtypes:
         weight_justification: Peso inicial 0 %, activable al especificar la potencia objetivo en el cuestionario.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 8.5
+        weight: 11.019
         tier: secondary
         pillar: sustainability
         rationale: El consumo masivo 24/7 de los campus de IA exige regiones con fuerte recurso renovable para PPAs físicos y descarbonización real.
-        weight_justification: Principal criterio sostenible en hyperscale (8,5 % de 17,5 %) por su altísima intensidad eléctrica.
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 4.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Evalúa la exposición ante eventos hidrológicos extremos (T500) bajo escenarios de cambio climático a 30 años.
-        weight_justification: Ponderación de adaptación climática a largo plazo (4,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 3.0
+        weight: 3.889
         tier: secondary
         pillar: sustainability
         rationale: Premia la implantación en corredores ya antropizados frente a la ocupación de suelo rural o natural intacto.
-        weight_justification: Ponderación de uso responsable del suelo (3,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: domestic_water_use_per_capita
-        weight: 2.0
+        weight: 2.592
         tier: secondary
         pillar: sustainability
         rationale: Favorece entornos con menor presión hídrica de partida, reduciendo tensiones socioambientales por refrigeración.
-        weight_justification: Ponderación hídrica sostenible base (2,0 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: nearby_grid_demand_capacity_mw
@@ -315,32 +301,25 @@ subtypes:
         weight_justification: Peso inicial 0 % al priorizar cercanía urbana frente a localización climática remota.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 6.5
+        weight: 7.583
         tier: secondary
         pillar: sustainability
         rationale: Prioriza la reconversión de edificios e infraestructura industrial existente (brownfield urbano) sin consumir suelo natural.
-        weight_justification: Criterio líder de sostenibilidad en Edge urbano (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: rail_line_distance_km
-        weight: 4.5
+        weight: 5.25
         tier: secondary
         pillar: sustainability
         rationale: Fomenta el desplazamiento de técnicos residentes y clientes mediante transporte ferroviario de bajas emisiones.
-        weight_justification: Ponderación de movilidad limpia (4,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 4.0
+        weight: 4.667
         tier: secondary
         pillar: sustainability
         rationale: Valora la disponibilidad regional de generación renovable para suministro eléctrico descarbonizado.
-        weight_justification: Ponderación de transición energética (4,0 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 2.5
-        tier: secondary
-        pillar: sustainability
-        rationale: Incorpora resiliencia climática a largo plazo (T500) en entornos densamente urbanizados.
-        weight_justification: Ponderación de adaptación climática (2,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: nearby_grid_demand_capacity_mw
@@ -432,32 +411,25 @@ subtypes:
         weight_justification: Peso inicial 0 %, activable al fijar potencia mínima en el cuestionario.
         is_hypothesis: true
       - metric_id: wind_capacity_factor_pct
-        weight: 6.5
+        weight: 8.426
         tier: secondary
         pillar: sustainability
         rationale: Impulsa el cumplimiento de objetivos corporativos y públicos de nube verde mediante generación renovable regional.
-        weight_justification: Principal criterio sostenible del subtipo (6,5 % de 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: built_up_land_share_pct
-        weight: 4.5
+        weight: 5.833
         tier: secondary
         pillar: sustainability
         rationale: Prioriza polígonos y suelos ya transformados para minimizar impacto paisajístico y sellado de suelo.
-        weight_justification: Ponderación ambiental de suelo (4,5 %).
-        is_hypothesis: true
-      - metric_id: flood_exposure_500y_pct
-        weight: 4.0
-        tier: secondary
-        pillar: sustainability
-        rationale: Refuerza la resiliencia climática a largo plazo (T500) en centros de recuperación ante desastres.
-        weight_justification: Ponderación de adaptación climática (4,0 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
       - metric_id: domestic_water_use_per_capita
-        weight: 2.5
+        weight: 3.241
         tier: secondary
         pillar: sustainability
         rationale: Promueve ubicaciones con menor tensión hídrica comarcal.
-        weight_justification: Ponderación hídrica sostenible (2,5 %; suma sostenible = 17,5 %).
+        weight_justification: Peso redistribuido proporcionalmente dentro de la cuota sostenible del 17,5 %.
         is_hypothesis: true
     allowed_constraints:
       - metric_id: nearby_grid_demand_capacity_mw

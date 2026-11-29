@@ -1,9 +1,9 @@
 'use client';
 
 import { BarChart3, ChevronRight, ClipboardCheck, Info, Layers3, Leaf, MapPin, TriangleAlert, X } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Detail, NutsLevel, Profile, Region, Subtype } from '../lib/api/client';
-import { collectLoadIssues, constraintLabels, coverageReason, format, percent, scoreBand } from '../lib/results';
+import { collectLoadIssues, constraintLabels, coverageReason, format, formatScore, percent, scoreBand, scoreColor } from '../lib/results';
 
 export function Ranking({ results, selected, compared, onSelect, onCompare }: {
   results: Region[];
@@ -19,7 +19,7 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
       || a.name.localeCompare(b.name, 'es'),
   );
   return <ol className="ranking" aria-label="Ranking de regiones">
-    {ordered.map((region, index) => <li key={region.region_id} className={selected === region.region_id ? 'active' : ''}>
+    {ordered.map((region, index) => <li key={region.region_id} className={`${selected === region.region_id ? 'active' : ''} ${index < 3 && region.score != null ? 'rank-leader' : ''}`}>
       <button className="ranking-row" onClick={() => onSelect(region.region_id)} aria-pressed={selected === region.region_id}>
         <span className="rank-number">{String(index + 1).padStart(2, '0')}</span>
         <span className="rank-name"><strong>{region.name}</strong><small>{region.region_id} · {percent(region.data_coverage)}</small>
@@ -36,6 +36,9 @@ export function Ranking({ results, selected, compared, onSelect, onCompare }: {
               </span>
             )}
           </small>
+          {region.score != null && <span className="rank-track" aria-hidden="true">
+            <span style={{ width: `${region.score}%` }} />
+          </span>}
         </span>
         <span className={`score-chip ${scoreBand(region)}`}>{format(region.score)}</span><ChevronRight size={14} />
       </button>
@@ -70,8 +73,15 @@ export function RegionPanel({
   );
   const unmeasurables = activeProfile?.unmeasurable_indicators ?? [];
 
-  const chart = (detail?.metrics ?? []).filter((metric) => (metric.weight ?? 0) > 0 && metric.utility !== null && metric.utility !== undefined)
-    .map((metric) => ({ name: metric.label, utility: Math.round((metric.utility ?? 0) * 100) }));
+  const chart = (detail?.metrics ?? []).flatMap((metric) => {
+    if (metric.weight <= 0 || metric.utility == null) return [];
+    return [{
+      id: metric.metric_id,
+      name: metric.label,
+      impact: 100 * metric.weight * (metric.utility - 0.5),
+    }];
+  });
+  const impactLimit = Math.max(1, Math.ceil(Math.max(0, ...chart.map(({ impact }) => Math.abs(impact)))));
 
   const labelsByMetric = new Map([
     ...activeCriteria.map((metric) => [metric.metric_id, metric.label] as const),
@@ -92,8 +102,8 @@ export function RegionPanel({
     )}
     <span className={`requirement-pill ${selected.constraint_status}`}>{constraintLabels[selected.constraint_status]}</span>
     <dl className="detail-numbers">
-      <div><dt>Idoneidad</dt><dd>{format(selected.score)}<small> / 100</small></dd></div>
-      <div><dt>Cobertura</dt><dd>{percent(selected.data_coverage)}</dd></div>
+      <div className="detail-score"><dt>Puntuación pública</dt><dd><span style={{ color: selected.score == null ? undefined : scoreColor(selected.score) }}>{format(selected.score)}</span><small> / 100</small></dd></div>
+      <div><dt>Cobertura</dt><dd>{percent(selected.data_coverage)}</dd>{selected.data_coverage < 0.7 && <small className="coverage-badge">Pocos datos</small>}</div>
     </dl>
     <div className="pillar-breakdown" aria-label="Desglose operativa y sostenibilidad">
       <div className="pillar-row">
@@ -157,7 +167,7 @@ export function RegionPanel({
         {subregions.map((item) => <span key={item.id}>{item.name} <small>{item.id}</small></span>)}
       </div>
     </>}
-    {busy && <p role="status" className="muted">Cargando indicadores…</p>}
+    {busy && <p role="status" className="panel-loading">Cargando indicadores…</p>}
     {error && <p role="alert" className="error-box">{error}</p>}
     {detail && <>
       <h3>Lectura del resultado</h3>
@@ -173,13 +183,18 @@ export function RegionPanel({
           <span>{item.explanation}</span>
         </li>)}
       </ul></>}
-      <h3>Utilidad por criterio activo</h3>
+      <h3>Impacto ponderado por criterio</h3>
+      {chart.length > 0 && <p className="muted">La barra muestra la diferencia respecto a una utilidad neutra del 50 %, en puntos ponderados.</p>}
       {chart.length ? <div className="detail-chart" aria-hidden="true">
         <ResponsiveContainer width="100%" height={Math.max(115, chart.length * 29 + 30)} minWidth={0}>
           <BarChart data={chart} layout="vertical" margin={{ left: 0, right: 8 }}>
-            <CartesianGrid horizontal={false} stroke="#e5eaee" /><XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
+            <CartesianGrid horizontal={false} stroke="#e5eaee" /><XAxis type="number" domain={[-impactLimit, impactLimit]} tick={{ fontSize: 10 }} />
             <YAxis type="category" dataKey="name" width={110} tickFormatter={(label: string) => label.length > 19 ? `${label.slice(0, 17)}…` : label} tick={{ fontSize: 10 }} />
-            <Tooltip /><Bar dataKey="utility" name="Utilidad / 100" fill="#2a847b" radius={[0, 4, 4, 0]} />
+            <ReferenceLine x={0} stroke="#64748b" />
+            <Tooltip formatter={(value) => [`${format(Number(value), 2)} pt`, 'Impacto en la puntuación']} />
+            <Bar dataKey="impact" name="Impacto ponderado">
+              {chart.map(({ id, impact }) => <Cell key={id} fill={impact < 0 ? '#b2182b' : '#2a847b'} />)}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div> : <p className="muted">Sin métricas puntuables.</p>}
@@ -234,20 +249,22 @@ export function RegionPanel({
 }
 
 export function Comparator({ details, busy, error, close }: { details: Detail[]; busy: boolean; error?: string; close: () => void }) {
-  const metrics = (details[0]?.metrics ?? []).filter((m) => m.weight > 0);
-  const totals = details.map((detail) => ({ name: detail.name, score: detail.score, minimum: detail.score_min }));
+  const metrics = [...new Map(details.flatMap((detail) => detail.metrics
+    .filter((metric) => metric.weight > 0)
+    .map((metric) => [metric.metric_id, metric] as const))).values()];
+  const totals = details.map((detail) => ({ name: detail.name, score: detail.score }));
 
   return <section className="comparison-panel" aria-label="Comparador de regiones">
     <div className="section-head"><h2>Comparación regional</h2><button className="icon-button" aria-label="Cerrar comparador" onClick={close}><X size={18} /></button></div>
-    {busy && <p role="status">Cargando datos comparables…</p>}
+    {busy && <p className="panel-loading" role="status">Cargando datos comparables…</p>}
     {error && <p role="alert" className="error-box">{error}</p>}
     {!busy && !error && details.length < 2 && <p>Selecciona entre dos y tres regiones en el ranking.</p>}
     {!busy && !error && details.length >= 2 && <>
       <div className="comparison-chart" aria-hidden="true">
         <ResponsiveContainer width="100%" height={215} minWidth={0}>
           <BarChart data={totals}><CartesianGrid vertical={false} stroke="#e5eaee" /><XAxis dataKey="name" tick={{ fontSize: 12 }} />
-            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} /><Tooltip />
-            <Bar dataKey="minimum" name="Puntuación mínima" fill="#8ab8bd" radius={[4, 4, 0, 0]} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+            <Tooltip formatter={(value) => [value == null ? '—' : formatScore(Number(value)), 'Puntuación pública']} />
             <Bar dataKey="score" name="Puntuación pública" fill="#157866" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -255,27 +272,36 @@ export function Comparator({ details, busy, error, close }: { details: Detail[];
       <div className="comparison-table"><table>
         <thead><tr><th scope="col">Indicador</th>{details.map((detail) => <th scope="col" key={detail.region_id}>{detail.name}</th>)}</tr></thead>
         <tbody>
-          <tr><th scope="row">Idoneidad / 100</th>{details.map((detail) => <td key={detail.region_id}>{format(detail.score)}</td>)}</tr>
+          <tr><th scope="row">Idoneidad pública / 100</th>{details.map((detail) => <td key={detail.region_id}>{formatScore(detail.score)}</td>)}</tr>
           <tr><th scope="row">Base operativa / 100</th>{details.map((detail) => <td key={detail.region_id}>
-            {format(detail.operational_score)}
+            {formatScore(detail.operational_score)}
             <small>Peso {format((1 - (detail.sustainability_weight ?? 0)) * 100, 1)} %</small>
           </td>)}</tr>
           <tr><th scope="row">🌱 Sostenibilidad y renovables / 100</th>{details.map((detail) => <td key={detail.region_id}>
-            {(detail.sustainability_weight ?? 0) > 0 ? format(detail.sustainability_score) : 'Desactivada'}
+            {(detail.sustainability_weight ?? 0) > 0 ? formatScore(detail.sustainability_score) : 'Desactivada'}
             {(detail.sustainability_weight ?? 0) > 0 && <small>Peso {format((detail.sustainability_weight ?? 0) * 100, 1)} %</small>}
           </td>)}</tr>
           <tr><th scope="row">Diferencia frente a {details[0].name}</th>{details.map((detail) => <td key={detail.region_id}>
-            {detail.score === null || details[0].score === null ? '—' : `${format(detail.score - details[0].score)} pt`}
+            {detail.score === null || details[0].score === null ? '—' : `${formatScore(detail.score - details[0].score)} pt`}
           </td>)}</tr>
           <tr><th scope="row">Cobertura</th>{details.map((detail) => <td key={detail.region_id}>{percent(detail.data_coverage)}</td>)}</tr>
           <tr><th scope="row">Requisitos</th>{details.map((detail) => <td key={detail.region_id}>{constraintLabels[detail.constraint_status]}</td>)}</tr>
-          {metrics.map((metric) => <tr key={metric.metric_id}><th scope="row">{metric.label}</th>
+          {metrics.map((metric) => {
+            const utilities = details.flatMap((detail) => {
+              const value = detail.metrics.find((item) => item.metric_id === metric.metric_id)?.utility;
+              return value == null ? [] : [value];
+            });
+            const best = utilities.length >= 2 && Math.min(...utilities) < Math.max(...utilities)
+              ? Math.max(...utilities) : null;
+            return <tr key={metric.metric_id}><th scope="row">{metric.label}</th>
             {details.map((detail) => {
               const item = detail.metrics.find((candidate) => candidate.metric_id === metric.metric_id);
-              return <td key={detail.region_id}>{item?.raw_value == null ? 'Sin dato' : `${format(item.raw_value)} ${item.unit}`}
-                {item?.utility != null && <small>Utilidad {percent(item.utility)}</small>}</td>;
+              const leads = best != null && item?.utility === best;
+              return <td className={leads ? 'comparison-best' : undefined} key={detail.region_id}>{item?.raw_value == null ? 'Sin dato' : `${format(item.raw_value)} ${item.unit}`}
+                {item?.utility != null && <small>Utilidad {percent(item.utility)}</small>}{leads && <small className="comparison-best-label">Mayor utilidad</small>}</td>;
             })}
-          </tr>)}
+          </tr>;
+          })}
           <tr><th scope="row">Advertencias</th>{details.map((detail) => <td key={detail.region_id}>{detail.warnings.join(' ') || '—'}</td>)}</tr>
         </tbody>
       </table></div>

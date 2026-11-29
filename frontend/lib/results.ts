@@ -3,6 +3,12 @@ import type { Detail, MapColorMode, Region, RegionCoverage } from './api/client'
 export const format = (value: number | null | undefined, maximumFractionDigits = 1) =>
   value == null ? '—' : new Intl.NumberFormat('es-ES', { maximumFractionDigits }).format(value);
 
+export const formatScore = (value: number | null | undefined) =>
+  value == null ? '—' : new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4,
+  }).format(value);
+
 export const percent = (value: number) => `${format(value * 100, 0)} %`;
 
 export const constraintLabels = {

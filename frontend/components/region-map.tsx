@@ -221,11 +221,19 @@ export function RegionMap({
         },
       });
       instance.addLayer({
+        id: 'perfect-score-outline', type: 'line', source: sourceId,
+        paint: {
+          'line-color': '#d6a83b',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 6, 1.15],
+          'line-opacity': ['case', [...featureState('perfect')], 1, 0],
+        },
+      });
+      instance.addLayer({
         id: 'requirements', type: 'line', source: sourceId,
         paint: {
           'line-color': ['case', [...featureState('excluded')], '#4b4e5b', '#624591'],
           'line-opacity': ['case', [...featureState('flagged')], 1, 0],
-          'line-width': 2,
+          'line-width': 1,
           'line-dasharray': [2, 2],
         },
       });
@@ -239,6 +247,14 @@ export function RegionMap({
       instance.addLayer({
         id: 'subregions-casing', type: 'line', source: subSourceId,
         paint: { 'line-color': '#ffffff', 'line-width': 1.15, 'line-opacity': 0.92 },
+      });
+      instance.addLayer({
+        id: 'subregions-perfect-outline', type: 'line', source: subSourceId,
+        paint: {
+          'line-color': '#d6a83b',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 6, 1.15],
+          'line-opacity': ['case', [...featureState('perfect')], 1, 0],
+        },
       });
       instance.addLayer({
         id: 'subregions-selected', type: 'line', source: subSourceId,
@@ -381,6 +397,8 @@ export function RegionMap({
               : diagnostics.length ? reasonColor
                 : coverageRegion?.eligible ? mapColors.low
                   : region || coverageRegion || provinces.length ? mapColors.unknown : mapColors.idle,
+          pending: properties.level === 3 && diagnostics.some((item) => item.endsWith(':cache_pending')),
+          perfect: displayedScore === 100,
           selected: properties.region_id === selected,
           flagged: region ? region.constraint_status !== 'compatible' : false,
           excluded: region?.constraint_status === 'incompatible',
@@ -435,6 +453,8 @@ export function RegionMap({
               : diagnostics.length ? reasonColor : mapColors.unknown)
             : coverageRegion?.eligible ? mapColors.low
               : coverageRegion ? mapColors.unknown : mapColors.idle,
+          pending: diagnostics.some((item) => item.endsWith(':cache_pending')),
+          perfect: childScore === 100,
           selected: id === selected,
           flagged: child ? child.constraint_status !== 'compatible' : false,
           excluded: child?.constraint_status === 'incompatible',
@@ -453,13 +473,40 @@ export function RegionMap({
     if (region) fit(map.current, [region], 64);
   }, [selected, geography, provinceFeatures]);
 
+  const hasPending = [...results, ...subregionResults].some((region) =>
+    region.coverage_diagnostics?.some((item) => item.endsWith(':cache_pending')));
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !hasPending) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const paint = (highlight: boolean) => {
+      for (const layer of ['regions', 'subregions-fill']) {
+        instance.setPaintProperty(layer, 'fill-color', [
+          'case', ['all', highlight, ...featureState('pending')], '#b6e4eb',
+          ['coalesce', ['feature-state', 'color'], mapColors.idle],
+        ]);
+      }
+    };
+    let highlight = true;
+    paint(highlight);
+    const timer = window.setInterval(() => {
+      highlight = !highlight;
+      paint(motion.matches || highlight);
+    }, 850);
+    return () => {
+      window.clearInterval(timer);
+      if (instance.getLayer('regions')) paint(false);
+    };
+  }, [ready, hasPending]);
+
   const resetView = () => {
     onSelect(null);
     if (map.current && geography) fit(map.current, geography.features);
   };
 
   const legend = [
-    ['noData', 'Sin datos'], ['apiError', 'Error carga'], ['qualityError', 'Dato incompleto'],
+    ['pending', 'Cargando datos'], ['noData', 'Sin datos'], ['apiError', 'Error carga'], ['qualityError', 'Dato incompleto'],
     ['excluded', 'Incompatible'], ['unverified', 'Sin verificar'],
   ] as const;
 
@@ -514,7 +561,7 @@ export function RegionMap({
         <button className="map-reset icon-button" title="Ajustar al territorio" aria-label="Ajustar al territorio"
           onClick={resetView}><LocateFixed size={17} /></button>
       )}
-      {!mapOnly && (
+      {!mapError && (
         <div className="map-legend" aria-label="Leyenda del mapa">
           <strong>{colorMode === 'sustainability' ? '🌱 Sostenibilidad · puntuación' : 'Idoneidad · puntuación'}</strong>
           <div className="map-score-scale" aria-label="Escala continua: 1, puntuación mínima; 100, puntuación máxima">
@@ -522,7 +569,7 @@ export function RegionMap({
           </div>
           {legend.map(([band, label]) => (
             <span key={band}><i className={band === 'unverified' || band === 'excluded' ? 'dashed' : ''}
-              style={{ '--swatch': mapColors[band] } as React.CSSProperties} />{label}</span>
+              style={{ '--swatch': band === 'pending' ? '#b6e4eb' : mapColors[band] } as React.CSSProperties} />{label}</span>
           ))}
         </div>
       )}

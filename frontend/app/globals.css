@@ -393,3 +393,31 @@ small { font-size: .74rem; }
   .map-section { min-height: 78dvh; padding: 10px; }
   .map-legend { grid-template-columns: repeat(2, max-content); }
 }
+
+@media (min-width: 1100px) {
+  .sidebar { flex-basis: clamp(280px, 22vw, 320px); }
+  .detail-panel { flex-basis: clamp(260px, 22vw, 320px); }
+}
+.map-legend { padding: 7px 9px; border-radius: 10px; box-shadow: 0 4px 18px #14364820; }
+.rank-track { display: block; height: 4px; margin-top: 5px; overflow: hidden; border-radius: 4px; background: #e4ecef; }
+.rank-track > span { display: block; height: 100%; border-radius: inherit; background: #27836f; transition: width .3s ease; }
+.rank-leader .rank-number { color: #72521a; background: #fff1cf; border-radius: 5px; text-align: center; }
+.ranking li { transition: background-color .18s ease; }
+.detail-numbers { align-items: center; background: #f0f8f5; padding: 12px; gap: 10px; }
+.detail-score dd { color: #155b4b; font-size: clamp(1.8rem, 3vw, 2.5rem); font-variant-numeric: tabular-nums; }
+.detail-score dd small { font-size: .75rem; }
+.detail-numbers dd, .pillar-row-head, .pillar-row-head small, .detail-list > li > span { min-width: 0; }
+.detail-numbers dd, .pillar-row-head small, .detail-list > li > span { white-space: nowrap; }
+.pillar-row-head { flex-wrap: wrap; }
+.pillar-row-head > span, .pillar-row-head > strong { white-space: nowrap; }
+.metric-item-title { min-width: 0; }
+.detail-panel { overflow-wrap: anywhere; }
+.detail-list > li > span { max-width: 100%; overflow-x: auto; }
+.coverage-badge { white-space: nowrap; }
+.coverage-badge { display: inline-block; margin-top: 5px; color: #72521a; background: #fff1cf; padding: 3px 6px; border-radius: 5px; }
+.comparison-table .comparison-best { background: #eaf7f0; }
+.comparison-table .comparison-best-label { color: #17634d; font-weight: 650; }
+.panel-loading, .empty-state { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f1f7f8; }
+@media (prefers-reduced-motion: reduce) {
+  .rank-track > span, .ranking li { transition: none; }
+}

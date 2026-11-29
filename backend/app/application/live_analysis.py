@@ -191,7 +191,7 @@ class LiveAnalysis:
         self.cache.retry_validation(
             "missing_vintage", tuple(mapping.field for mapping in self.mapping.values() if mapping.allow_undated),
         )
-        self.cache.retry_validation("invalid_value", ("flood_depth_100y_jrc_m", "flood_depth_500y_jrc_m"))
+        self.cache.retry_validation("invalid_value", ("flood_depth_100y_jrc_m",))
         self.cache.recover_active_backoff()
 
     def cache_results(
