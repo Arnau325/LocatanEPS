@@ -715,7 +715,6 @@ Implementa los comandos descritos en el roadmap:
 - `make discover`
 - `make collect`
 - `make snapshot`
-- `make demo`
 
 Documenta los requisitos, los comandos exactos y cómo cambiar entre los modos fixture y real.
 

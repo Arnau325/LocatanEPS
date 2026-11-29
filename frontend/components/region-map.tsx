@@ -480,10 +480,10 @@ export function RegionMap({
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const paint = (highlight: boolean) => {
       for (const layer of ['regions', 'subregions-fill']) {
-        instance.setPaintProperty(layer, 'fill-color', [
-          'case', ['all', highlight, ...featureState('pending')], '#b6e4eb',
-          ['coalesce', ['feature-state', 'color'], mapColors.idle],
-        ]);
+        const baseColor = ['coalesce', ['feature-state', 'color'], mapColors.idle];
+        instance.setPaintProperty(layer, 'fill-color', highlight
+          ? ['case', [...featureState('pending')], '#b6e4eb', baseColor]
+          : baseColor);
       }
     };
     let highlight = true;

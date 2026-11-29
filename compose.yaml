@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      DATA_MODE: ${DATA_MODE:-fixture}
+      DATA_MODE: ${DATA_MODE:-live}
       DATA_DIR: /snapshots
       LOCATAN_API_KEY: ${LOCATAN_API_KEY:-}
       LOCATAN_API_BASE: ${LOCATAN_API_BASE:-https://www.locatan.com}

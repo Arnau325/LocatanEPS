@@ -1,7 +1,8 @@
 UV ?= uv
 PYTHON := backend/.venv/bin/python
+DEPLOY_PYTHON ?= python3
 
-.PHONY: bootstrap api frontend dev test test-e2e check contracts discover collect geography snapshot demo
+.PHONY: bootstrap api frontend dev deploy test test-e2e check contracts discover collect geography snapshot
 
 bootstrap:
 	@test -e .env || (umask 077; set -C; cat .env.example > .env)
@@ -17,8 +18,8 @@ frontend:
 dev:
 	$(PYTHON) scripts/dev.py all
 
-demo:
-	DATA_MODE=fixture NEXT_PUBLIC_USE_MOCKS=true $(PYTHON) scripts/dev.py all
+deploy:
+	$(DEPLOY_PYTHON) scripts/deploy.py deploy $(ARGS)
 
 test:
 	$(PYTHON) -m pytest -q -c backend/pyproject.toml backend/tests

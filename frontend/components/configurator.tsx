@@ -316,7 +316,7 @@ export function Configurator({
   const previewTotalWeight = sortedPreviewWeights.reduce((sum, [, value]) => sum + value, 0);
 
   const previewProfile = profiles.find((item) => item.id === previewProfileId);
-  const previewModel = previewProfile?.subtypes.find((item) => item.id === previewSubtypeId) ?? previewProfile;
+  const previewModel = previewProfile?.subtypes?.find((item) => item.id === previewSubtypeId) ?? previewProfile;
   const previewMetricLabels = new Map([
     ...(previewModel?.criteria ?? []),
     ...(previewModel?.allowed_constraints ?? []),

@@ -7,5 +7,6 @@ RUN uv sync --project backend --locked --no-dev
 COPY backend/app backend/app
 COPY config config
 COPY contracts contracts
+COPY scripts/data.py scripts/data.py
 ENV PATH="/app/backend/.venv/bin:$PATH"
 CMD ["uvicorn", "app.main:app", "--app-dir", "backend", "--host", "0.0.0.0", "--port", "8000"]

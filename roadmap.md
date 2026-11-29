@@ -167,7 +167,6 @@ siteoptima/
 ├── docs/
 │   ├── data-dictionary.md
 │   ├── decisions/           # ADRs
-│   └── demo-script.md
 └── .github/workflows/ci.yml
 ```
 
@@ -783,7 +782,6 @@ make test-e2e          # navegador con fixtures
 make discover          # catálogo y cobertura, sin cobro
 make collect           # requiere confirmación explícita del presupuesto si hay pagos
 make snapshot          # construir y validar snapshot local
-make demo              # arrancar versión de demostración validada
 ```
 
 Los comandos son especificación, no scripts existentes. CI ejecuta lint, typecheck, pruebas y build. Usar Docker Compose para desarrollo reproducible si simplifica el equipo; no añadir Kubernetes ni colas distribuidas al MVP.

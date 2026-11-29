@@ -48,7 +48,7 @@ def ensure_env_file() -> None:
     shutil.copyfile(EXAMPLE_ENV, ENV_FILE)
     if os.name != "nt":
         ENV_FILE.chmod(0o600)
-    print("Creado .env desde .env.example; revísalo antes de desplegar datos reales.")
+    print("Creado .env desde .env.example. Añade la clave de Locatan antes de desplegar.")
 
 
 def settings() -> dict[str, str]:
@@ -94,9 +94,11 @@ def compose_command(docker: str, *arguments: str) -> list[str]:
 
 
 def validate_deployment_config(values: dict[str, str]) -> tuple[int, int]:
-    mode = values.get("DATA_MODE", "fixture").strip().lower()
-    if mode not in {"fixture", "real", "live"}:
-        raise DeployError("DATA_MODE debe ser fixture, real o live.")
+    mode = values.get("DATA_MODE", "live")
+    if mode not in {"real", "live"}:
+        raise DeployError("Configura DATA_MODE=live para usar Locatan o DATA_MODE=real para usar un snapshot publicado.")
+    if values.get("NEXT_PUBLIC_USE_MOCKS") == "true":
+        raise DeployError("Configura NEXT_PUBLIC_USE_MOCKS=false para desplegar la aplicación.")
     if mode == "live" and not values.get("LOCATAN_API_KEY", "").strip():
         raise DeployError("DATA_MODE=live requiere LOCATAN_API_KEY en .env.")
 
@@ -149,6 +151,8 @@ def main() -> int:
         if args.timeout < 1:
             raise DeployError("--timeout debe ser mayor que cero.")
         ensure_env_file()
+        if args.action == "deploy":
+            api_port, web_port = validate_deployment_config(settings())
         docker = require_docker()
         command = compose_command(docker)
 
@@ -159,8 +163,6 @@ def main() -> int:
         if args.action == "logs":
             return subprocess.run([*command, "logs", "--follow"], cwd=ROOT, check=False).returncode
 
-        values = settings()
-        api_port, web_port = validate_deployment_config(values)
         print("Construyendo y desplegando Plug&Place…")
         result = subprocess.run(
             [*command, "up", "--detach", "--build", "--remove-orphans"], cwd=ROOT, check=False,
